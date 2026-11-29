@@ -18,6 +18,7 @@ from app.repositories.round_repository import RoundRepository
 from app.repositories.vocabulary_repository import VocabularyRepository
 from app.services.home_service import HomeService
 from app.services.lesson_service import LessonService
+from app.services.progress_service import ProgressService
 from app.services.round_service import RoundService
 
 logger = logging.getLogger("app.auth")
@@ -126,3 +127,10 @@ def get_home_service(db: DbSession, lessons: LessonRepositoryDep, rounds: RoundR
 RoundServiceDep = Annotated[RoundService, Depends(get_round_service)]
 LessonServiceDep = Annotated[LessonService, Depends(get_lesson_service)]
 HomeServiceDep = Annotated[HomeService, Depends(get_home_service)]
+
+
+def get_progress_service(db: DbSession) -> ProgressService:
+    return ProgressService(db)
+
+
+ProgressServiceDep = Annotated[ProgressService, Depends(get_progress_service)]

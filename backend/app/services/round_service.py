@@ -12,6 +12,7 @@ from app.models.question import Question
 from app.models.user import User
 from app.repositories.quiz_repository import VOCABULARY_QUIZ_TYPES
 from app.repositories.round_repository import RoundRepository
+from app.repositories.topic_repository import TopicRepository
 from app.repositories.vocabulary_repository import VocabularyRepository
 from app.schemas.enums import ContentStatus
 from app.schemas.lesson import RoundDto
@@ -72,10 +73,14 @@ from app.services.topic_service import get_topic_states_for_level
 from app.utils.answer_text import normalize_answer_text
 from sqlalchemy.orm import Session
 
+RECOGNITION_TYPES = frozenset({"multiple_choice", "picture_choice"})
+MATCHING_TYPES = frozenset({"matching"})
+APPLICATION_TYPES = frozenset({"fill_blank", "translate", "sentence_order"})
 GRADED_QUESTION_TYPES_BY_ROUND = {
-    "recognition": frozenset({"multiple_choice", "picture_choice"}),
-    "matching": frozenset({"matching"}),
-    "application": frozenset({"fill_blank", "translate", "sentence_order"}),
+    "recognition": RECOGNITION_TYPES,
+    "matching": MATCHING_TYPES,
+    "application": APPLICATION_TYPES,
+    "review": RECOGNITION_TYPES | MATCHING_TYPES | APPLICATION_TYPES,
 }
 
 
@@ -300,7 +305,7 @@ class RoundService:
             )
         # Recognition questions retain their existing check behavior.
         if question.type not in GRADED_QUESTION_TYPES_BY_ROUND["recognition"] and (
-            current.activity.round_type != "application"
+            current.activity.round_type not in ("application", "review")
             or question.type not in GRADED_QUESTION_TYPES_BY_ROUND["application"]
         ):
             raise invalid("answer.type", "Question checking is not available for this type")
@@ -374,8 +379,9 @@ class RoundService:
         elif row.status != "completed":
             row.status = "unlocked"
 
+        is_review = activity.round_type == "review"
         next_id = None
-        if first_pass:
+        if first_pass and not is_review:
             activities = self.rounds.get_by_lesson(activity.lesson_id)
             following = next((a for a in activities if a.round_number == activity.round_number + 1), None)
             if following is not None:
@@ -383,14 +389,51 @@ class RoundService:
                 if following_progress.status == "locked":
                     following_progress.status = "unlocked"
                     next_id = following.id
+        unlocks = UnlocksDto(next_round_id=next_id, topic_completed=False, next_topic_id=None,
+                             level_completed=False, next_level_id=None)
+        if is_review and row.status == "completed":
+            unlocks = self._review_unlocks(user, activity)
+        streak = touch(user)
         return RoundResultDto(
             round_id=activity.id, total_questions=total, correct_count=correct,
             score_percent=percent, passed=passed, stars=stars,
             best_stars=row.stars, best_score_percent=float(row.best_score) if row.best_score is not None else None,
             attempts=row.attempts, is_new_best=new_best, results=results,
-            unlocks=UnlocksDto(next_round_id=next_id, topic_completed=False, next_topic_id=None,
-                               level_completed=False, next_level_id=None),
-            streak=touch(user),
+            unlocks=unlocks,
+            streak=streak,
+        )
+
+    def _review_unlocks(self, user: User, activity: Activity) -> UnlocksDto:
+        # Autoflush is disabled. Both snapshots must observe all preceding writes.
+        self.db.flush()
+        context = self.rounds.get_context(activity.id)
+        if context is None:
+            raise content_error()
+        topic = context[2]
+        before = get_user_level_progress(self.db, user)
+        previous_topics = get_topic_states_for_level(self.db, user.id, topic.level_id, snapshot=before)
+        completed = TopicRepository(self.db).complete(user.id, topic.id)
+        self.db.flush()
+        after = get_user_level_progress(self.db, user)
+        current_topics = get_topic_states_for_level(self.db, user.id, topic.level_id, snapshot=after)
+        next_topic = next((
+            current.topic.id for previous, current in zip(previous_topics, current_topics, strict=True)
+            if previous.status == ContentStatus.LOCKED and current.status == ContentStatus.UNLOCKED
+        ), None)
+        following_level = next((
+            level for previous, level in zip(after.levels, after.levels[1:])
+            if previous.id == topic.level_id
+        ), None)
+        next_level = (
+            following_level.id if following_level is not None
+            and before.status_of(following_level.id) == ContentStatus.LOCKED
+            and after.status_of(following_level.id) == ContentStatus.UNLOCKED else None
+        )
+        return UnlocksDto(
+            next_round_id=None, topic_completed=completed, next_topic_id=next_topic,
+            level_completed=topic.level_id not in before.completed_level_ids
+            and topic.level_id in after.completed_level_ids,
+            next_level_id=next_level,
         )
 
     def vocabulary_action(
