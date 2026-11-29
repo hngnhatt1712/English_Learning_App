@@ -142,11 +142,12 @@ def get_user_level_progress(
     *,
     level_repo: LevelRepository | None = None,
 ) -> UserLevelProgress:
-    """Read four fixed batches; D22 evidence never changes Topic aggregates.
+    """Read four fixed batches with user-owned Round star totals.
 
     Any Round/Vocabulary progress row qualifies, including locked/new rows.
     Vocabulary.level_id is consistent with its Topic via the composite DB FK.
-    Keep the Sprint 4 Topic fallback until Sprint 7 data equivalence is verified.
+    Topic stars fall back to stored values only when that Topic has no Round records.
+    Topic completion and the D22 existence fallback retain their existing sources.
     """
     levels = (level_repo if level_repo is not None else LevelRepository(db)).get_all()
     topics = TopicRepository(db)

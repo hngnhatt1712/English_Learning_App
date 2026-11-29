@@ -86,3 +86,18 @@ class RoundRepository:
                 or_(UserRoundProgress.status.is_(None), UserRoundProgress.status != "completed"),
             ).order_by(Activity.round_number, Activity.id).limit(1)
         )
+
+    def has_started_topic(self, user_id: UUID, topic_id: UUID) -> bool:
+        """A submitted or historically completed Round means learning has started."""
+        started = (
+            select(UserRoundProgress.round_id)
+            .join(Activity, Activity.id == UserRoundProgress.round_id)
+            .join(Lesson, Lesson.id == Activity.lesson_id)
+            .where(
+                UserRoundProgress.user_id == user_id,
+                Lesson.topic_id == topic_id,
+                or_(UserRoundProgress.attempts > 0, UserRoundProgress.status == "completed"),
+            )
+            .exists()
+        )
+        return bool(self.db.scalar(select(started)))

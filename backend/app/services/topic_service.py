@@ -123,7 +123,7 @@ def get_accessible_topic_ids(
 
 
 def _topic_dto(state: TopicState, totals: tuple[int, int] | None = None) -> TopicDto:
-    """Share Topic fields and user-owned Round statistics across both endpoints."""
+    """Use actual Round totals, falling back to stored stars only without Round records."""
     topic = state.topic
     completed, stars = totals or (0, state.stars)
     return TopicDto(

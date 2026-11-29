@@ -42,12 +42,6 @@ def _home_placeholders() -> _HomePlaceholders:
     }
 
 
-def _current_topic_is_new() -> bool:
-    # TODO(sprint-7): Determine whether the user has
-    # started any Round within the current Topic.
-    return True
-
-
 def compute_progress_percent(stars: int, max_stars: int) -> float:
     """Return a percentage rounded to one decimal, including empty content."""
     return round(stars / max_stars * 100, 1) if max_stars > 0 else 0.0
@@ -93,7 +87,7 @@ class HomeService:
         return HomeCurrentTopicDto(
             id=state.topic.id, name=state.topic.name, lesson_id=lessons[0].id,
             round=current_round,
-            is_new=_current_topic_is_new(),
+            is_new=not self.rounds.has_started_topic(user_id, state.topic.id),
         )
 
     def get_home(self, user: User) -> HomeDto:

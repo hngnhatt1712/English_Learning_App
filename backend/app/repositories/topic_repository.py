@@ -1,4 +1,4 @@
-"""Read-only retrieval of topics and user-owned topic progress."""
+"""Retrieve topics and store user-owned topic progress."""
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -61,33 +61,50 @@ class TopicRepository:
         return {progress.topic_id: progress for progress in self.db.scalars(stmt).all()}
 
     def round_totals(self, user_id: uuid.UUID, topic_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, tuple[int, int]]:
-        stmt = (
-            select(Lesson.topic_id, func.count().filter(UserRoundProgress.status == "completed"),
-                   func.sum(UserRoundProgress.stars))
+        stmt = self._round_totals_query(user_id).where(Lesson.topic_id.in_(topic_ids))
+        return {topic_id: (completed, stars) for topic_id, completed, stars in self.db.execute(stmt)}
+
+    def _round_totals_query(self, user_id: uuid.UUID):
+        return (
+            select(Lesson.topic_id.label("topic_id"),
+                   func.count().filter(UserRoundProgress.status == "completed").label("completed"),
+                   func.sum(UserRoundProgress.stars).label("stars"))
             .select_from(UserRoundProgress)
             .join(Activity, Activity.id == UserRoundProgress.round_id)
             .join(Lesson, Lesson.id == Activity.lesson_id)
-            .where(UserRoundProgress.user_id == user_id, Lesson.topic_id.in_(topic_ids))
+            .where(UserRoundProgress.user_id == user_id)
             .group_by(Lesson.topic_id)
         )
-        return {topic_id: (completed, stars) for topic_id, completed, stars in self.db.execute(stmt)}
 
     def get_counts_by_level(self) -> dict[uuid.UUID, int]:
         """Count content topics for all levels in one grouped query."""
         stmt = select(Topic.level_id, func.count(Topic.id)).group_by(Topic.level_id)
         return {level_id: int(count) for level_id, count in self.db.execute(stmt)}
 
+    def complete(self, user_id: uuid.UUID, topic_id: uuid.UUID) -> bool:
+        """Record completion and the current best Round star total under the submitter's lock."""
+        row = self.db.get(UserTopicProgress, (user_id, topic_id))
+        newly_completed = row is None or row.status != "completed"
+        if row is None:
+            row = UserTopicProgress(user_id=user_id, topic_id=topic_id, status="completed", stars=0)
+            self.db.add(row)
+        row.status = "completed"
+        row.stars = self.round_totals(user_id, [topic_id]).get(topic_id, (0, 0))[1]
+        return newly_completed
+
     def get_progress_totals_by_level(self, user_id: uuid.UUID) -> dict[uuid.UUID, LevelTopicProgress]:
-        """Aggregate only the current user's topic progress in one query."""
+        """Sum Round records once per Topic, with the same legacy fallback as TopicDto."""
+        rounds = self._round_totals_query(user_id).subquery()
         stmt = (
             select(
                 Topic.level_id,
                 func.count(UserTopicProgress.topic_id),
                 func.coalesce(func.sum(case((UserTopicProgress.status == "completed", 1), else_=0)), 0),
-                func.coalesce(func.sum(UserTopicProgress.stars), 0),
+                func.coalesce(func.sum(func.coalesce(rounds.c.stars, UserTopicProgress.stars, 0)), 0),
             )
-            .join(UserTopicProgress, UserTopicProgress.topic_id == Topic.id)
-            .where(UserTopicProgress.user_id == user_id)
+            .outerjoin(UserTopicProgress, (UserTopicProgress.topic_id == Topic.id)
+                       & (UserTopicProgress.user_id == user_id))
+            .outerjoin(rounds, rounds.c.topic_id == Topic.id)
             .group_by(Topic.level_id)
         )
         return {
