@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.features.round.Round3UiState
+import com.nhom21.english_learning_app.features.review.RoundResultDetails
+import com.nhom21.english_learning_app.features.review.presentation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
@@ -190,7 +192,7 @@ internal fun MatchingExitPanel(repairing: Boolean, onStay: () -> Unit, onLeave: 
 }
 
 @Composable
-internal fun MatchingRepairIntro(total: Int, onStart: () -> Unit, onExit: () -> Unit) {
+internal fun MatchingRepairIntro(total: Int, onStart: () -> Unit, onExit: () -> Unit, onSkip: (() -> Unit)? = null) {
     val colors = matchingColors
     Box(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()) {
         Box(Modifier.padding(horizontal = 22.dp, vertical = 14.dp)) { MatchingBackButton(onExit, close = true) }
@@ -210,6 +212,11 @@ internal fun MatchingRepairIntro(total: Int, onStart: () -> Unit, onExit: () -> 
                 style = matchingTextStyle(14), textAlign = TextAlign.Center, color = colors.muted,
             )
             MatchingButton(stringResource(R.string.round3_start_repair), onStart)
+            onSkip?.let {
+                TextButton(onClick = it, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.round3_view_result), color = colors.accent, style = matchingTextStyle(14, 650))
+                }
+            }
         }
     }
 }
@@ -223,10 +230,7 @@ internal fun MatchingResult(
 ) {
     val result = state.result
     val colors = matchingColors
-    val outcome = stringResource(if (result.passed) R.string.round3_passed else R.string.round3_failed)
-    val score = stringResource(
-        if (result.passed) R.string.round2_passed else R.string.round2_failed, result.scorePercent,
-    )
+    val presentation = result.presentation(state.repairedCount, state.repairTotal)
     BoxWithConstraints(
         Modifier.fillMaxSize().background(colors.background).safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
@@ -245,13 +249,10 @@ internal fun MatchingResult(
                 style = matchingTextStyle(30, 850), textAlign = TextAlign.Center, color = colors.accent,
             )
             Spacer(Modifier.height(12.dp))
-            Text(
-                outcome,
-                Modifier.semantics { contentDescription = score },
-                style = matchingTextStyle(15, 660), color = colors.muted,
-            )
+            RoundResultDetails(presentation, ink = colors.ink,
+                scoreStyle = matchingTextStyle(27, 800), detailStyle = matchingTextStyle(14, 600))
             Spacer(Modifier.height(30.dp))
-            MatchingStars(result.stars, state.resultId)
+            MatchingStars(presentation.stars, state.resultId)
             Spacer(Modifier.height(53.dp))
             MatchingButton(
                 stringResource(if (result.passed) R.string.round_back_to_lesson else R.string.round_retry),
@@ -266,12 +267,6 @@ internal fun MatchingResult(
                 TextButton(onClick = onRepair, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.round3_repair_action), style = matchingTextStyle(14, 790), color = colors.accent)
                 }
-            } else if (state.repairTotal > 0) {
-                Spacer(Modifier.height(17.dp))
-                Text(
-                    stringResource(R.string.round3_repaired, state.repairedCount, state.repairTotal),
-                    style = matchingTextStyle(14), color = colors.muted,
-                )
             }
         }
     }

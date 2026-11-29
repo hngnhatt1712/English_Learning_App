@@ -21,6 +21,8 @@ data class RoundNodeUi(
     val stars: Int,
     val isChest: Boolean,
     val unlockHint: UnlockHint?,
+    val bestScorePercent: Double? = null,
+    val attempts: Int = 0,
 )
 
 @Immutable

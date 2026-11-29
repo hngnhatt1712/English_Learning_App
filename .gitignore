@@ -61,3 +61,5 @@ service-account-key.json
 *.pyc
 
 /.agents/
+
+/backend/backups/

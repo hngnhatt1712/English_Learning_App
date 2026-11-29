@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,6 +22,13 @@ internal fun RoundRoute(
     applicationImage: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
     matchingImage: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
 ) {
+    var exiting by remember(viewModel) { mutableStateOf(false) }
+    val exitOnce: () -> Unit = {
+        if (!exiting) {
+            exiting = true
+            onExit()
+        }
+    }
     val observed by viewModel.uiState.collectAsStateWithLifecycle()
     val state = if (isApplication) {
         when (observed) {
@@ -35,12 +45,19 @@ internal fun RoundRoute(
     } else observed
     val completed = when (val current = state) {
         is Round1UiState.Completed, is Round2UiState.Completed,
-        is Round3UiState.RepairIntro, is Round3UiState.Completed, is Round4UiState.Completed -> true
+        is Round2UiState.RepairIntro, is Round4UiState.RepairIntro,
+        is Round3UiState.RepairIntro, is Round3UiState.Completed, is Round4UiState.Completed,
+        RoundRepairUiState.InvalidContent -> true
         is Round3UiState.Question -> current.isRepair
+        is Round2UiState.Question -> current.repair != null
+        is Round4UiState.Question -> current.repair != null
         else -> false
     }
     LaunchedEffect(completed) { if (completed) onSubmitted() }
     when (val current = state) {
+        RoundRepairUiState.InvalidContent -> MistakeFixScreen(
+            0, {}, viewModel::finishRoundRepair, viewModel::finishRoundRepair, invalidContent = true,
+        )
         Round1UiState.Locked -> RoundStatus(RoundMessage.Locked, onExit, viewModel::retry)
         Round1UiState.Error -> RoundStatus(RoundMessage.LoadFailed, onExit, viewModel::retry)
         is Round1UiState -> Round1ContentRoute(current, onExit, viewModel)
@@ -49,6 +66,7 @@ internal fun RoundRoute(
             onSelectLeft = viewModel::selectMatchingLeft,
             onSelectRight = viewModel::selectMatchingRight,
             onClearFeedback = viewModel::acknowledgeMatchingFeedback,
+            claimNotice = viewModel::claimMatchingNotice,
             onNext = viewModel::nextMatchingQuestion,
             onStartRepair = viewModel::startMatchingRepair,
             onFinishRepair = viewModel::finishMatchingRepair,
@@ -57,7 +75,7 @@ internal fun RoundRoute(
             imageContent = matchingImage,
             onExit = {
                 viewModel.leaveMatching()
-                onExit()
+                exitOnce()
             },
         )
         is Round4UiState -> Round4Screen(
@@ -70,7 +88,12 @@ internal fun RoundRoute(
             onNext = viewModel::nextApplicationQuestion,
             imageContent = applicationImage,
             onRetry = viewModel::retry,
-            onExit = onExit,
+            onStartRepair = viewModel::startRoundRepair,
+            onFinishRepair = viewModel::finishRoundRepair,
+            onExit = {
+                viewModel.leaveApplication()
+                exitOnce()
+            },
         )
         is Round2UiState -> {
             val question = (current as? Round2UiState.Question)?.question
@@ -78,7 +101,13 @@ internal fun RoundRoute(
             Round2Screen(
                 state = current, onSelect = viewModel::selectOption, onCheck = viewModel::checkOption,
                 onNext = viewModel::nextQuestion, onAudio = { if (it == question?.id) audio.play() },
-                onRetry = viewModel::retry, onExit = onExit,
+                onRetry = viewModel::retry, onExit = {
+                    viewModel.leaveRecognition()
+                    exitOnce()
+                },
+                onStartRepair = viewModel::startRoundRepair,
+                onFinishRepair = viewModel::finishRoundRepair,
+                onRetryRepair = viewModel::retryRepairChoice,
             )
         }
     }

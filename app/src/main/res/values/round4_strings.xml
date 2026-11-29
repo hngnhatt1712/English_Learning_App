@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="round4_illustration">Hình minh họa câu hỏi</string>
     <string name="round4_brand">Owla</string>
+    <string name="round4_header">Round 4 · %1$d/%2$d</string>
     <string name="round4_loading">Đang tải câu hỏi Round 4</string>
     <string name="round4_steps">%1$d/%2$d</string>
     <string name="round4_fill_title">Fill in the blank</string>

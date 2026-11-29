@@ -12,7 +12,7 @@ class Settings(BaseSettings):
   APP_NAME: str = "Owla English API"
   API_V1_PREFIX: str = "/api/v1"
   ENV: str = "production"
-  MEDIA_BASE_URL: str = "http://192.168.1.9:8000/static/"
+  MEDIA_BASE_URL: str = "http://192.168.1.6:8000/static/"
 
   @field_validator("MEDIA_BASE_URL")
   @classmethod

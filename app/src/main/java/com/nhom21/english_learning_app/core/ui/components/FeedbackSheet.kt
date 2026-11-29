@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,11 +52,13 @@ fun FeedbackSheet(
     correctAnswer: String? = null,
     answerVisual: (@Composable () -> Unit)? = null,
     explanation: String? = null,
+    neutralFeedback: Boolean = false,
+    continueLabel: String? = null,
 ) {
     val colors = roundColors()
-    val face = if (isCorrect) OwlaColors.SuccessBase else OwlaColors.DangerBase
-    val shadow = if (isCorrect) OwlaColors.SuccessShadow else OwlaColors.DangerShadow
-    val statusInk = if (isCorrect) colors.successInk else colors.dangerInk
+    val face = if (neutralFeedback) OwlaColors.SecondaryBase else if (isCorrect) OwlaColors.SuccessBase else OwlaColors.DangerBase
+    val shadow = if (neutralFeedback) OwlaColors.SecondaryShadow else if (isCorrect) OwlaColors.SuccessShadow else OwlaColors.DangerShadow
+    val statusInk = if (neutralFeedback) colors.ink else if (isCorrect) colors.successInk else colors.dangerInk
     val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     var continued by remember(visible) { mutableStateOf(false) }
     AnimatedVisibility(
@@ -84,13 +87,13 @@ fun FeedbackSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            if (isCorrect) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
+                            if (isCorrect) Icons.Rounded.CheckCircle else if (neutralFeedback) Icons.Rounded.Refresh else Icons.Rounded.Cancel,
                             contentDescription = null,
                             tint = statusInk,
                             modifier = Modifier.size(24.dp),
                         )
                         Text(
-                            stringResource(if (isCorrect) R.string.feedback_correct else R.string.feedback_wrong),
+                            stringResource(if (isCorrect) R.string.feedback_correct else if (neutralFeedback) R.string.round_repair_try_again else R.string.feedback_wrong),
                             color = statusInk,
                             style = OwlaType.h2.copy(fontSize = 20.sp),
                         )
@@ -107,7 +110,7 @@ fun FeedbackSheet(
                     }
                 }
                 Owla3DButton(
-                    text = stringResource(R.string.feedback_continue),
+                    text = continueLabel ?: stringResource(R.string.feedback_continue),
                     onClick = {
                         if (!continued) {
                             continued = true

@@ -26,7 +26,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import com.nhom21.english_learning_app.core.network.ApiErrorType
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -536,14 +544,30 @@ fun HomeRoute(
     onNavigateToPractice: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbars = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onResume()
+        onPauseOrDispose { viewModel.onPause() }
+    }
+    LaunchedEffect(uiState.refreshErrorId, uiState.refreshError) {
+        uiState.refreshError?.let {
+            val message = if (it == ApiErrorType.NETWORK) R.string.home_refresh_network else R.string.home_refresh_failed
+            if (snackbars.showSnackbar(context.getString(message), context.getString(R.string.lesson_try_again)) == SnackbarResult.ActionPerformed) {
+                viewModel.refresh()
+            }
+        }
+    }
 
-    HomeScreen(
-        modifier = modifier,
-        uiState = uiState,
-        onContinueClick = onNavigateToLesson,
-        onReviewClick = onNavigateToPractice,
-        onFlashcardClick = onNavigateToPractice,
-        onStarsClick = onNavigateToProfile
-    )
+    Box(modifier.fillMaxSize()) {
+        HomeScreen(
+            uiState = uiState,
+            onContinueClick = onNavigateToLesson,
+            onReviewClick = onNavigateToPractice,
+            onFlashcardClick = onNavigateToPractice,
+            onStarsClick = onNavigateToProfile
+        )
+        SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(16.dp))
+    }
 }

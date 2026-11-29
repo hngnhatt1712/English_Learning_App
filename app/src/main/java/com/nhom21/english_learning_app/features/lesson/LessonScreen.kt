@@ -55,6 +55,9 @@ import com.nhom21.english_learning_app.core.ui.components.TopicProgress
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.nhom21.english_learning_app.features.review.formatRoundPercent
 
 @Composable
 fun LessonRoute(
@@ -275,10 +278,16 @@ private fun RoundPreviewSheet(
         RoundKind.FINAL_REVIEW -> null
     }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = if (androidx.compose.foundation.isSystemInDarkTheme()) OwlaColors.DarkSurface else OwlaColors.LightSurface) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(preview.topicName, style = OwlaType.caption)
             Text(roundKindLabel(preview.round.kind), style = OwlaType.h1)
             Text(stringResource(R.string.lesson_best_stars, preview.bestStars), style = OwlaType.body)
+            preview.round.bestScorePercent?.let {
+                Text(stringResource(R.string.lesson_best_score, formatRoundPercent(it)), style = OwlaType.body)
+            }
+            if (preview.round.attempts > 0) {
+                Text(stringResource(R.string.lesson_attempts, preview.round.attempts), style = OwlaType.caption)
+            }
             Owla3DButton(
                 text = stringResource(if (preview.isRetry) R.string.lesson_retry else R.string.lesson_start),
                 onClick = {

@@ -6,7 +6,7 @@ import json
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 from uuid import UUID, uuid5
@@ -63,6 +63,8 @@ class SeedQuestion:
     kind: str
     prompt: str
     payload: dict[str, Any]
+    image_url: str | None = None
+    review_note: str = ""
 
     def row(self, activity_id: UUID) -> dict[str, Any]:
         return {
@@ -70,7 +72,7 @@ class SeedQuestion:
             "activity_id": activity_id, "type": self.kind, "source": "round",
             "topic_id": None, "grammar_lesson_id": None, "purpose": None,
             "prompt": self.prompt, "payload": self.payload, "explanation": None,
-            "image_url": None, "audio_url": None,
+            "image_url": self.image_url, "audio_url": None,
         }
 
 
@@ -100,7 +102,7 @@ def _sequence(sentence: str) -> dict[str, Any]:
 def _round_four(code: str, data: dict[str, Any]) -> list[SeedQuestion]:
     """Keep numbered keys stable when revising the content of an existing slot."""
     group_sizes = {"fill": 3, "translate": 3, "order": 2}
-    if set(data) != group_sizes.keys() or any(len(data[key]) != n for key, n in group_sizes.items()):
+    if set(data) != group_sizes.keys() | {"presentation"} or any(len(data[key]) != n for key, n in group_sizes.items()):
         raise Sprint6SeedError("Expected three fills, three translations and two sentence orders")
     questions = []
     for i, ((sentence, accepted, bank), (source, token_answer, text_answers)) in enumerate(
@@ -118,7 +120,22 @@ def _round_four(code: str, data: dict[str, Any]) -> list[SeedQuestion]:
                                               _sequence(data["order"][i - 1])))
         except Sprint6SeedError as exc:
             raise Sprint6SeedError(f"Round 4, slot {i}: {exc}") from exc
-    return questions
+    presentation = data["presentation"]
+    if set(presentation) != {q.key for q in questions}:
+        raise Sprint6SeedError("Presentation must cover every Round 4 question")
+    enriched = []
+    for question in questions:
+        entry = presentation[question.key]
+        image = entry["image"]
+        if not image.startswith(f"media/image/{code}/") or not (Path(__file__).resolve().parents[1] / "static" / image).is_file():
+            raise Sprint6SeedError("Invalid same-topic illustration")
+        prompt = question.prompt if question.kind == "translate" else entry["meaning"].strip()
+        if not prompt:
+            raise Sprint6SeedError("Missing Vietnamese meaning")
+        if question.kind != "translate" and ("?" in prompt or not any(ord(c) > 127 for c in prompt)):
+            raise Sprint6SeedError("Official Vietnamese meaning lost Unicode accents")
+        enriched.append(replace(question, prompt=prompt, image_url=image, review_note=entry.get("note", "")))
+    return enriched
 
 
 def _validate_question(question: SeedQuestion) -> int:
@@ -209,6 +226,10 @@ def render_preview(content: SeedContent) -> str:
             current = section
         p = question.payload
         lines.append(f"- **{question.key}**")
+        if question.round_number == 4:
+            lines.extend([f"  - Vietnamese: {question.payload.get('sourceText', question.prompt)}",
+                          f"  - Image: {question.image_url}",
+                          f"  - Review: {question.review_note}"])
         if question.kind == "matching":
             for side in ("left", "right"):
                 lines.append(f"  - {side.title()}: " + " · ".join(f"{item['id']} {item['text']}" for item in p[side]))

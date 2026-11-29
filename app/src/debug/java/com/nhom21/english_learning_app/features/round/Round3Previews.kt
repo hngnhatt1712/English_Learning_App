@@ -82,6 +82,18 @@ private fun Round3BoardPreview() = Round3Preview(firstQuestion)
 @Composable
 private fun Round3SelectedPreview() = Round3Preview(firstQuestion.copy(selectedLeftId = "l0"))
 
+@Preview(name = "Checking pair", widthDp = 382, heightDp = 720, showSystemUi = true)
+@Composable
+private fun Round3CheckingPreview() = Round3Preview(firstQuestion.copy(
+    selectedLeftId = "l0", selectedRightId = "r1", pendingPair = MatchingPair("l0", "r1"),
+))
+
+@Preview(name = "Repair retry", widthDp = 382, heightDp = 720, showSystemUi = true)
+@Composable
+private fun Round3RepairRetryPreview() = Round3Preview(firstQuestion.copy(
+    isRepair = true, feedback = MatchingFeedback(1, MatchingPair("l0", "r1"), false),
+))
+
 @Preview(name = "Ghép sai", widthDp = 382, heightDp = 720, showSystemUi = true)
 @Composable
 private fun Round3WrongPreview() =
