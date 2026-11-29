@@ -4,11 +4,14 @@ import androidx.annotation.DrawableRes
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.domain.model.RoundUnlocks
 import com.nhom21.english_learning_app.domain.model.Streak
+import com.nhom21.english_learning_app.domain.model.RoundResult
 
 internal sealed interface Round2UiState : RoundUiState {
     data class Message(val reason: RoundMessage) : Round2UiState
     data class Submitting(val error: ApiErrorType? = null) : Round2UiState
     data object Loading : Round2UiState
+    data object Exited : Round2UiState
+    data class RepairIntro(val total: Int) : Round2UiState
 
     data class Question(
         val question: Round2Question,
@@ -20,6 +23,7 @@ internal sealed interface Round2UiState : RoundUiState {
         val checkError: ApiErrorType? = null,
         val networkFailures: Int = 0,
         val savedStars: Int = 0,
+        val repair: RepairProgress? = null,
     ) : Round2UiState
 
     data class Completed(
@@ -31,6 +35,9 @@ internal sealed interface Round2UiState : RoundUiState {
         val unlocks: RoundUnlocks? = null,
         val streak: Streak? = null,
         val resultId: Long = 0,
+        val result: RoundResult? = null,
+        val repairedCount: Int = 0,
+        val repairTotal: Int = 0,
     ) : Round2UiState
 }
 

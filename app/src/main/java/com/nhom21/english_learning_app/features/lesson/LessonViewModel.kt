@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.supervisorScope
 import javax.inject.Inject
 
@@ -58,6 +59,8 @@ class LessonViewModel @Inject constructor(
     }
 
     private var failedRoundRefresh: String? = null
+    private var refreshingRoundId: String? = null
+    private var roundRefreshToken: Any? = null
 
     fun onRetry() {
         failedRoundRefresh?.let(::refreshRound) ?: loadInitial()
@@ -68,20 +71,34 @@ class LessonViewModel @Inject constructor(
             ?: return
         val lessonId = section.lessonId ?: return
         val levelId = selectedLevelId ?: return
+        if (refreshingRoundId == roundId && loadJob?.isActive == true) return
         failedRoundRefresh = null
         loadJob?.cancel()
+        val token = Any()
+        roundRefreshToken = token
+        refreshingRoundId = roundId
         loadJob = viewModelScope.launch {
-            val detail = getTopicDetail(section.topicId)
-            val lesson = getLesson(lessonId)
-            if (detail !is ApiResult.Success || lesson !is ApiResult.Success) {
-                failedRoundRefresh = roundId
-                eventChannel.send(LessonEvent.RefreshFailed)
-                return@launch
+            try {
+                val detail = getTopicDetail(section.topicId)
+                ensureActive()
+                val lesson = getLesson(lessonId)
+                ensureActive()
+                if (selectedLevelId != levelId || roundRefreshToken !== token) return@launch
+                if (detail !is ApiResult.Success || lesson !is ApiResult.Success) {
+                    failedRoundRefresh = roundId
+                    eventChannel.send(LessonEvent.RefreshFailed)
+                    return@launch
+                }
+                val updated = detail.data.topic.toSection(lessonId, section.themeKey ?: "default", lesson.data.rounds)
+                val topics = _uiState.value.topics.map { if (it.topicId == section.topicId) updated else it }
+                cache[levelId] = topics
+                publishTopics(topics)
+            } finally {
+                if (roundRefreshToken === token) {
+                    roundRefreshToken = null
+                    refreshingRoundId = null
+                }
             }
-            val updated = detail.data.topic.toSection(lessonId, section.themeKey ?: "default", lesson.data.rounds)
-            val topics = _uiState.value.topics.map { if (it.topicId == section.topicId) updated else it }
-            cache[levelId] = topics
-            publishTopics(topics)
         }
     }
 
@@ -272,6 +289,13 @@ class LessonViewModel @Inject constructor(
         val currentTopic = topics.firstOrNull { !it.isLocked && !it.isCompleted }
         val currentRound = currentTopic?.rounds?.firstOrNull { it.state == PathNodeState.Current }
         _uiState.update {
+            val preview = it.preview?.let { previous ->
+                val topic = topics.firstOrNull { topic -> topic.topicId == previous.topicId } ?: return@let null
+                val round = topic.rounds.firstOrNull { round -> round.key == previous.round.key }
+                    ?.takeIf { round -> round.state != PathNodeState.Locked } ?: return@let null
+                previous.copy(topicName = topic.name, themeKey = topic.themeKey, round = round,
+                    bestStars = round.stars, isRetry = round.state == PathNodeState.Completed)
+            }
             it.copy(
                 phase = if (topics.isEmpty()) LessonPhase.Empty else LessonPhase.Content,
                 error = null,
@@ -279,6 +303,7 @@ class LessonViewModel @Inject constructor(
                 isLevelSwitching = false,
                 currentTopicId = currentTopic?.topicId,
                 currentRoundKey = currentRound?.key,
+                preview = preview,
             )
         }
         if (!didInitialScroll && currentRound != null) {
@@ -340,6 +365,8 @@ fun buildRoundNodes(
             isChest = index == total,
             unlockHint = if (state != PathNodeState.Locked) null
                 else if (index > 1) UnlockHint.PreviousRound(index - 1) else UnlockHint.PreviousTopic,
+            bestScorePercent = round?.bestScorePercent,
+            attempts = round?.attempts ?: 0,
         )
     }
 }

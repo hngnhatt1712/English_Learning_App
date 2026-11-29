@@ -142,7 +142,10 @@ fun AppNavHost(
                     val route = remember(entry) { entry.toRoute<LearnRound>() }
                     RoundRoute(
                         onExit = { navController.popBackStack() },
-                        onSubmitted = { navController.previousBackStackEntry?.savedStateHandle?.set("submittedRound", route.roundId) },
+                        onSubmitted = {
+                            navController.previousBackStackEntry?.savedStateHandle?.set("submittedRound", route.roundId)
+                            homeViewModel?.markRoundProgressDirty()
+                        },
                         topicName = route.topicName,
                         isMatching = route.isMatching,
                         isApplication = route.isApplication,

@@ -2,6 +2,10 @@ package com.nhom21.english_learning_app.features.round.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +30,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -33,6 +39,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -40,6 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +66,8 @@ import androidx.compose.ui.unit.sp
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.domain.model.MatchingItem
 import com.nhom21.english_learning_app.features.round.Round3UiState
+import com.nhom21.english_learning_app.ui.theme.OwlaColors
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -167,7 +180,7 @@ internal fun MatchingProgress(state: Round3UiState.Question, topicName: String?,
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 label, Modifier.weight(1f), style = matchingTextStyle(13, 720),
-                color = colors.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (state.isRepair) colors.muted else colors.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
                 stringResource(
@@ -192,7 +205,7 @@ internal fun MatchingProgress(state: Round3UiState.Question, topicName: String?,
                     if (segment > 0f) {
                         Box(
                             Modifier.fillMaxWidth(segment.coerceAtMost(1f)).height(7.dp)
-                                .background(colors.accent, CircleShape)
+                                .background(if (state.isRepair) colors.muted else colors.accent, CircleShape)
                         )
                     }
                 }
@@ -201,7 +214,7 @@ internal fun MatchingProgress(state: Round3UiState.Question, topicName: String?,
     }
 }
 
-internal enum class MatchingTileState { Default, Selected, Correct, Wrong }
+internal enum class MatchingTileState { Default, Selected, Checking, Correct, Wrong }
 
 @Composable
 internal fun MatchingTile(
@@ -212,33 +225,62 @@ internal fun MatchingTile(
     onClick: () -> Unit,
     modifier: Modifier,
     imageContent: @Composable (String, Modifier) -> Unit,
+    repairing: Boolean = false,
 ) {
     val colors = matchingColors
     val (face, border, ink) = when (state) {
         MatchingTileState.Default -> Triple(colors.surface, colors.border, colors.ink)
-        MatchingTileState.Selected -> Triple(colors.selectedFace, colors.selectedBorder, colors.selectedInk)
+        MatchingTileState.Selected, MatchingTileState.Checking -> Triple(colors.selectedFace, colors.selectedBorder, colors.selectedInk)
         MatchingTileState.Correct -> Triple(colors.correctFace, colors.correctBorder, colors.correctInk)
-        MatchingTileState.Wrong -> Triple(colors.wrongFace, colors.wrongBorder, colors.wrongInk)
+        MatchingTileState.Wrong -> if (repairing) Triple(colors.surface, colors.border, colors.muted)
+            else Triple(colors.wrongFace, colors.wrongBorder, colors.wrongInk)
     }
-    val canSelect = enabled && state != MatchingTileState.Correct && state != MatchingTileState.Wrong
+    val canSelect = enabled && state != MatchingTileState.Correct && state != MatchingTileState.Wrong && state != MatchingTileState.Checking
     val label = if (item.imageUrl.isNullOrBlank()) null else stringResource(R.string.round2_picture_option, number)
     val feedback = when (state) {
         MatchingTileState.Correct -> stringResource(R.string.answer_option_correct)
-        MatchingTileState.Wrong -> stringResource(R.string.answer_option_wrong)
+        MatchingTileState.Checking -> stringResource(R.string.round2_checking)
+        MatchingTileState.Wrong -> stringResource(if (repairing) R.string.round3_select_pair else R.string.answer_option_wrong)
         else -> null
     }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val shake = remember { Animatable(0f) }
+    val pulse = remember { Animatable(0f) }
+    val scale = remember { Animatable(1f) }
+    val opacity = remember { Animatable(if (state == MatchingTileState.Correct) 0.65f else 1f) }
+    var wasCorrect by rememberSaveable { mutableStateOf(state == MatchingTileState.Correct) }
+    val inspecting = LocalInspectionMode.current
     LaunchedEffect(state) {
-        if (state == MatchingTileState.Wrong && coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
+        val reducedMotion = coroutineContext[MotionDurationScale]?.scaleFactor == 0f || inspecting
+        shake.snapTo(0f)
+        scale.snapTo(1f)
+        pulse.snapTo(0f)
+        if (state == MatchingTileState.Correct) {
+            val celebrate = !wasCorrect
+            wasCorrect = true
+            if (celebrate && !reducedMotion) {
+                opacity.snapTo(1f)
+                launch { scale.animateTo(1f, keyframes { durationMillis = 200; 1.06f at 90 }) }
+                opacity.animateTo(0.65f, tween(200))
+            } else opacity.snapTo(0.65f)
+        } else {
+            opacity.snapTo(1f)
+        }
+        if (state == MatchingTileState.Wrong && !reducedMotion) {
             shake.snapTo(0f)
             shake.animateTo(1f, tween(150, easing = LinearEasing))
         }
+        if (state == MatchingTileState.Checking && !reducedMotion) {
+            pulse.animateTo(1f, infiniteRepeatable(tween(300, easing = FastOutSlowInEasing), RepeatMode.Reverse))
+        }
     }
+    val activeBorder = if (state == MatchingTileState.Checking) {
+        lerp(if (repairing) colors.yellow else OwlaColors.PrimaryBase, border, pulse.value * 0.4f)
+    } else border
     Box(
         modifier.selectable(
-            selected = state == MatchingTileState.Selected,
+            selected = state == MatchingTileState.Selected || state == MatchingTileState.Checking,
             enabled = canSelect,
             role = Role.Button,
             interactionSource = interaction,
@@ -248,10 +290,13 @@ internal fun MatchingTile(
             label?.let { contentDescription = it }
             feedback?.let { stateDescription = it }
         }.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+            alpha = opacity.value
             if (state == MatchingTileState.Wrong) {
                 translationX = 4.dp.toPx() * sin(shake.value * 4 * PI).toFloat() * (1 - shake.value)
             }
-        }.background(border, RoundedCornerShape(15.dp))
+        }.background(activeBorder, RoundedCornerShape(15.dp))
             .padding(start = 1.5.dp, end = 1.5.dp,
                 top = if (pressed && canSelect) 4.dp else 1.5.dp,
                 bottom = if (pressed && canSelect) 2.dp else 4.5.dp),
@@ -273,8 +318,11 @@ internal fun MatchingTile(
             when (state) {
                 MatchingTileState.Default -> Unit
                 MatchingTileState.Selected -> Box(indicator.size(7.dp).background(ink, CircleShape))
+                MatchingTileState.Checking -> Icon(Icons.Rounded.MoreHoriz, null, indicator.size(17.dp), tint = ink)
                 MatchingTileState.Correct -> Icon(Icons.Rounded.Check, null, indicator.size(17.dp), tint = ink)
-                MatchingTileState.Wrong -> Icon(Icons.Rounded.Close, null, indicator.size(15.dp), tint = ink)
+                MatchingTileState.Wrong -> Icon(
+                    if (repairing) Icons.Rounded.Refresh else Icons.Rounded.Close, null, indicator.size(15.dp), tint = ink,
+                )
             }
         }
     }

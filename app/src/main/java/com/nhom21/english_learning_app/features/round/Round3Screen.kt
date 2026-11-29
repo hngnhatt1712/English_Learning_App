@@ -1,6 +1,8 @@
 package com.nhom21.english_learning_app.features.round
 
 import android.graphics.Color as AndroidColor
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -22,6 +24,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -51,7 +57,6 @@ import com.nhom21.english_learning_app.features.round.components.MatchingButtonT
 import com.nhom21.english_learning_app.features.round.components.MatchingExitDialog
 import com.nhom21.english_learning_app.features.round.components.MatchingLoading
 import com.nhom21.english_learning_app.features.round.components.MatchingProgress
-import com.nhom21.english_learning_app.features.round.components.MatchingRepairIntro
 import com.nhom21.english_learning_app.features.round.components.MatchingResult
 import com.nhom21.english_learning_app.features.round.components.MatchingStatusScreen
 import com.nhom21.english_learning_app.features.round.components.MatchingTile
@@ -77,6 +82,7 @@ internal fun Round3Screen(
     topicName: String? = null,
     imageContent: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
     previewTransition: Boolean = false,
+    claimNotice: (String, Long) -> Boolean = { _, _ -> false },
 ) {
     var confirmExit by rememberSaveable { mutableStateOf(false) }
     val inspecting = LocalInspectionMode.current
@@ -99,6 +105,23 @@ internal fun Round3Screen(
         is Round3UiState.Question -> key(state.isRepair, state.question.id) {
             var transitioning by remember { mutableStateOf(false) }
             val questionId = state.question.id
+            val snackbars = remember { SnackbarHostState() }
+            val view = LocalView.current
+            val networkMessage = stringResource(R.string.round3_check_network)
+            val notice = state.notice
+            LaunchedEffect(notice?.id) {
+                if (!inspecting && notice != null && !notice.consumed && claimNotice(questionId, notice.id)) {
+                    when (notice.kind) {
+                        MatchingNoticeKind.Network -> snackbars.showSnackbar(networkMessage)
+                        MatchingNoticeKind.WrongPair -> runCatching {
+                            view.performHapticFeedback(
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT
+                                else HapticFeedbackConstants.CLOCK_TICK,
+                            )
+                        }
+                    }
+                }
+            }
             val wrong = state.feedback?.takeUnless { it.isCorrect }
             LaunchedEffect(wrong?.id) {
                 if (wrong != null) {
@@ -127,6 +150,7 @@ internal fun Round3Screen(
                 },
                 onExit = requestExit,
                 imageContent = imageContent,
+                snackbars = snackbars,
             )
         }
         is Round3UiState.Submitting -> MatchingStatusScreen(
@@ -140,7 +164,7 @@ internal fun Round3Screen(
             onAction = onRetry,
             onExit = requestExit,
         )
-        is Round3UiState.RepairIntro -> MatchingRepairIntro(state.total, onStartRepair, requestExit)
+        is Round3UiState.RepairIntro -> MistakeFixScreen(state.total, onStartRepair, onFinishRepair, requestExit)
         is Round3UiState.Completed -> MatchingResult(state, onRetry, onExit, onStartRepair)
         Round3UiState.Exited -> Unit
     }
@@ -182,6 +206,7 @@ private fun MatchingBoard(
     onNext: () -> Unit,
     onExit: () -> Unit,
     imageContent: @Composable (String, Modifier) -> Unit,
+    snackbars: SnackbarHostState,
 ) {
     val colors = matchingColors
     val question = state.question
@@ -196,9 +221,9 @@ private fun MatchingBoard(
     }
     val hint = when {
         transitioning -> R.string.round3_transition_hint
-        state.checkError == ApiErrorType.NETWORK -> R.string.round3_check_network
         state.checkError == ApiErrorType.ROUND_LOCKED -> R.string.round_locked
-        state.checkError != null -> R.string.round3_check_failed
+        state.checkError != null && state.checkError != ApiErrorType.NETWORK -> R.string.round3_check_failed
+        wrong && state.isRepair -> R.string.round3_select_pair
         wrong -> R.string.round3_wrong
         state.pendingPair != null -> R.string.round2_checking
         state.canContinue -> R.string.round3_all_matched
@@ -208,7 +233,8 @@ private fun MatchingBoard(
         else -> R.string.round3_select_pair
     }
     val hintColor = when {
-        wrong || state.checkError != null -> colors.wrongInk
+        state.isRepair && (wrong || state.checkError != null) -> colors.muted
+        wrong || (state.checkError != null && state.checkError != ApiErrorType.NETWORK) -> colors.wrongInk
         transitioning -> colors.muted
         state.canContinue -> colors.correctInk
         state.selectedLeftId != null || state.selectedRightId != null -> colors.selectedInk
@@ -278,10 +304,12 @@ private fun MatchingBoard(
                             MatchingCell(
                                 left, index, state.selectedLeftId, matchedLeft, wrongPair?.leftId,
                                 locked, onSelectLeft, Modifier.weight(1f), imageContent,
+                                checkingId = state.pendingPair?.leftId, repairing = state.isRepair,
                             )
                             MatchingCell(
                                 right, index, state.selectedRightId, matchedRight, wrongPair?.rightId,
                                 locked, onSelectRight, Modifier.weight(1f), imageContent,
+                                checkingId = state.pendingPair?.rightId, repairing = state.isRepair,
                             )
                         }
                     }
@@ -310,6 +338,13 @@ private fun MatchingBoard(
                 enabled = state.canContinue && !locked, loading = transitioning,
             )
         }
+        SnackbarHost(
+            snackbars,
+            Modifier.align(Alignment.BottomCenter).widthIn(max = 520.dp)
+                .padding(start = 22.dp, end = 22.dp, bottom = 96.dp),
+        ) { data ->
+            Snackbar(snackbarData = data, containerColor = colors.surface, contentColor = colors.ink)
+        }
     }
 }
 
@@ -324,6 +359,8 @@ private fun MatchingCell(
     onSelect: (String) -> Unit,
     modifier: Modifier,
     imageContent: @Composable (String, Modifier) -> Unit,
+    checkingId: String?,
+    repairing: Boolean,
 ) {
     if (item == null) {
         Spacer(modifier)
@@ -332,6 +369,7 @@ private fun MatchingCell(
     val status = when (item.id) {
         in matchedIds -> MatchingTileState.Correct
         wrongId -> MatchingTileState.Wrong
+        checkingId -> MatchingTileState.Checking
         selectedId -> MatchingTileState.Selected
         else -> MatchingTileState.Default
     }
@@ -339,6 +377,7 @@ private fun MatchingCell(
         MatchingTile(
             item = item, number = index + 1, state = status, enabled = !locked,
             onClick = { onSelect(item.id) }, modifier = modifier, imageContent = imageContent,
+            repairing = repairing,
         )
     }
 }

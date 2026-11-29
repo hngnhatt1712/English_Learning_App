@@ -3,6 +3,7 @@ package com.nhom21.english_learning_app.features.round
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.nhom21.english_learning_app.domain.model.QuestionContent
+import com.nhom21.english_learning_app.domain.model.Answer
 import com.nhom21.english_learning_app.domain.model.QuestionResult
 import com.nhom21.english_learning_app.domain.model.RoundResult
 import com.nhom21.english_learning_app.domain.model.RoundUnlocks
@@ -38,9 +39,18 @@ private fun Round4TranslatePreview() = Round4Preview(
 )
 
 @Preview(name = "Translate · Bàn phím", widthDp = 382, heightDp = 720)
+@Preview(name = "Typed translation small layout", widthDp = 320, heightDp = 480, fontScale = 1.3f)
 @Composable
 private fun Round4KeyboardPreview() = Round4Preview(
     Round4UiState.Question(round4Translate, 2, 3, keyboard = true, draft = "I like strawberries.")
+)
+
+@Preview(name = "Typed translation server feedback", widthDp = 320, heightDp = 480, fontScale = 1.3f)
+@Composable
+private fun Round4TypedFeedbackPreview() = Round4Preview(
+    Round4UiState.Question(round4Translate, 2, 3, keyboard = true, draft = "I fruit like.",
+        feedback = QuestionResult(round4Translate.id, false, Answer.Translate(listOf("i", "like", "fruit")),
+            "Use the word order shown in the answer.")),
 )
 
 @Preview(name = "Sentence Order", widthDp = 382, heightDp = 720)

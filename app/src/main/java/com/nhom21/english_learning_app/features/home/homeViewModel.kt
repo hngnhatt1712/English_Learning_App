@@ -20,8 +20,15 @@ class HomeViewModel @Inject constructor(
     private val homeRepository: HomeRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState())
+    private val _uiState = MutableStateFlow(HomeUiState(
+        currentStreak = 0, learnedToday = false, levelName = "", currentTopicName = "",
+        topicOrder = 0, totalRounds = 0, flashcardCount = 0, reviewCount = 0, hasPracticeNotification = false,
+    ))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    private var loading = false
+    private var visible = false
+    private var progressVersion = 0L
+    private var loadedProgressVersion = 0L
 
     init {
         fetchHomeData()
@@ -31,62 +38,81 @@ class HomeViewModel @Inject constructor(
      * Tải dữ liệu dashboard tổng quan từ backend GET /api/v1/home
      */
     fun fetchHomeData() {
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        if (loading) return
+        loading = true
+        val requestVersion = progressVersion
+        _uiState.update { it.copy(isLoading = true, errorMessage = null, refreshError = null) }
 
         viewModelScope.launch {
-            when (val result = homeRepository.getHomeData()) {
-                is ApiResult.Success -> {
-                    val data = result.data
-                    val currentTopic = data.currentTopic
-                    val level = data.level
-                    val streak = data.streak
+            var succeeded = false
+            try {
+                when (val result = homeRepository.getHomeData()) {
+                    is ApiResult.Success -> {
+                        val data = result.data
+                        val currentTopic = data.currentTopic
+                        val level = data.level
+                        val streak = data.streak
 
-                    val totalRoundsCount = currentTopic?.roundsTotal ?: 5
-                    val currentRoundNum = currentTopic?.round?.roundNumber ?: 0
-                    val progressRatio = if (totalRoundsCount > 0) {
-                        (currentRoundNum - 1).toFloat() / totalRoundsCount.toFloat()
-                    } else {
-                        0.6f
+                        val totalRoundsCount = currentTopic?.roundsTotal ?: 0
+                        val currentRoundNum = currentTopic?.round?.roundNumber ?: 0
+
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                username = data.username.ifBlank { "User" },
+                                levelName = level?.name ?: "",
+                                totalStars = data.totalStars,
+                                maxStars = data.maxStars,
+                                currentStreak = streak?.current ?: 0,
+                                learnedToday = streak?.learnedToday ?: false,
+                                currentTopicName = currentTopic?.name ?: "",
+                                topicOrder = currentTopic?.topicOrder ?: 0,
+                                currentRound = currentRoundNum,
+                                totalRounds = totalRoundsCount,
+                                progressPercent = (currentTopic?.progressPercent ?: 0f) / 100f,
+                                flashcardCount = data.flashcardCount,
+                                reviewCount = data.reviewCount,
+                                hasPracticeNotification = (data.reviewCount) > 0,
+                                errorMessage = null,
+                                refreshError = null,
+                            )
+                        }
+                        loadedProgressVersion = requestVersion
+                        succeeded = true
                     }
 
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            username = data.username.ifBlank { "User" },
-                            levelName = level?.name ?: "Level 1",
-                            totalStars = if (data.totalStars > 0) data.totalStars else (level?.stars ?: 18),
-                            maxStars = if (data.maxStars > 0) data.maxStars else (level?.maxStars ?: 135),
-                            currentStreak = streak?.current ?: 5,
-                            learnedToday = streak?.learnedToday ?: true,
-                            currentTopicName = currentTopic?.name ?: "Food and drinks",
-                            topicOrder = currentTopic?.topicOrder ?: 2,
-                            currentRound = currentRoundNum,
-                            totalRounds = totalRoundsCount,
-                            progressPercent = if ((currentTopic?.progressPercent != null) && (currentTopic.progressPercent > 0f)) {
-                                currentTopic.progressPercent / 100f
-                            } else {
-                                progressRatio
-                            },
-                            flashcardCount = data.flashcardCount.coerceAtLeast(24),
-                            reviewCount = data.reviewCount.coerceAtLeast(8),
-                            hasPracticeNotification = (data.reviewCount) > 0,
-                            errorMessage = null
-                        )
-                    }
-                }
-
-                is ApiResult.Failure -> {
-                    // Trong trường hợp offline/chưa kết nối server, giữ dữ liệu mẫu khớp thiết kế UI
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = result.error.message
-                        )
+                    is ApiResult.Failure -> {
+                        // Keep the last server snapshot on refresh failure.
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                refreshError = result.error.type,
+                                refreshErrorId = it.refreshErrorId + 1,
+                            )
+                        }
                     }
                 }
+            } finally {
+                loading = false
+                _uiState.update { it.copy(isLoading = false) }
+                // A submission can finish while an older Home request is in flight.
+                if (succeeded && visible && progressVersion > loadedProgressVersion) fetchHomeData()
             }
         }
     }
+
+    fun markRoundProgressDirty() {
+        progressVersion++
+        if (visible) fetchHomeData()
+    }
+
+    fun onResume() {
+        if (visible) return
+        visible = true
+        if (progressVersion > loadedProgressVersion) fetchHomeData()
+    }
+
+    fun onPause() { visible = false }
 
     /**
      * Chuyển tab trên thanh Bottom Navigation Bar

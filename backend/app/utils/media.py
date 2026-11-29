@@ -22,7 +22,7 @@ def validate_media_base(value: str, *, environment: str = "production") -> str:
         or parsed.scheme not in ("https", "http")
         or (parsed.scheme == "http" and not (
             environment.strip().lower() in ("dev", "development")
-            and parsed.hostname in ("10.0.2.2", "192.168.1.9")
+            and parsed.hostname in ("10.0.2.2", "192.168.1.6")
         ))
         or "\\" in value
     ):

@@ -1,6 +1,7 @@
 package com.nhom21.english_learning_app.features.home
 
 import com.nhom21.english_learning_app.core.navigation.MainTab
+import com.nhom21.english_learning_app.core.network.ApiErrorType
 
 /**
  * Các tab thuộc thanh điều hướng Bottom Navigation Bar.
@@ -38,4 +39,6 @@ data class HomeUiState(
     val hasPracticeNotification: Boolean = true,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+    val refreshError: ApiErrorType? = null,
+    val refreshErrorId: Long = 0,
 )

@@ -180,6 +180,7 @@ private fun Round2AnswerOption(
     val feedback = state.feedback
     val selected = state.selectedOptionId == option.id
     val optionState = when {
+        state.repair != null && feedback?.isCorrect == false -> if (selected) AnswerOptionState.Selected else AnswerOptionState.Locked
         feedback == null -> if (selected) AnswerOptionState.Selected else AnswerOptionState.Default
         selected && !feedback.isCorrect -> AnswerOptionState.Wrong
         option.id == feedback.correctOptionId || selected && feedback.isCorrect -> AnswerOptionState.Correct
@@ -191,7 +192,7 @@ private fun Round2AnswerOption(
         onClick = onClick,
         modifier = modifier,
         selected = selected,
-        enabled = !state.checking,
+        enabled = !state.checking && (state.repair == null || feedback == null),
         optionDescription = optionDescription,
         indicatorAlignment = if (isPicture) Alignment.TopEnd else Alignment.CenterEnd,
     ) {

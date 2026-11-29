@@ -34,7 +34,11 @@ import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.FeedbackSheet
 import com.nhom21.english_learning_app.core.ui.components.ProgressPill
+import com.nhom21.english_learning_app.core.ui.components.ProgressPillTone
+import com.nhom21.english_learning_app.features.round.components.MatchingExitDialog
 import com.nhom21.english_learning_app.features.review.RoundResultScreen
+import com.nhom21.english_learning_app.features.review.RoundResultDetails
+import com.nhom21.english_learning_app.features.review.presentation
 import com.nhom21.english_learning_app.features.round.components.Round2QuestionContent
 import com.nhom21.english_learning_app.features.round.components.Round2OptionImage
 import com.nhom21.english_learning_app.features.round.components.RoundExitDialog
@@ -55,10 +59,14 @@ internal fun Round2Screen(
     onAudio: (questionId: String) -> Unit,
     onRetry: () -> Unit,
     onExit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onStartRepair: () -> Unit = {},
+    onFinishRepair: () -> Unit = {},
+    onRetryRepair: (String) -> Unit = {},
 ) {
     var confirmExit by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
+    val repairing = state is Round2UiState.RepairIntro || (state is Round2UiState.Question && state.repair != null)
 
     fun leave() {
         if (leaving) return
@@ -69,12 +77,14 @@ internal fun Round2Screen(
 
     val requestExit = { if (!leaving) confirmExit = true }
     val exitVisible = confirmExit && state !is Round2UiState.Completed
-    BackHandler(enabled = !exitVisible && !leaving) {
+    BackHandler(enabled = !exitVisible && !leaving && state != Round2UiState.Exited) {
         if (state is Round2UiState.Completed) leave() else requestExit()
     }
 
     Box(modifier.fillMaxSize().background(roundColors().background).safeDrawingPadding()) {
         when (state) {
+            Round2UiState.Exited -> Unit
+            is Round2UiState.RepairIntro -> MistakeFixScreen(state.total, onStartRepair, onFinishRepair, requestExit)
             Round2UiState.Loading -> RoundLoadingScreen(requestExit, mascot = R.drawable.ic_owla_loading)
             is Round2UiState.Question -> {
                 if (state.total <= 0) {
@@ -88,6 +98,7 @@ internal fun Round2Screen(
                             onNext = { onNext(state.question.id) },
                             onAudio = { onAudio(state.question.id) },
                             onExit = requestExit,
+                            onRetryRepair = { onRetryRepair(state.question.id) },
                         )
                     }
                 }
@@ -100,12 +111,15 @@ internal fun Round2Screen(
                     RoundStatusContent(stringResource(if (state.error == ApiErrorType.VALIDATION_ERROR) R.string.round2_submit_invalid else state.error.round2ErrorMessage()), ::leave, onRetry)
                 }
             }
-            is Round2UiState.Completed -> Round2Completion(state, onRetry, ::leave)
+            is Round2UiState.Completed -> Round2Completion(state, onRetry, ::leave, onStartRepair)
         }
     }
 
     if (exitVisible) {
-        RoundExitDialog(
+        if (repairing) MatchingExitDialog(true, { confirmExit = false }, {
+            confirmExit = false
+            onFinishRepair()
+        }) else RoundExitDialog(
             onKeepLearning = { confirmExit = false },
             onLeave = ::leave,
         )
@@ -119,7 +133,8 @@ private fun Round2QuestionScreen(
     onCheck: () -> Unit,
     onNext: () -> Unit,
     onAudio: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    onRetryRepair: () -> Unit,
 ) {
     val feedback = state.feedback
     val correctIndex = state.question.options.indexOfFirst { it.id == feedback?.correctOptionId }
@@ -131,19 +146,23 @@ private fun Round2QuestionScreen(
 
     RoundFrame(
         header = {
-            RoundHeading(stringResource(R.string.round2_title), subtitle = null, onExit = onExit)
+            RoundHeading(stringResource(if (state.repair != null) R.string.round_repair_title else R.string.round2_title), subtitle = null, onExit = onExit)
             ProgressPill(
-                completed = state.number - 1,
-                total = state.total,
-                caption = stringResource(R.string.round2_question_number, state.number, state.total),
+                completed = state.repair?.repairedCount ?: (state.number - 1),
+                total = state.repair?.total ?: state.total,
+                caption = state.repair?.let { stringResource(R.string.round_repair_progress, it.repairedCount, it.total) }
+                    ?: stringResource(R.string.round2_question_number, state.number, state.total),
                 stars = state.savedStars,
+                tone = if (state.repair == null) ProgressPillTone.Primary else ProgressPillTone.Secondary,
             )
         },
         footer = {
             FeedbackSheet(
                 visible = feedback != null,
                 isCorrect = feedback?.isCorrect == true,
-                onContinue = onNext,
+                onContinue = if (state.repair != null && feedback?.isCorrect == false) onRetryRepair else onNext,
+                neutralFeedback = state.repair != null,
+                continueLabel = if (state.repair != null && feedback?.isCorrect == false) stringResource(R.string.round_retry) else null,
                 correctAnswer = correctAnswer,
                 answerVisual = if (hasCorrectImage && correctOption != null) {
                     { Round2OptionImage(correctOption, Modifier.size(56.dp)) }
@@ -175,7 +194,7 @@ private fun Round2CheckActions(state: Round2UiState.Question, onCheck: () -> Uni
                 Text(stringResource(error.round2ErrorMessage()))
             }
         }
-        if (state.networkFailures >= 2 && state.checkError == ApiErrorType.NETWORK) {
+        if (state.repair == null && state.networkFailures >= 2 && state.checkError == ApiErrorType.NETWORK) {
             RoundNeutralButton(stringResource(R.string.round2_skip_feedback), onNext)
         }
         RoundPrimaryButton(
@@ -191,32 +210,45 @@ private fun Round2CheckActions(state: Round2UiState.Question, onCheck: () -> Uni
 }
 
 @Composable
-private fun Round2Completion(state: Round2UiState.Completed, onRetry: () -> Unit, onExit: () -> Unit) {
+private fun Round2Completion(state: Round2UiState.Completed, onRetry: () -> Unit, onExit: () -> Unit, onRepair: () -> Unit) {
+    val result = state.result
+    val passed = result?.passed ?: state.passed
     RoundResultScreen(
         resultId = state.resultId,
-        summary = stringResource(R.string.round2_result, state.correctCount, state.total),
-        stars = state.stars,
-        actionLabel = stringResource(if (state.passed) R.string.round_back_to_lesson else R.string.round_retry),
-        onAction = if (state.passed) onExit else onRetry,
+        summary = stringResource(R.string.round2_result, result?.correctCount ?: state.correctCount, result?.totalQuestions ?: state.total),
+        stars = result?.stars ?: state.stars,
+        actionLabel = stringResource(if (passed) R.string.round_back_to_lesson else R.string.round_retry),
+        onAction = if (passed) onExit else onRetry,
         details = {
-            state.scorePercent?.let {
-                Text(stringResource(if (state.passed) R.string.round2_passed else R.string.round2_failed, it),
-                    style = OwlaType.h2, color = roundColors().ink)
-            }
-            state.streak?.let {
-                Text(stringResource(R.string.round2_streak, it.current), style = OwlaType.body, color = roundColors().ink)
-            }
-            state.unlocks?.let {
-                val label = when {
-                    it.levelCompleted || it.nextLevelId != null -> R.string.round2_level_progress
-                    it.topicCompleted || it.nextTopicId != null -> R.string.round2_topic_progress
-                    it.nextRoundId != null -> R.string.round2_round_unlocked
-                    else -> null
+            if (result != null) {
+                RoundResultDetails(result.presentation(state.repairedCount, state.repairTotal), showCounts = false)
+            } else {
+                if (state.repairTotal > 0) {
+                    Text(stringResource(R.string.round_repair_progress, state.repairedCount, state.repairTotal),
+                        style = OwlaType.body, color = roundColors().ink)
                 }
-                if (label != null) Text(stringResource(label), style = OwlaType.body, color = roundColors().ink)
+                state.scorePercent?.let {
+                    Text(stringResource(if (state.passed) R.string.round2_passed else R.string.round2_failed, it),
+                        style = OwlaType.h2, color = roundColors().ink)
+                }
+                state.streak?.let {
+                    Text(stringResource(R.string.round2_streak, it.current), style = OwlaType.body, color = roundColors().ink)
+                }
+                state.unlocks?.let {
+                    val label = when {
+                        it.levelCompleted || it.nextLevelId != null -> R.string.round2_level_progress
+                        it.topicCompleted || it.nextTopicId != null -> R.string.round2_topic_progress
+                        it.nextRoundId != null -> R.string.round2_round_unlocked
+                        else -> null
+                    }
+                    if (label != null) Text(stringResource(label), style = OwlaType.body, color = roundColors().ink)
+                }
+            }
+            if (state.repairedCount < state.repairTotal) TextButton(onClick = onRepair) {
+                Text(stringResource(R.string.round3_repair_action))
             }
         },
-        secondaryAction = if (state.passed) null else {
+        secondaryAction = if (passed) null else {
             { RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit) }
         }
     )

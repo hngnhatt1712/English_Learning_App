@@ -34,6 +34,7 @@ internal sealed interface Round3UiState : RoundUiState {
         val attempts: List<MatchingPair> = emptyList(),
         val completedPairsBefore: Int = 0,
         val isRepair: Boolean = false,
+        val notice: MatchingNotice? = null,
     ) : Round3UiState {
         val canContinue: Boolean get() = pairs.size == question.left.size && pendingPair == null
     }
@@ -47,3 +48,8 @@ internal data class MatchingQuestion(
 )
 
 internal data class MatchingFeedback(val id: Long, val pair: MatchingPair, val isCorrect: Boolean)
+
+internal enum class MatchingNoticeKind { WrongPair, Network }
+
+/** Consumption survives recomposition and screen recreation within this ViewModel. */
+internal data class MatchingNotice(val id: Long, val kind: MatchingNoticeKind, val consumed: Boolean = false)
