@@ -5,6 +5,7 @@ import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiFailure
 import com.nhom21.english_learning_app.core.network.ApiResult
 import com.nhom21.english_learning_app.core.network.TokenManager
+import com.nhom21.english_learning_app.core.network.SessionRequest
 import com.nhom21.english_learning_app.data.remote.api.AuthApi
 import com.nhom21.english_learning_app.data.remote.dto.AuthResultDto
 import com.nhom21.english_learning_app.data.remote.dto.ChangePasswordRequest
@@ -22,6 +23,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
@@ -191,9 +193,15 @@ class AuthRepositoryImpl @Inject constructor(
      * this is acceptable under the API contract.
      */
     override suspend fun logout() {
+        val captured = tokenManager.snapshot()
+        val session = captured.session ?: return
         try {
+            // Invalidate queued work immediately. Keep the opaque device token for next login.
+            withContext(NonCancellable) { tokenManager.clearIfCurrent(session) }
             withTimeoutOrNull(LOGOUT_TIMEOUT_MS) {
-                authApi.logout(LogoutRequest(fcmToken = null))
+                tokenManager.registrationMutex.withLock {
+                    authApi.logout(LogoutRequest(fcmToken = captured.token), SessionRequest(session, logout = true))
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -201,7 +209,8 @@ class AuthRepositoryImpl @Inject constructor(
             // Server logout is best-effort; local logout must still complete.
         } finally {
             withContext(NonCancellable) {
-                tokenManager.clearToken()
+                // A newer login must survive this old logout's response/cancellation.
+                if (tokenManager.isCurrent(session)) tokenManager.clearIfCurrent(session)
             }
         }
     }
@@ -213,17 +222,18 @@ class AuthRepositoryImpl @Inject constructor(
         currentPassword: String,
         newPassword: String
     ): ChangePasswordResult {
+        val session = tokenManager.snapshot().session ?: return ChangePasswordResult.SessionExpired
         return try {
             val response = authApi.changePassword(
                 ChangePasswordRequest(
                     currentPassword = currentPassword,
                     newPassword = newPassword
-                )
+                ), SessionRequest(session)
             )
             val data = response.data
             if (response.status && data != null && data.accessToken.isNotBlank()) {
-                tokenManager.saveToken(data.accessToken)
-                ChangePasswordResult.Success
+                if (tokenManager.replaceTokenIfCurrent(session, data.accessToken)) ChangePasswordResult.Success
+                else ChangePasswordResult.SessionExpired
             } else {
                 ChangePasswordResult.Unknown(response.message.takeIf { it.isNotBlank() })
             }

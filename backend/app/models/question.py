@@ -10,6 +10,7 @@ from app.database.base import Base
 
 if TYPE_CHECKING:
     from app.models.activity import Activity
+    from app.models.grammar import GrammarLesson
     from app.models.topic import Topic
 
 QUESTION_TYPE_VALUES: tuple[str, ...] = (
@@ -21,7 +22,7 @@ QUESTION_PURPOSE_VALUES: tuple[str, ...] = ("practice", "quiz")
 
 
 class Question(Base):
-    """One owner per source; grammar referential integrity awaits the Grammar migration."""
+    """One content owner per source, with database-enforced referential integrity."""
 
     __tablename__ = "questions"
     __table_args__ = (
@@ -69,13 +70,15 @@ class Question(Base):
         nullable=True,
         default=None,
     )
-    # No grammar_lessons table exists yet. Its migration must add the FK + relationship.
     grammar_lesson_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), nullable=True, default=None,
+        Uuid(as_uuid=True),
+        ForeignKey("grammar_lessons.id", ondelete="RESTRICT", name="fk_questions_grammar_lesson_id_grammar_lessons"),
+        nullable=True, default=None,
     )
 
     activity: Mapped["Activity | None"] = relationship(back_populates="questions")
     topic: Mapped["Topic | None"] = relationship(back_populates="questions")
+    grammar_lesson: Mapped["GrammarLesson | None"] = relationship(back_populates="questions")
 
     def __repr__(self) -> str:
         return f"<Question(id={self.id}, type='{self.type}', source='{self.source}')>"

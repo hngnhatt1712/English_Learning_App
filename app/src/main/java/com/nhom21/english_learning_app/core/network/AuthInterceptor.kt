@@ -4,6 +4,7 @@ import okhttp3.Interceptor
 import okhttp3.Response
 import javax.inject.Inject
 import javax.inject.Singleton
+import java.io.IOException
 
 /**
  * OkHttp interceptor that attaches Bearer tokens to outbound requests and handles
@@ -31,8 +32,14 @@ class AuthInterceptor @Inject constructor(
             path.endsWith("auth/forgot-password/verify-otp") ||
             path.endsWith("auth/reset-password")
 
+        val pinned = originalRequest.tag(SessionRequest::class.java)
+        val session = if (isPublicAuthEndpoint) null else pinned?.session ?: tokenManager.currentSessionBlocking()
+        if (pinned != null && !(pinned.logout && path.endsWith("auth/logout")) &&
+            !tokenManager.isCurrentBlocking(pinned.session, pinned.registrationRequestId)) {
+            throw IOException("Session changed before request")
+        }
         val request = if (!isPublicAuthEndpoint) {
-            val token = tokenManager.currentTokenBlocking()
+            val token = session?.accessToken
             if (!token.isNullOrBlank()) {
                 originalRequest.newBuilder()
                     .header("Authorization", "Bearer $token")
@@ -51,9 +58,8 @@ class AuthInterceptor @Inject constructor(
             val failure = errorParser.parse(peekedString, 401)
 
             // Contract 4.2: Only error.type == "unauthorized" clears session
-            if (failure.type == ApiErrorType.UNAUTHORIZED) {
-                tokenManager.clearTokenBlocking()
-                sessionEvents.notifySessionExpired()
+            if (failure.type == ApiErrorType.UNAUTHORIZED && session != null) {
+                tokenManager.clearIfCurrentBlocking(session) { sessionEvents.notifySessionExpired() }
             }
         }
 

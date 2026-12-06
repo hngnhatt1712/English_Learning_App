@@ -1,7 +1,7 @@
-"""Draft Home orchestration using one user-owned Level progress snapshot."""
+"""Home orchestration using one user-owned Level snapshot and aware cutoff."""
 import logging
 from collections.abc import Sequence
-from typing import TypedDict
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -13,33 +13,16 @@ from app.repositories.round_repository import RoundRepository
 from app.schemas.enums import ContentStatus
 from app.schemas.home import HomeCurrentTopicDto, HomeDto, HomeRoundDto
 from app.schemas.profile import LevelBriefDto
-from app.schemas.streak import StreakDto
 from app.services import topic_service
+from app.services.learning_statistics_service import get_vocabulary_statistics
 from app.services.level_progress_provider import (
     UserLevelProgress,
     get_user_level_progress,
 )
+from app.services.streak_service import read_streak
 from app.services.topic_service import TopicState
 
 logger = logging.getLogger(__name__)
-
-
-class _HomePlaceholders(TypedDict):
-    streak: StreakDto
-    total_stars: int
-    review_count: int
-    flashcard_count: int
-
-
-def _home_placeholders() -> _HomePlaceholders:
-    # TODO(sprint-9): Replace Home streak and aggregate
-    # placeholders with real learning statistics.
-    return {
-        "streak": StreakDto(current=0, last_learning_date=None, learned_today=False),
-        "total_stars": 0,
-        "review_count": 0,
-        "flashcard_count": 0,
-    }
 
 
 def compute_progress_percent(stars: int, max_stars: int) -> float:
@@ -90,9 +73,12 @@ class HomeService:
             is_new=not self.rounds.has_started_topic(user_id, state.topic.id),
         )
 
-    def get_home(self, user: User) -> HomeDto:
+    def get_home(self, user: User, *, now: datetime | None = None) -> HomeDto:
         """Build Home with one Level snapshot and fixed batches, independent of content count."""
+        cutoff = now if now is not None else datetime.now(UTC)
+        streak = read_streak(user, now=cutoff)
         snapshot = get_user_level_progress(self.db, user)
+        vocabulary = get_vocabulary_statistics(self.db, user.id, now=cutoff)
         level = _selected_level(snapshot)
         current_topic = None
         if level is not None:
@@ -102,11 +88,13 @@ class HomeService:
                 current_topic = self._current_topic(selected, user.id)
         return HomeDto(
             username=user.username, level=level, current_topic=current_topic,
+            total_stars=sum(stats.stars for stats in snapshot.stats_by_level_id.values()),
             max_stars=sum(stats.max_stars for stats in snapshot.stats_by_level_id.values()),
-            **_home_placeholders(),
+            review_count=vocabulary.due_today, flashcard_count=vocabulary.in_flashcard,
+            streak=streak,
         )
 
 
-def get_home(db: Session, user: User) -> HomeDto:
+def get_home(db: Session, user: User, *, now: datetime | None = None) -> HomeDto:
     """Keep the session-based entry point for callers outside FastAPI."""
-    return HomeService(db, LessonRepository(db), RoundRepository(db)).get_home(user)
+    return HomeService(db, LessonRepository(db), RoundRepository(db)).get_home(user, now=now)

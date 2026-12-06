@@ -34,6 +34,7 @@ class ProgressLevelDto(CamelModel):
 
 
 class VocabularyStatsDto(CamelModel):
+    learned: int = Field(ge=0)
     in_flashcard: int = Field(ge=0)
     learning: int = Field(ge=0)
     review: int = Field(ge=0)

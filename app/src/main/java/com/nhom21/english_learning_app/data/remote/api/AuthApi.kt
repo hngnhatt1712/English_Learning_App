@@ -16,6 +16,8 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Tag
+import com.nhom21.english_learning_app.core.network.SessionRequest
 
 /**
  * Retrofit interface for Authentication endpoints per contract section 7.2.
@@ -38,13 +40,15 @@ interface AuthApi {
 
     @POST("auth/logout")
     suspend fun logout(
-        @Body request: LogoutRequest
+        @Body request: LogoutRequest,
+        @Tag session: SessionRequest? = null
     ): ApiResponse<Unit?>
 
     /** PUT /api/v1/auth/change-password. Returns a NEW token; the old one is invalidated (contract 4.1). */
     @PUT("auth/change-password")
     suspend fun changePassword(
-        @Body request: ChangePasswordRequest
+        @Body request: ChangePasswordRequest,
+        @Tag session: SessionRequest? = null
     ): ApiResponse<AuthResultDto>
 
     /** POST /api/v1/auth/forgot-password. Public endpoint; sends a 6-digit OTP email (contract 7.2 & 16.2.1). */

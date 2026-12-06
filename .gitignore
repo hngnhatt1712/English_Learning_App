@@ -63,3 +63,5 @@ service-account-key.json
 /.agents/
 
 /backend/backups/
+
+owla-backend.json
