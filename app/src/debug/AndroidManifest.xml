@@ -23,6 +23,12 @@
             android:label="@string/round4_brand"
             android:taskAffinity="${applicationId}.round4demo"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".features.round.Round5DemoActivity"
+            android:exported="true"
+            android:label="@string/round5_intro"
+            android:taskAffinity="${applicationId}.round5demo"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="round5_header">Round 5 · %1$d/%2$d</string>
+    <string name="round5_intro">Ôn tổng hợp</string>
+    <string name="round5_intro_topic">Ôn tổng hợp %1$s</string>
+    <string name="round5_start">Bắt đầu ôn tập</string>
+    <string name="round5_result_title">Kết quả · Round 5</string>
+    <string name="round5_result_pass">Bạn làm tốt lắm!</string>
+    <string name="round5_result_fail">Cố lên, thử lại nhé!</string>
+    <string name="round5_score">%1$s%%</string>
+    <string name="round5_pass_threshold">Cần ≥%1$d%% để qua</string>
+    <string name="round5_best_stars">Sao tốt nhất: %1$d/3</string>
+    <string name="round5_retry">Làm lại</string>
+    <string name="round5_retry_stars">Làm lại để lấy thêm sao</string>
+    <string name="round5_repair_title">Sửa lỗi</string>
+    <string name="round5_fill_title">Điền từ</string>
+    <string name="round5_translate_title">Dịch câu</string>
+    <string name="round5_order_title">Sắp xếp câu</string>
+    <string name="round5_word_bank">Thẻ từ</string>
+    <string name="round5_translation">Bản dịch</string>
+    <string name="round5_fix_count">Sửa %1$d lỗi nhé</string>
+    <string name="round5_fix_hint">Luyện lại các câu vừa nhầm.</string>
+    <string name="round5_fix_unchanged">Điểm và sao giữ nguyên</string>
+    <string name="round5_start_fix">Bắt đầu sửa lỗi</string>
+    <string name="round5_topic_complete">Hoàn thành chủ đề</string>
+    <string name="round5_topic_stars">Tổng sao chủ đề: %1$d/15</string>
+    <string name="round5_next_topic">Học chủ đề tiếp theo</string>
+    <string name="round5_level_unlock">Mở khóa Level</string>
+    <string name="round5_level_badge">Huy hiệu lên Level</string>
+    <string name="round5_level_unlocked_named">Level %1$s đã mở!</string>
+    <string name="round5_next_level">Học Level mới</string>
+    <string name="round5_skip_celebration">Bỏ qua hiệu ứng</string>
+    <string name="round5_streak">Chuỗi học tập: %1$d ngày</string>
+    <string name="lesson_choose_topic">Chọn chủ đề</string>
+    <string name="lesson_choose_level">Chọn cấp độ</string>
+    <string name="lesson_topic_available">Đã mở</string>
+    <string name="lesson_topic_completed">Đã hoàn thành</string>
+    <string name="lesson_topic_locked_label">Đang khóa</string>
+    <string name="lesson_level_selected">Đang học</string>
+</resources>

@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -81,6 +83,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.network.ApiErrorType
@@ -95,13 +98,19 @@ import com.nhom21.english_learning_app.domain.model.TranslationDirection
 import com.nhom21.english_learning_app.features.review.RoundResultScreen
 import com.nhom21.english_learning_app.features.review.RoundResultDetails
 import com.nhom21.english_learning_app.features.review.presentation
+import com.nhom21.english_learning_app.features.round.components.Round5Header
 import com.nhom21.english_learning_app.features.round.components.RoundCloseButton
 import com.nhom21.english_learning_app.features.round.components.RoundExitDialog
 import com.nhom21.english_learning_app.features.round.components.RoundLoadingScreen
 import com.nhom21.english_learning_app.features.round.components.RoundNeutralButton
+import com.nhom21.english_learning_app.features.round.components.RoundPrimaryButton
 import com.nhom21.english_learning_app.ui.theme.LocalRoundColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 import com.nhom21.english_learning_app.ui.theme.RoundColors
+import com.nhom21.english_learning_app.ui.theme.OwlaColors
+import com.nhom21.english_learning_app.ui.theme.roundColors
+
+private val LocalApplicationReviewColors = staticCompositionLocalOf<RoundColors?> { null }
 
 private val Round4Cream = Color(0xFFFCF9F0)
 private val Round4Teal = Color(0xFF007C72)
@@ -144,20 +153,27 @@ internal fun Round4Screen(
     imageContent: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
     onStartRepair: () -> Unit = {},
     onFinishRepair: () -> Unit = {},
+    finalReview: Boolean = false,
 ) {
     var confirmExit by rememberSaveable { mutableStateOf(false) }
     val repairing = state is Round4UiState.RepairIntro || (state is Round4UiState.Question && state.repair != null)
     val activity = LocalActivity.current as? ComponentActivity
-    DisposableEffect(activity) {
-        val light = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.DKGRAY)
-        activity?.enableEdgeToEdge(statusBarStyle = light, navigationBarStyle = light)
-        onDispose { activity?.enableEdgeToEdge() }
+    if (!finalReview) {
+        DisposableEffect(activity) {
+            val light = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.DKGRAY)
+            activity?.enableEdgeToEdge(statusBarStyle = light, navigationBarStyle = light)
+            onDispose { activity?.enableEdgeToEdge() }
+        }
     }
     BackHandler(enabled = !confirmExit && state != Round4UiState.Exited) {
         if (state is Round4UiState.Completed || state is Round4UiState.Message) onExit()
         else confirmExit = true
     }
-    CompositionLocalProvider(LocalRoundColors provides Round4Light) {
+    val reviewColors = if (finalReview) roundColors() else null
+    CompositionLocalProvider(
+        LocalApplicationReviewColors provides reviewColors,
+        LocalRoundColors provides (reviewColors ?: Round4Light),
+    ) {
         when (state) {
             Round4UiState.Exited -> Unit
             is Round4UiState.RepairIntro -> MistakeFixScreen(state.total, onStartRepair, onFinishRepair, { confirmExit = true })
@@ -180,6 +196,7 @@ internal fun Round4Screen(
                     onNext = { onNext(id) },
                     onExit = { confirmExit = true },
                     imageContent = imageContent,
+                    finalReview = finalReview,
                 )
             }
             is Round4UiState.Message -> RoundStatus(state.reason, onExit, onRetry)
@@ -236,8 +253,10 @@ private fun Round4Question(
     onNext: () -> Unit,
     onExit: () -> Unit,
     imageContent: @Composable (String, Modifier) -> Unit,
+    finalReview: Boolean,
 ) {
     val content = state.question.content
+    val reviewColors = LocalApplicationReviewColors.current
     val feedback = state.feedback
     val editable = !state.checking && feedback == null
     val canCheck = editable && state.answer() != null
@@ -260,9 +279,9 @@ private fun Round4Question(
         }
     }
     val title = when (content) {
-        is QuestionContent.FillBlank -> R.string.round4_fill_title
-        is QuestionContent.Translate -> R.string.round4_translate_title
-        else -> R.string.round4_order_title
+        is QuestionContent.FillBlank -> if (finalReview) R.string.round5_fill_title else R.string.round4_fill_title
+        is QuestionContent.Translate -> if (finalReview) R.string.round5_translate_title else R.string.round4_translate_title
+        else -> if (finalReview) R.string.round5_order_title else R.string.round4_order_title
     }
     val hint = when (content) {
         is QuestionContent.FillBlank -> if (state.keyboard) R.string.round4_fill_type else R.string.round4_fill_select
@@ -275,11 +294,21 @@ private fun Round4Question(
         else -> R.string.round4_order_hint
     }
     Box(
-        Modifier.fillMaxSize().background(Round4Cream).safeDrawingPadding().imePadding(),
+        Modifier.fillMaxSize().background(reviewColors?.background ?: Round4Cream).safeDrawingPadding().imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 22.dp, vertical = 10.dp)) {
-            Round4Header(state.number, state.total, onExit, compact = imeVisible, repair = state.repair)
+            if (finalReview) {
+                val repair = state.repair
+                Round5Header(
+                    state.number, state.total, repair?.stars, onExit,
+                    repairCaption = repair?.let { stringResource(R.string.round_repair_progress, it.repairedCount, it.total) },
+                    completed = repair?.repairedCount ?: (state.number - 1),
+                    progressTotal = repair?.total ?: state.total,
+                )
+            } else {
+                Round4Header(state.number, state.total, onExit, compact = imeVisible, repair = state.repair)
+            }
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -287,18 +316,27 @@ private fun Round4Question(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         stringResource(title), Modifier.semantics { heading() },
-                        style = OwlaType.h1, color = Round4Ink,
+                        style = if (finalReview) OwlaType.h2 else OwlaType.h1,
+                        color = reviewColors?.accentInk ?: Round4Ink,
                     )
-                    Text(stringResource(hint), style = OwlaType.caption, color = Round4Muted)
+                    if (!finalReview || !state.keyboard || content is QuestionContent.Translate) {
+                        Text(stringResource(hint), style = OwlaType.caption, color = reviewColors?.ink ?: Round4Muted)
+                    }
                 }
                 val image = state.question.imageUrl?.takeIf { it.isNotBlank() }
                 state.question.applicationMeaning()?.let { Round4Prompt(it) }
                 if (image != null) {
                     val imageLabel = stringResource(R.string.round4_illustration)
+                    val imageHeight = when {
+                        finalReview && imeVisible -> 64.dp
+                        finalReview -> 96.dp
+                        imeVisible -> 80.dp
+                        else -> 132.dp
+                    }
                     Row(
-                        Modifier.fillMaxWidth().height(if (imeVisible) 80.dp else 132.dp)
+                        Modifier.fillMaxWidth().height(imageHeight)
                             .semantics { contentDescription = imageLabel }
-                            .background(Round4Mint, RoundedCornerShape(18.dp)),
+                            .background(reviewColors?.let { lerp(it.surface, it.primaryFace, 0.12f) } ?: Round4Mint, RoundedCornerShape(18.dp)),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
                     ) {
@@ -316,13 +354,14 @@ private fun Round4Question(
                             },
                             label = "FillBlankWordChange",
                         ) { selectedWord ->
-                            Round4Prompt(if (selectedWord == null) content.sentence else content.sentence.replaceFirst(
+                            val sentence = if (selectedWord == null) content.sentence else content.sentence.replaceFirst(
                                 BlankMarker, Regex.escapeReplacement(selectedWord),
-                            ))
+                            )
+                            Round4Prompt(sentence, plain = finalReview)
                         }
                     }
                     is QuestionContent.Translate -> Round4Prompt(
-                        if (content.direction == TranslationDirection.VI_TO_EN) "🇻🇳  ${content.sourceText}" else content.sourceText
+                        if (!finalReview && content.direction == TranslationDirection.VI_TO_EN) "🇻🇳  ${content.sourceText}" else content.sourceText
                     )
                     else -> Unit
                 }
@@ -348,7 +387,7 @@ private fun Round4Question(
                     ) {
                         Text(
                             stringResource(if (state.keyboard) R.string.round4_chip_mode else R.string.round4_keyboard_mode),
-                            color = Round4TealInk, style = OwlaType.caption,
+                            color = reviewColors?.accentInk ?: Round4TealInk, style = OwlaType.caption,
                         )
                     }
                 }
@@ -371,7 +410,7 @@ private fun Round4Question(
                     )
                     if (!feedback.isCorrect && state.repair == null) {
                         TextButton(onClick = onNext, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                            Text(stringResource(R.string.round3_continue), color = Round4TealInk)
+                            Text(stringResource(R.string.round3_continue), color = reviewColors?.accentInk ?: Round4TealInk)
                         }
                     }
                 } else {
@@ -382,11 +421,12 @@ private fun Round4Question(
                                 else R.string.round2_request_failed
                             ),
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            color = if (state.repair == null) Round4Danger else Round4Muted, style = OwlaType.caption,
+                            color = if (state.repair == null) reviewColors?.dangerInk ?: Round4Danger else reviewColors?.ink ?: Round4Muted,
+                            style = OwlaType.caption,
                         )
                     }
                     Round4Button(
-                        stringResource(if (state.checking) R.string.round2_checking else R.string.round4_check),
+                        stringResource(if (state.checking) R.string.round2_checking else if (finalReview) R.string.round2_check else R.string.round4_check),
                         check, enabled = canCheck, checking = state.checking,
                     )
                 }
@@ -434,12 +474,22 @@ private fun Round4Header(number: Int, total: Int, onExit: () -> Unit, compact: B
 }
 
 @Composable
-private fun Round4Prompt(text: String) {
+private fun Round4Prompt(text: String, plain: Boolean = false) {
+    val colors = LocalApplicationReviewColors.current
+    if (plain) {
+        Text(
+            text, Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            style = OwlaType.h2, color = colors?.ink ?: Round4Ink, textAlign = TextAlign.Center,
+        )
+        return
+    }
     Text(
         text,
-        Modifier.fillMaxWidth().background(Round4PromptColor, RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFFECE2CD), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
-        style = OwlaType.h2, color = Round4Ink,
+        Modifier.fillMaxWidth()
+            .background(colors?.let { lerp(it.surface, OwlaColors.SecondaryBase, 0.16f) } ?: Round4PromptColor, RoundedCornerShape(16.dp))
+            .border(1.dp, colors?.border ?: Color(0xFFECE2CD), RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        style = OwlaType.h2, color = colors?.ink ?: Round4Ink,
     )
 }
 
@@ -450,6 +500,7 @@ private fun Round4TextInput(
     onText: (String) -> Unit,
     onCheck: () -> Unit,
 ) {
+    val colors = LocalApplicationReviewColors.current
     val requester = remember { FocusRequester() }
     val bringIntoView = remember { BringIntoViewRequester() }
     var focused by remember { mutableStateOf(false) }
@@ -475,11 +526,11 @@ private fun Round4TextInput(
         singleLine = true,
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Round4Teal, unfocusedBorderColor = Round4Teal,
-            focusedTextColor = Round4Ink, unfocusedTextColor = Round4Ink,
-            focusedLabelColor = Round4TealInk, unfocusedLabelColor = Round4Muted,
-            focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
-            cursorColor = Round4Teal,
+            focusedBorderColor = colors?.primaryFace ?: Round4Teal, unfocusedBorderColor = colors?.border ?: Round4Teal,
+            focusedTextColor = colors?.ink ?: Round4Ink, unfocusedTextColor = colors?.ink ?: Round4Ink,
+            focusedLabelColor = colors?.accentInk ?: Round4TealInk, unfocusedLabelColor = colors?.ink ?: Round4Muted,
+            focusedContainerColor = colors?.surface ?: Color.White, unfocusedContainerColor = colors?.surface ?: Color.White,
+            cursorColor = colors?.accentInk ?: Round4Teal,
         ),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
@@ -491,22 +542,27 @@ private fun Round4TextInput(
 
 @Composable
 private fun Round4AnswerTray(state: Round4UiState.Question, editable: Boolean, onToken: (String) -> Unit) {
+    val colors = LocalApplicationReviewColors.current
     val correct = state.feedback?.isCorrect?.takeIf { it || state.repair == null }
-    val label = if (state.question.content is QuestionContent.Translate) R.string.round4_translation else R.string.round4_answer
+    val label = when {
+        state.question.content !is QuestionContent.Translate -> R.string.round4_answer
+        colors != null -> R.string.round5_translation
+        else -> R.string.round4_translation
+    }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Round4Label(label)
         FlowRow(
             Modifier.fillMaxWidth().animateContentSize(spring(stiffness = Spring.StiffnessMedium))
                 .heightIn(min = 64.dp)
                 .background(
-                    when (correct) {
+                    if (colors != null) round4ReviewTone(colors, correct) else when (correct) {
                         true -> Round4FeedbackGreen
                         false -> Round4FeedbackRed
                         null -> Round4Mint
                     },
                     RoundedCornerShape(16.dp),
                 ).border(
-                    1.dp, if (correct == false) Color(0xFFE8C1B8) else Round4MintBorder, RoundedCornerShape(16.dp),
+                    1.dp, colors?.border ?: if (correct == false) Color(0xFFE8C1B8) else Round4MintBorder, RoundedCornerShape(16.dp),
                 ).padding(horizontal = 9.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -529,7 +585,7 @@ private fun Round4AnswerTray(state: Round4UiState.Question, editable: Boolean, o
 private fun Round4WordBank(state: Round4UiState.Question, editable: Boolean, onToken: (String) -> Unit) {
     val fill = state.question.content is QuestionContent.FillBlank
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Round4Label(R.string.round4_word_bank)
+        Round4Label(if (LocalApplicationReviewColors.current != null) R.string.round5_word_bank else R.string.round4_word_bank)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -552,6 +608,15 @@ private fun Round4WordBank(state: Round4UiState.Question, editable: Boolean, onT
 
 @Composable
 private fun round4ChipColors(selected: Boolean, enabled: Boolean, correct: Boolean?): WordChipColors {
+    LocalApplicationReviewColors.current?.let { colors ->
+        val tone = if (selected || correct != null) round4ReviewTone(colors, correct) else colors.surface
+        val ink = when (correct) {
+            true -> colors.successInk
+            false -> colors.dangerInk
+            null -> colors.ink
+        }
+        return WordChipColors(tone, colors.border, ink)
+    }
     val face = when {
         correct == false -> Color(0xFFF4DAD6)
         correct == true -> Color(0xFFD6EFE1)
@@ -572,6 +637,15 @@ private fun round4ChipColors(selected: Boolean, enabled: Boolean, correct: Boole
         else -> Round4Muted
     }
     return WordChipColors(face, edge, ink)
+}
+
+private fun round4ReviewTone(colors: RoundColors, correct: Boolean?): Color {
+    val tint = when (correct) {
+        true -> colors.successInk
+        false -> colors.dangerInk
+        null -> colors.primaryFace
+    }
+    return lerp(colors.surface, tint, 0.15f)
 }
 
 /** Motion decorates committed selection state and never gates input or answer updates. */
@@ -606,11 +680,21 @@ private fun Round4TokenMotion(
 
 @Composable
 private fun Round4Label(label: Int) {
-    Text(stringResource(label), style = OwlaType.caption, color = Round4Muted)
+    Text(stringResource(label), style = OwlaType.caption, color = LocalApplicationReviewColors.current?.ink ?: Round4Muted)
 }
 
 @Composable
 private fun Round4Button(label: String, onClick: () -> Unit, enabled: Boolean = true, checking: Boolean = false, danger: Boolean = false) {
+    val reviewColors = LocalApplicationReviewColors.current
+    if (reviewColors != null && !danger) {
+        RoundPrimaryButton(
+            label, onClick, enabled = enabled, neutralWhenDisabled = true,
+            leadingIcon = if (checking) {
+                { CircularProgressIndicator(Modifier.size(16.dp), color = reviewColors.ink, strokeWidth = 2.dp) }
+            } else null,
+        )
+        return
+    }
     val color = when {
         danger -> Round4Danger
         enabled -> Round4Teal
@@ -635,10 +719,17 @@ private fun Round4Feedback(
     correct: Boolean, ordering: Boolean, correctAnswer: String?, explanation: String?, modifier: Modifier,
     repairing: Boolean,
 ) {
-    val ink = if (correct) Round4Success else if (repairing) Round4TealInk else Round4Danger
+    val colors = LocalApplicationReviewColors.current
+    val ink = when {
+        correct -> colors?.successInk ?: Round4Success
+        repairing -> colors?.accentInk ?: Round4TealInk
+        else -> colors?.dangerInk ?: Round4Danger
+    }
+    val face = if (colors != null) round4ReviewTone(colors, correct.takeIf { it || !repairing })
+        else if (correct) Round4FeedbackGreen else if (repairing) Round4Mint else Round4FeedbackRed
     Row(
         modifier.fillMaxWidth().background(
-            if (correct) Round4FeedbackGreen else if (repairing) Round4Mint else Round4FeedbackRed, RoundedCornerShape(18.dp),
+            face, RoundedCornerShape(18.dp),
         ).padding(14.dp).semantics { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -661,12 +752,12 @@ private fun Round4Feedback(
             )
             if (!correct) {
                 correctAnswer?.takeIf { it.isNotBlank() }?.let {
-                    Text(stringResource(R.string.feedback_correct_answer, it), style = OwlaType.body, color = Round4Ink)
+                    Text(stringResource(R.string.feedback_correct_answer, it), style = OwlaType.body, color = colors?.ink ?: Round4Ink)
                 }
             }
             explanation?.takeIf { it.isNotBlank() }?.let {
-                Text(stringResource(R.string.feedback_explanation), style = OwlaType.caption, color = Round4Ink)
-                Text(it, style = OwlaType.body, color = Round4Ink)
+                Text(stringResource(R.string.feedback_explanation), style = OwlaType.caption, color = colors?.ink ?: Round4Ink)
+                Text(it, style = OwlaType.body, color = colors?.ink ?: Round4Ink)
             }
         }
         Round4Mascot(50)

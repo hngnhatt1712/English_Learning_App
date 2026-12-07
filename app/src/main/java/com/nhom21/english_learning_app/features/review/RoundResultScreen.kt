@@ -1,15 +1,11 @@
 package com.nhom21.english_learning_app.features.review
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.keyframes
-import androidx.compose.foundation.Image
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,26 +26,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
+import com.nhom21.english_learning_app.core.ui.components.StarRating
+import com.nhom21.english_learning_app.domain.model.RoundResult
+import com.nhom21.english_learning_app.features.round.components.Round5Artwork
+import com.nhom21.english_learning_app.features.round.components.Round5Fact
+import com.nhom21.english_learning_app.features.round.components.Round5Page
+import com.nhom21.english_learning_app.features.round.components.RoundNeutralButton
 import com.nhom21.english_learning_app.features.round.components.RoundPrimaryButton
 import com.nhom21.english_learning_app.ui.theme.roundColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
-import kotlinx.coroutines.launch
-
-private const val StarCount = 3
-private const val StarStaggerMillis = 150
-private const val StarPopMillis = 250
-private const val StarStartScale = 0.65f
 
 @Composable
 internal fun RoundResultScreen(
@@ -87,7 +79,7 @@ internal fun RoundResultScreen(
                 )
             }
             key(resultId) {
-                RoundResultStars(stars.coerceIn(0, StarCount))
+                StarRating(stars, size = 54.dp, animate = true)
             }
             details?.invoke()
             Column(
@@ -102,49 +94,78 @@ internal fun RoundResultScreen(
 }
 
 @Composable
-private fun RoundResultStars(earnedStars: Int) {
-    // The result key scopes restoration to a single completed submission.
-    var started by rememberSaveable { mutableStateOf(false) }
-    val scales = remember(earnedStars) {
-        List(earnedStars) { Animatable(if (started) 1f else StarStartScale) }
+internal fun Round5ResultScreen(
+    result: RoundResult,
+    repaired: RepairedItems?,
+    previousStreak: Int?,
+    onContinue: () -> Unit,
+    onRetry: () -> Unit,
+    onExit: () -> Unit,
+) {
+    val colors = roundColors()
+    val celebrate = result.stars == 3
+    val expression = when {
+        celebrate -> OwlaExpression.Celebrate
+        result.passed -> OwlaExpression.Happy
+        else -> OwlaExpression.Encourage
     }
-    LaunchedEffect(scales) {
-        if (started || scales.isEmpty()) return@LaunchedEffect
-        started = true
-        if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
-            scales.forEach { it.snapTo(1f) }
-            return@LaunchedEffect
+    Round5Page(
+        title = stringResource(R.string.round5_result_title),
+        contentSpacing = 8.dp,
+        actions = {
+            RoundPrimaryButton(
+                stringResource(if (result.passed) R.string.round3_continue else R.string.round5_retry),
+                if (result.passed) onContinue else onRetry,
+            )
+            when {
+                !result.passed -> RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit)
+                result.stars < 3 -> RoundNeutralButton(stringResource(R.string.round5_retry_stars), onRetry)
+            }
+        },
+    ) {
+        Round5Artwork(expression, celebrationMillis = if (celebrate) 1_000 else 0)
+        Text(
+            stringResource(if (result.passed) R.string.round5_result_pass else R.string.round5_result_fail),
+            style = OwlaType.h1, color = colors.ink, textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.round5_score, formatRoundPercent(result.scorePercent, minimumFractionDigits = 0)),
+            style = OwlaType.display, color = colors.ink,
+        )
+        if (!result.passed) {
+            Round5Fact(stringResource(R.string.round5_pass_threshold, result.passThresholdPercent), highlight = true)
         }
-        scales.forEachIndexed { index, scale ->
-            launch {
-                val offset = index * StarStaggerMillis
-                scale.animateTo(1f, keyframes {
-                    durationMillis = offset + StarPopMillis
-                    StarStartScale at offset using LinearOutSlowInEasing
-                    1.14f at offset + 110 using FastOutSlowInEasing
-                })
+        StarRating(result.stars, animate = true)
+        if (result.isNewBest) Round5Fact(stringResource(R.string.round_result_new_best), highlight = true)
+        if (!result.unlocks.nextTopicId.isNullOrBlank()) {
+            Round5Fact(stringResource(R.string.round_result_topic_unlocked))
+        }
+        if (!result.unlocks.nextLevelId.isNullOrBlank()) {
+            Round5Fact(stringResource(R.string.round_result_level_unlocked))
+        }
+        if (result.streak.lastLearningDate != null || result.streak.current > 0) {
+            Round5Streak(result.streak.current, previousStreak)
+        }
+        repaired?.let { Round5Fact(stringResource(R.string.round_repair_progress, it.count, it.total)) }
+        Round5Fact(stringResource(R.string.round5_best_stars, result.bestStars))
+    }
+}
+
+@Composable
+private fun Round5Streak(days: Int, previous: Int?) {
+    val inspecting = LocalInspectionMode.current
+    var played by rememberSaveable { mutableStateOf(false) }
+    val baseline = previous?.takeIf { it in 0 until days }
+    val count = remember(days, baseline) { Animatable(if (!played && !inspecting) (baseline ?: days).toFloat() else days.toFloat()) }
+    LaunchedEffect(days, baseline) {
+        if (!played && !inspecting && baseline != null) {
+            played = true
+            if ((coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f) {
+                count.animateTo(days.toFloat(), tween(350))
+            } else {
+                count.snapTo(days.toFloat())
             }
         }
     }
-
-    val label = stringResource(R.string.round_result_stars, earnedStars)
-    val emptyTint = ColorFilter.tint(roundColors().border)
-    val star = painterResource(R.drawable.ic_star)
-    Row(
-        Modifier.semantics { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        repeat(StarCount) { index ->
-            val scale = scales.getOrNull(index)
-            Image(
-                painter = star,
-                contentDescription = null,
-                colorFilter = if (scale == null) emptyTint else null,
-                modifier = Modifier.size(54.dp).graphicsLayer {
-                    scaleX = scale?.value ?: 1f
-                    scaleY = scaleX
-                },
-            )
-        }
-    }
+    Round5Fact(stringResource(R.string.round5_streak, count.value.toInt()))
 }

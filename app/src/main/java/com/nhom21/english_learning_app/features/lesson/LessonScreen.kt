@@ -1,10 +1,14 @@
 package com.nhom21.english_learning_app.features.lesson
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -32,9 +37,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +64,7 @@ import com.nhom21.english_learning_app.core.ui.components.PathNodeState
 import com.nhom21.english_learning_app.core.ui.components.TopicProgress
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
+import kotlin.math.sin
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -74,6 +85,8 @@ fun LessonRoute(
         onRoundStart = onRoundStart,
         events = viewModel.events,
         modifier = modifier,
+        onTopicSelected = viewModel::onTopicSelected,
+        onLevelSelected = viewModel::onLevelSelected,
     )
 }
 
@@ -87,12 +100,30 @@ fun LessonScreen(
     onRoundStart: (String, String, RoundKind) -> Unit,
     events: kotlinx.coroutines.flow.Flow<LessonEvent>?,
     modifier: Modifier = Modifier,
+    onTopicSelected: ((String) -> Unit)? = null,
+    onLevelSelected: ((String) -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+    val pathUnlock = rememberPathUnlock(uiState)
+    val unlockMotion = remember(pathUnlock) { Animatable(if (pathUnlock == null) 1f else 0f) }
+    LaunchedEffect(pathUnlock) {
+        if (pathUnlock != null) {
+            if ((coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f) {
+                val index = itemIndexForRound(uiState.topics, pathUnlock.roundKey)
+                if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                    listState.scrollToItem(index)
+                }
+                unlockMotion.animateTo(1f, tween(350, easing = FastOutSlowInEasing))
+            } else {
+                unlockMotion.snapTo(1f)
+            }
+        }
+    }
 
-    LaunchedEffect(events, uiState.topics) {
+    LaunchedEffect(events, uiState.topics, resources) {
         events?.collectLatest { event ->
             when (event) {
                 is LessonEvent.ScrollToCurrent -> {
@@ -141,7 +172,7 @@ fun LessonScreen(
                 }
                 uiState.topics.forEachIndexed { topicIndex, topic ->
                     stickyHeader(key = "header-" + topic.topicId) {
-                        TopicHeader(topic)
+                        TopicHeader(topic, if (onTopicSelected != null) ({ showPicker = true }) else null)
                     }
                     topic.rounds.forEach { round ->
                         item(key = round.key) {
@@ -152,6 +183,8 @@ fun LessonScreen(
                                 isCurrent = uiState.currentRoundKey == round.key,
                                 tooltip = uiState.lockedTooltip?.takeIf { it.roundKey == round.key },
                                 onClick = { onRoundClick(round.key) },
+                                unlock = pathUnlock?.takeIf { it.roundKey == round.key },
+                                unlockProgress = { unlockMotion.value },
                             )
                         }
                     }
@@ -164,10 +197,49 @@ fun LessonScreen(
     uiState.preview?.let { preview ->
         RoundPreviewSheet(preview, onDismissPreview, onRoundStart)
     }
+    if (showPicker && onTopicSelected != null && onLevelSelected != null) {
+        TopicPickerSheet(uiState, onTopicSelected, onLevelSelected) { showPicker = false }
+    }
+}
+
+private data class PathUnlock(val roundKey: String, val fromStart: Boolean, val rowsDown: Int)
+private data class PathEntry(val node: RoundNodeUi, val topicIndex: Int)
+private data class PathSnapshot(val levelId: String?, val currentKey: String?, val entries: List<PathEntry>)
+
+@Composable
+private fun rememberPathUnlock(state: LessonUiState): PathUnlock? {
+    var previous by remember { mutableStateOf<PathSnapshot?>(null) }
+    var unlock by remember { mutableStateOf<PathUnlock?>(null) }
+    LaunchedEffect(state.topics, state.currentRoundKey, state.isLevelSwitching, state.phase) {
+        if (state.phase != LessonPhase.Content || state.isLevelSwitching) return@LaunchedEffect
+        val entries = state.topics.flatMapIndexed { topicIndex, topic -> topic.rounds.map { PathEntry(it, topicIndex) } }
+        val levelId = state.levels.firstOrNull { it.isSelected }?.levelId
+        val snapshot = PathSnapshot(levelId, state.currentRoundKey, entries)
+        val last = previous
+        previous = snapshot
+        if (last?.levelId != levelId) {
+            unlock = null
+            return@LaunchedEffect
+        }
+        if (last == null) return@LaunchedEffect
+        val newIndex = entries.indexOfFirst { it.node.key == snapshot.currentKey }
+        val target = entries.getOrNull(newIndex)?.node ?: return@LaunchedEffect
+        val oldState = last.entries.firstOrNull { it.node.key == target.key }?.node
+        if (oldState?.roundId == null || oldState.state != PathNodeState.Locked || target.state != PathNodeState.Current) {
+            return@LaunchedEffect
+        }
+
+        val oldIndex = last.entries.indexOfFirst { it.node.key == last.currentKey }
+        val oldEntry = last.entries.getOrNull(oldIndex)
+        val fromStart = oldEntry?.let { PathGeometry.xOffset(it.node.index, it.topicIndex, 88.dp) >= 0.dp } ?: true
+        val rowsDown = if (oldIndex < 0) 0 else (newIndex - oldIndex).coerceIn(-1, 1)
+        unlock = PathUnlock(target.key, fromStart, rowsDown)
+    }
+    return unlock
 }
 
 @Composable
-private fun TopicHeader(topic: TopicSectionUi) {
+private fun TopicHeader(topic: TopicSectionUi, onOpenPicker: (() -> Unit)?) {
     val theme = rememberTopicTheme(topic.themeKey)
     Surface(
         color = theme.colors.accent,
@@ -192,7 +264,13 @@ private fun TopicHeader(topic: TopicSectionUi) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = theme.colors.onAccent, modifier = Modifier.size(30.dp))
+                if (onOpenPicker != null) {
+                    IconButton(onOpenPicker, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.MenuBook, stringResource(R.string.lesson_choose_topic), tint = theme.colors.onAccent)
+                    }
+                } else {
+                    Icon(Icons.Rounded.MenuBook, null, tint = theme.colors.onAccent, modifier = Modifier.size(30.dp))
+                }
             }
             TopicProgress(
                 roundsCompleted = topic.roundsCompleted,
@@ -215,6 +293,8 @@ private fun RoundPathRow(
     isCurrent: Boolean,
     tooltip: LockedTooltipUi?,
     onClick: () -> Unit,
+    unlock: PathUnlock?,
+    unlockProgress: () -> Float,
 ) {
     val theme = rememberTopicTheme(topic.themeKey)
     val xOffset = PathGeometry.xOffset(round.index, topicIndex, 88.dp)
@@ -226,7 +306,7 @@ private fun RoundPathRow(
     }
     val kindText = roundKindLabel(round.kind)
     val description = stringResource(R.string.lesson_round_description, round.index, kindText, stateText, round.stars)
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxWidth().height(144.dp).topicBackground(theme),
         contentAlignment = Alignment.Center,
     ) {
@@ -236,6 +316,11 @@ private fun RoundPathRow(
                 expression = OwlaExpression.Idle,
                 modifier = Modifier
                     .align(if (sign >= 0) Alignment.CenterStart else Alignment.CenterEnd)
+                    .then(if (unlock == null) Modifier else Modifier.offset(
+                        x = if (unlock.fromStart == (sign >= 0)) 0.dp
+                            else (maxWidth - 122.dp).coerceAtLeast(0.dp) * (if (sign >= 0) 1f else -1f) * (1f - unlockProgress()),
+                        y = (-144).dp * unlock.rowsDown.toFloat() * (1f - unlockProgress()),
+                    ))
                     .padding(horizontal = 20.dp)
                     .size(82.dp),
             )
@@ -247,7 +332,11 @@ private fun RoundPathRow(
             onClick = onClick,
             contentDescription = description,
             shape = if (round.isChest) PathNodeShape.Chest else PathNodeShape.Round,
-            modifier = Modifier.offset(x = xOffset),
+            modifier = Modifier.offset(x = xOffset).graphicsLayer {
+                val scale = if (unlock == null) 1f else 1f + 0.13f * sin(unlockProgress() * Math.PI).toFloat()
+                scaleX = scale
+                scaleY = scale
+            },
         )
         tooltip?.let {
             val message = when (val hint = it.hint) {
