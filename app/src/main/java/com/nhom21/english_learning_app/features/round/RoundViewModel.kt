@@ -47,6 +47,7 @@ class RoundViewModel internal constructor(
     private val swipeVocabulary: SwipeVocabularyUseCase,
     private val checkAnswer: CheckAnswerUseCase,
     private val preferences: DataStore<Preferences>,
+    private val expectsFinalReview: Boolean = false,
 ) : ViewModel() {
     @Inject
     constructor(
@@ -63,6 +64,7 @@ class RoundViewModel internal constructor(
         swipeVocabulary,
         checkAnswer,
         preferences,
+        savedStateHandle.toRoute<LearnRound>().isFinalReview,
     )
 
     private val mutableState = MutableStateFlow<RoundUiState>(Round1UiState.Loading)
@@ -92,6 +94,8 @@ class RoundViewModel internal constructor(
     private var recognitionRequest: Job? = null
     private var loadedQuestions = emptyList<Question>()
     private var repairSession: RoundRepairSession? = null
+    private var isFinalReview = expectsFinalReview
+    internal val hasSubmittedReview: Boolean get() = repairSession?.type == RoundType.REVIEW
     private var applicationQuestions = emptyList<Question>()
     private var applicationRequest: Job? = null
     private val answers = linkedMapOf<String, RoundAnswer>()
@@ -154,6 +158,10 @@ class RoundViewModel internal constructor(
 
     fun retry() {
         when (val state = mutableState.value) {
+            is Round5UiState.Submitting -> {
+                if (state.error != null) submitReview()
+            }
+            is Round5UiState.Error -> load()
             is Round2UiState.Submitting -> {
                 if (state.error != null) submitRecognition()
             }
@@ -199,6 +207,15 @@ class RoundViewModel internal constructor(
                     val questions = result.data.questions
                     loadedQuestions = questions
                     repairSession = null
+                    if (expectsFinalReview && round.type != RoundType.REVIEW) {
+                        mutableState.value = Round5UiState.Error(RoundMessage.Unsupported)
+                        return@launch
+                    }
+                    isFinalReview = round.type == RoundType.REVIEW
+                    if (isFinalReview) {
+                        startReview(questions)
+                        return@launch
+                    }
                     if (questions.any { it.content is QuestionContent.Unknown }) {
                         mutableState.value = Round2UiState.Message(RoundMessage.UpdateRequired)
                         return@launch
@@ -241,30 +258,115 @@ class RoundViewModel internal constructor(
         }
     }
 
+    private fun startReview(questions: List<Question>) {
+        val error = when {
+            questions.isEmpty() -> RoundMessage.Empty
+            questions.any { it.content is QuestionContent.Unknown } -> RoundMessage.UpdateRequired
+            questions.any { it.content is QuestionContent.LearnCard } -> RoundMessage.Unsupported
+            questions.distinctBy { it.id }.size != questions.size -> RoundMessage.InvalidContent
+            questions.any { !it.isValidReviewQuestion() } -> RoundMessage.InvalidContent
+            else -> null
+        }
+        if (error != null) {
+            mutableState.value = Round5UiState.Error(error)
+            return
+        }
+        loadedQuestions = questions.sortedBy { it.order }
+        answers.clear()
+        mutableState.value = reviewQuestion(0)
+    }
+
+    private fun Question.isValidReviewQuestion(): Boolean = when (val content = content) {
+        is QuestionContent.MultipleChoice, is QuestionContent.PictureChoice ->
+            recognitionQuestion().options.let { it.isNotEmpty() && it.distinctBy(Round2Option::id).size == it.size }
+        is QuestionContent.Matching -> content.left.isNotEmpty() &&
+            content.left.size == content.right.size &&
+            content.left.distinctBy { it.id }.size == content.left.size &&
+            content.right.distinctBy { it.id }.size == content.right.size
+        else -> isValidApplicationQuestion()
+    }
+
+    private fun reviewQuestion(index: Int): RoundUiState {
+        val question = loadedQuestions[index]
+        val number = index + 1
+        val total = loadedQuestions.size
+        return when (val content = question.content) {
+            is QuestionContent.MultipleChoice, is QuestionContent.PictureChoice ->
+                Round2UiState.Question(question.recognitionQuestion(), number, total, savedStars = savedStars)
+            is QuestionContent.Matching -> Round3UiState.Question(
+                question = MatchingQuestion(question.id, question.prompt, content.left, content.right),
+                number = number,
+                questionCount = total,
+                totalQuestions = total,
+                savedStars = savedStars,
+            )
+            else -> Round4UiState.Question(question, number, total)
+        }
+    }
+
+    private fun nextReviewQuestion(nextIndex: Int) {
+        if (nextIndex < loadedQuestions.size) mutableState.value = reviewQuestion(nextIndex)
+        else submitReview()
+    }
+
+    private fun submitReview() {
+        val state = mutableState.value
+        if (state is Round5UiState.Submitting && state.error == null) return
+        val payload = loadedQuestions.mapNotNull { answers[it.id] }
+        if (payload.isEmpty() || payload.size != loadedQuestions.size) {
+            mutableState.value = Round5UiState.Error(RoundMessage.InvalidContent)
+            return
+        }
+        val pending = Round5UiState.Submitting()
+        mutableState.value = pending
+        viewModelScope.launch {
+            try {
+                val response = submitRound(roundId, payload)
+                ensureActive()
+                if (mutableState.value !== pending) return@launch
+                mutableState.value = when (response) {
+                    is ApiResult.Success -> if (response.data.roundId == roundId) {
+                        submissionResult(response.data, RoundType.REVIEW)
+                    } else Round5UiState.Submitting(ApiErrorType.UNKNOWN)
+                    is ApiResult.Failure -> if (response.error.type == ApiErrorType.ROUND_LOCKED) {
+                        Round5UiState.Locked
+                    } else Round5UiState.Submitting(response.error.type)
+                }
+            } catch (cancelled: CancellationException) {
+                if (mutableState.value === pending) {
+                    mutableState.value = Round5UiState.Submitting(ApiErrorType.NETWORK)
+                }
+                throw cancelled
+            }
+        }
+    }
+
+    private fun Question.recognitionQuestion(): Round2Question {
+        val (variant, options) = when (val content = content) {
+            is QuestionContent.MultipleChoice ->
+                Round2Variant.Text to content.options.map { Round2Option(it.id, label = it.text) }
+            is QuestionContent.PictureChoice ->
+                Round2Variant.Picture to content.options.map { Round2Option(it.id, imageUrl = it.imageUrl) }
+            else -> error("Expected a choice question")
+        }
+        return Round2Question(id, variant, prompt, options, imageUrl = imageUrl, audioUrl = audioUrl)
+    }
+
     private fun startRecognition(questions: List<Question>) {
         answers.clear()
         recognitionQuestions = questions.sortedBy { it.order }.map { question ->
-            val variant: Round2Variant
-            val options = when (val content = question.content) {
-                is QuestionContent.MultipleChoice -> {
-                    variant = Round2Variant.Text
-                    content.options.map { Round2Option(it.id, label = it.text) }
-                }
-                is QuestionContent.PictureChoice -> {
-                    variant = Round2Variant.Picture
-                    content.options.map { Round2Option(it.id, imageUrl = it.imageUrl) }
-                }
-                else -> {
-                    mutableState.value = Round2UiState.Message(RoundMessage.Unsupported)
-                    return
-                }
+            if (question.content !is QuestionContent.MultipleChoice &&
+                question.content !is QuestionContent.PictureChoice
+            ) {
+                mutableState.value = Round2UiState.Message(RoundMessage.Unsupported)
+                return
             }
-            if (options.isEmpty() || options.distinctBy { it.id }.size != options.size) {
+            val choice = question.recognitionQuestion()
+            if (choice.options.isEmpty() || choice.options.distinctBy { it.id }.size != choice.options.size) {
                 mutableState.value = Round2UiState.Message(RoundMessage.InvalidContent)
                 return
             }
-            Round2Question(question.id, variant, question.prompt, options,
-                imageUrl = question.imageUrl, audioUrl = question.audioUrl)
+            choice
         }
         mutableState.value = when {
             recognitionQuestions.isEmpty() -> Round2UiState.Message(RoundMessage.Empty)
@@ -365,7 +467,8 @@ class RoundViewModel internal constructor(
             val answer = state.selectedAnswer() ?: return
             answers[questionId] = RoundAnswer(questionId, answer)
         }
-        if (state.number < state.total) mutableState.value = recognitionQuestion(state.number)
+        if (isFinalReview) nextReviewQuestion(state.number)
+        else if (state.number < state.total) mutableState.value = recognitionQuestion(state.number)
         else submitRecognition()
     }
 
@@ -398,17 +501,8 @@ class RoundViewModel internal constructor(
             mutableState.value = Round4UiState.Message(RoundMessage.Empty)
             return
         }
-        val valid = questions.distinctBy { it.id }.size == questions.size && questions.all { question ->
-            when (val content = question.content) {
-                is QuestionContent.FillBlank -> content.sentence.isNotBlank()
-                is QuestionContent.Translate -> content.direction != TranslationDirection.UNKNOWN &&
-                    content.sourceText.isNotBlank() && content.tokens.isNotEmpty() &&
-                    content.tokens.distinctBy { it.id }.size == content.tokens.size
-                is QuestionContent.SentenceOrder -> content.tokens.isNotEmpty() &&
-                    content.tokens.distinctBy { it.id }.size == content.tokens.size
-                else -> false
-            }
-        }
+        val valid = questions.distinctBy { it.id }.size == questions.size &&
+            questions.all { it.isValidApplicationQuestion() }
         if (!valid) {
             mutableState.value = Round4UiState.Message(RoundMessage.InvalidContent)
             return
@@ -416,6 +510,16 @@ class RoundViewModel internal constructor(
         answers.clear()
         applicationQuestions = questions.sortedBy { it.order }
         mutableState.value = applicationQuestion(0)
+    }
+
+    private fun Question.isValidApplicationQuestion(): Boolean = when (val content = content) {
+        is QuestionContent.FillBlank -> content.sentence.isNotBlank()
+        is QuestionContent.Translate -> content.direction != TranslationDirection.UNKNOWN &&
+            content.sourceText.isNotBlank() && content.tokens.isNotEmpty() &&
+            content.tokens.distinctBy { it.id }.size == content.tokens.size
+        is QuestionContent.SentenceOrder -> content.tokens.isNotEmpty() &&
+            content.tokens.distinctBy { it.id }.size == content.tokens.size
+        else -> false
     }
 
     private fun applicationQuestion(index: Int) =
@@ -498,7 +602,8 @@ class RoundViewModel internal constructor(
             if (state.feedback.isCorrect) nextRepairQuestion(state.number)
             return
         }
-        if (state.number < state.total) mutableState.value = applicationQuestion(state.number)
+        if (isFinalReview) nextReviewQuestion(state.number)
+        else if (state.number < state.total) mutableState.value = applicationQuestion(state.number)
         else submitApplication()
     }
 
@@ -608,7 +713,7 @@ class RoundViewModel internal constructor(
         val pair = MatchingPair(left, right)
         val pending = state.copy(pendingPair = pair)
         val ready = state.copy(selectedLeftId = null, selectedRightId = null)
-        val failedReady = if (state.isRepair) state else ready
+        val failedReady = if (state.isRepair || isFinalReview) state else ready
         val questionId = state.question.id
         mutableState.value = pending
         matchingRequest = viewModelScope.launch {
@@ -654,6 +759,11 @@ class RoundViewModel internal constructor(
         }
     }
 
+    fun retryReviewPair(questionId: String) {
+        val state = editableMatching(questionId) ?: return
+        if (isFinalReview && state.checkError == ApiErrorType.NETWORK) selectMatching(state)
+    }
+
     fun acknowledgeMatchingFeedback(questionId: String, feedbackId: Long) {
         val state = mutableState.value as? Round3UiState.Question ?: return
         if (state.question.id == questionId && state.feedback?.id == feedbackId) {
@@ -677,7 +787,8 @@ class RoundViewModel internal constructor(
             return
         }
         answers[questionId] = RoundAnswer(questionId, Answer.Matching(state.pairs, state.attempts))
-        if (state.number < state.questionCount) mutableState.value = matchingQuestion(state.number)
+        if (isFinalReview) nextReviewQuestion(state.number)
+        else if (state.number < state.questionCount) mutableState.value = matchingQuestion(state.number)
         else submitMatching()
     }
 
@@ -715,12 +826,15 @@ class RoundViewModel internal constructor(
             RoundRepairSession(result, resultId, type, emptyList(), emptySet(), invalidContent = true)
         }
         repairSession = session
-        if (session.invalidContent) return RoundRepairUiState.InvalidContent
+        if (session.invalidContent) return if (type == RoundType.REVIEW) {
+            Round5UiState.InvalidRepairContent
+        } else RoundRepairUiState.InvalidContent
         if (session.items.isEmpty()) return repairCompletion(session)
         return when (type) {
             RoundType.RECOGNITION -> Round2UiState.RepairIntro(session.items.size)
             RoundType.MATCHING -> Round3UiState.RepairIntro(session.items.size)
             RoundType.APPLICATION -> Round4UiState.RepairIntro(session.items.size)
+            RoundType.REVIEW -> Round5UiState.RepairIntro(session.items.size)
             else -> RoundRepairUiState.InvalidContent
         }
     }
@@ -733,6 +847,7 @@ class RoundViewModel internal constructor(
             )
             RoundType.MATCHING -> Round3UiState.Completed(this, session.resultId, session.repaired.size, session.items.size)
             RoundType.APPLICATION -> Round4UiState.Completed(this, session.resultId, session.repaired.size, session.items.size)
+            RoundType.REVIEW -> Round5UiState.Completed(this, session.resultId, session.repaired.size, session.items.size)
             else -> RoundRepairUiState.InvalidContent
         }
     }
@@ -749,13 +864,8 @@ class RoundViewModel internal constructor(
         val question = session.questions[index]
         return when (val content = question.content) {
             is QuestionContent.MultipleChoice, is QuestionContent.PictureChoice -> {
-                val picture = content is QuestionContent.PictureChoice
-                val options = if (content is QuestionContent.PictureChoice) {
-                    content.options.map { Round2Option(it.id, imageUrl = it.imageUrl) }
-                } else (content as QuestionContent.MultipleChoice).options.map { Round2Option(it.id, label = it.text) }
                 Round2UiState.Question(
-                    Round2Question(question.id, if (picture) Round2Variant.Picture else Round2Variant.Text,
-                        question.prompt, options, imageUrl = question.imageUrl, audioUrl = question.audioUrl),
+                    question.recognitionQuestion(),
                     index + 1, session.questions.size, savedStars = session.result.bestStars, repair = session.progress,
                 )
             }
@@ -777,7 +887,7 @@ class RoundViewModel internal constructor(
         val state = mutableState.value
         val ready = state is Round2UiState.RepairIntro || state is Round3UiState.RepairIntro ||
             state is Round4UiState.RepairIntro || state is Round2UiState.Completed ||
-            state is Round3UiState.Completed || state is Round4UiState.Completed
+            state is Round3UiState.Completed || state is Round4UiState.Completed || state is Round5UiState.RepairIntro
         if (!ready || session.invalidContent || session.items.isEmpty() || session.repaired.size == session.items.size) return
         mutableState.value = session.resumeState ?: repairQuestion(0)
     }
@@ -796,7 +906,8 @@ class RoundViewModel internal constructor(
                 checking = false, error = null, feedback = state.feedback?.takeIf { it.isCorrect },
             ) else return
             is Round2UiState.RepairIntro, is Round3UiState.RepairIntro, is Round4UiState.RepairIntro,
-            RoundRepairUiState.InvalidContent -> null
+            RoundRepairUiState.InvalidContent, Round5UiState.InvalidRepairContent,
+            is Round5UiState.RepairIntro -> null
             else -> return
         }
         repairSession = session.copy(resumeState = resume)

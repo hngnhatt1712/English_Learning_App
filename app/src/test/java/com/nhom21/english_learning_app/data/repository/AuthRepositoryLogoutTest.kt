@@ -1,6 +1,7 @@
 package com.nhom21.english_learning_app.data.repository
 
 import com.nhom21.english_learning_app.core.network.ApiResponse
+import com.nhom21.english_learning_app.core.network.SessionRequest
 import com.nhom21.english_learning_app.core.network.ApiErrorParser
 import com.nhom21.english_learning_app.core.network.TokenManager
 import com.nhom21.english_learning_app.data.remote.api.AuthApi
@@ -156,11 +157,11 @@ class AuthRepositoryLogoutTest {
         override suspend fun register(request: RegisterRequest): ApiResponse<AuthResultDto> = error("Unused")
         override suspend fun login(request: LoginRequest): ApiResponse<AuthResultDto> = error("Unused")
         override suspend fun me(): ApiResponse<UserDto> = error("Unused")
-        override suspend fun changePassword(request: ChangePasswordRequest): ApiResponse<AuthResultDto> = error("Unused")
+        override suspend fun changePassword(request: ChangePasswordRequest, session: SessionRequest?): ApiResponse<AuthResultDto> = error("Unused")
         override suspend fun forgotPassword(request: ForgotPasswordRequest): ApiResponse<ForgotPasswordResultDto> = error("Unused")
         override suspend fun verifyOtp(request: VerifyOtpRequest): ApiResponse<VerifyOtpResultDto> = error("Unused")
         override suspend fun resetPassword(request: ResetPasswordRequest): ApiResponse<Unit?> = error("Unused")
-        override suspend fun logout(request: LogoutRequest): ApiResponse<Unit?> {
+        override suspend fun logout(request: LogoutRequest, session: SessionRequest?): ApiResponse<Unit?> {
             logoutCallCount++
             lastLogoutRequest = request
             return logoutCall()

@@ -86,6 +86,7 @@ internal fun Round3Screen(
     previewTransition: Boolean = false,
     claimNotice: (String, Long) -> Boolean = { _, _ -> false },
     finalReview: Boolean = false,
+    onRetryPair: ((String) -> Unit)? = null,
 ) {
     var confirmExit by rememberSaveable { mutableStateOf(false) }
     val inspecting = LocalInspectionMode.current
@@ -155,6 +156,7 @@ internal fun Round3Screen(
                 imageContent = imageContent,
                 snackbars = snackbars,
                 finalReview = finalReview,
+                onRetryPair = onRetryPair?.let { retry -> { retry(questionId) } },
             )
         }
         is Round3UiState.Submitting -> MatchingStatusScreen(
@@ -212,6 +214,7 @@ private fun MatchingBoard(
     imageContent: @Composable (String, Modifier) -> Unit,
     snackbars: SnackbarHostState,
     finalReview: Boolean,
+    onRetryPair: (() -> Unit)?,
 ) {
     val colors = matchingColors
     val question = state.question
@@ -261,7 +264,8 @@ private fun MatchingBoard(
                 } else null
                 Round5Header(
                     state.number, state.questionCount, state.savedStars, onExit, caption,
-                    completed = completed, progressTotal = state.totalQuestions,
+                    completed = if (state.isRepair) completed else state.number - 1,
+                    progressTotal = if (state.isRepair) state.totalQuestions else state.questionCount,
                 )
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -343,15 +347,20 @@ private fun MatchingBoard(
                 )
             }
             Spacer(Modifier.height(23.dp))
+            val canRetry = onRetryPair != null && state.checkError == ApiErrorType.NETWORK &&
+                state.selectedLeftId != null && state.selectedRightId != null
             val action = when {
+                canRetry -> R.string.round_retry
                 transitioning -> R.string.round3_transition
                 state.isRepair -> R.string.round3_continue
                 state.number == state.questionCount -> R.string.round3_submit
                 else -> R.string.round3_continue
             }
             MatchingButton(
-                stringResource(action), onNext, tone = MatchingButtonTone.Yellow,
-                enabled = state.canContinue && !locked, loading = transitioning,
+                stringResource(action),
+                if (canRetry) requireNotNull(onRetryPair) else onNext,
+                tone = MatchingButtonTone.Yellow,
+                enabled = (canRetry || state.canContinue) && !locked, loading = transitioning,
             )
         }
         SnackbarHost(

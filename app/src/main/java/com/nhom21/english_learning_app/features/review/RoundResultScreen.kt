@@ -99,7 +99,7 @@ internal fun Round5ResultScreen(
     repaired: RepairedItems?,
     previousStreak: Int?,
     onContinue: () -> Unit,
-    onRetry: () -> Unit,
+    onRetry: (() -> Unit)?,
     onExit: () -> Unit,
 ) {
     val colors = roundColors()
@@ -113,13 +113,16 @@ internal fun Round5ResultScreen(
         title = stringResource(R.string.round5_result_title),
         contentSpacing = 8.dp,
         actions = {
-            RoundPrimaryButton(
-                stringResource(if (result.passed) R.string.round3_continue else R.string.round5_retry),
-                if (result.passed) onContinue else onRetry,
-            )
             when {
-                !result.passed -> RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit)
-                result.stars < 3 -> RoundNeutralButton(stringResource(R.string.round5_retry_stars), onRetry)
+                result.passed -> RoundPrimaryButton(stringResource(R.string.round3_continue), onContinue)
+                onRetry != null -> RoundPrimaryButton(stringResource(R.string.round5_retry), onRetry)
+                else -> RoundPrimaryButton(stringResource(R.string.round_back_to_lesson), onExit)
+            }
+            if (onRetry != null) {
+                when {
+                    !result.passed -> RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit)
+                    result.stars < 3 -> RoundNeutralButton(stringResource(R.string.round5_retry_stars), onRetry)
+                }
             }
         },
     ) {
@@ -148,6 +151,9 @@ internal fun Round5ResultScreen(
         }
         repaired?.let { Round5Fact(stringResource(R.string.round_repair_progress, it.count, it.total)) }
         Round5Fact(stringResource(R.string.round5_best_stars, result.bestStars))
+        result.bestScorePercent?.let {
+            Round5Fact(stringResource(R.string.lesson_best_score, formatRoundPercent(it)))
+        }
     }
 }
 

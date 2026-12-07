@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.round
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +20,8 @@ internal fun RoundRoute(
     topicName: String? = null,
     isMatching: Boolean = false,
     isApplication: Boolean = false,
+    isFinalReview: Boolean = false,
+    roundId: String = "",
     applicationImage: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
     matchingImage: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
 ) {
@@ -30,6 +33,51 @@ internal fun RoundRoute(
         }
     }
     val observed by viewModel.uiState.collectAsStateWithLifecycle()
+    if (isFinalReview) {
+        var notified by remember(viewModel) { mutableStateOf(false) }
+        val notifyIfSubmitted = {
+            if (!notified && viewModel.hasSubmittedReview) {
+                notified = true
+                onSubmitted()
+            }
+        }
+        val exitReview = {
+            notifyIfSubmitted()
+            exitOnce()
+        }
+        LaunchedEffect(observed) { notifyIfSubmitted() }
+        BackHandler(onBack = exitReview)
+        Round5Screen(
+            roundId = roundId,
+            state = observed.asFinalReview(),
+            topicName = topicName,
+            showMilestones = false,
+            allowReplay = false,
+            actions = Round5Actions(
+                onExit = exitReview,
+                onRetry = viewModel::retry,
+                onStartRepair = viewModel::startRoundRepair,
+                onFinishRepair = viewModel::finishRoundRepair,
+                onSelectOption = viewModel::selectOption,
+                onCheckOption = viewModel::checkOption,
+                onNextOption = viewModel::nextQuestion,
+                onRetryOption = viewModel::retryRepairChoice,
+                onSelectLeft = viewModel::selectMatchingLeft,
+                onSelectRight = viewModel::selectMatchingRight,
+                onClearPairFeedback = viewModel::acknowledgeMatchingFeedback,
+                onNextMatchingQuestion = viewModel::nextMatchingQuestion,
+                claimMatchingNotice = viewModel::claimMatchingNotice,
+                onRetryPair = viewModel::retryReviewPair,
+                onToken = viewModel::selectApplicationToken,
+                onText = viewModel::typeApplicationAnswer,
+                onMode = viewModel::toggleApplicationKeyboard,
+                onCheckApplication = viewModel::checkApplicationAnswer,
+                onRetryAnswer = viewModel::retryApplicationAnswer,
+                onNextApplication = viewModel::nextApplicationQuestion,
+            ),
+        )
+        return
+    }
     val state = if (isApplication) {
         when (observed) {
             Round1UiState.Loading -> Round4UiState.Loading
@@ -55,6 +103,7 @@ internal fun RoundRoute(
     }
     LaunchedEffect(completed) { if (completed) onSubmitted() }
     when (val current = state) {
+        is Round5UiState -> RoundStatus(RoundMessage.Unsupported, onExit, viewModel::retry)
         RoundRepairUiState.InvalidContent -> MistakeFixScreen(
             0, {}, viewModel::finishRoundRepair, viewModel::finishRoundRepair, invalidContent = true,
         )
@@ -111,6 +160,19 @@ internal fun RoundRoute(
             )
         }
     }
+}
+
+private fun RoundUiState.asFinalReview(): Round5UiState = when (this) {
+    is Round5UiState -> this
+    is Round2UiState.Question -> Round5UiState.Question.Choice(this)
+    is Round3UiState.Question -> Round5UiState.Question.Matching(this)
+    is Round4UiState.Question -> Round5UiState.Question.Application(this)
+    Round1UiState.Loading -> Round5UiState.Loading
+    Round1UiState.Locked -> Round5UiState.Locked
+    Round1UiState.Error -> Round5UiState.Error()
+    is Round2UiState.Message -> Round5UiState.Error(reason)
+    is Round4UiState.Message -> Round5UiState.Error(reason)
+    else -> Round5UiState.Error(RoundMessage.Unsupported)
 }
 
 @Composable
