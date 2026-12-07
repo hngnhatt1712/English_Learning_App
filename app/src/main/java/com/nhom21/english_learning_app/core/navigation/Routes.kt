@@ -36,6 +36,7 @@ data class LearnRound(
     val topicName: String? = null,
     val isMatching: Boolean = false,
     val isApplication: Boolean = false,
+    val isFinalReview: Boolean = false,
 )
 
 @Serializable

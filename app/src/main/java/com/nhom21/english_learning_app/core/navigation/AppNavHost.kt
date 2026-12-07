@@ -149,6 +149,8 @@ fun AppNavHost(
                         topicName = route.topicName,
                         isMatching = route.isMatching,
                         isApplication = route.isApplication,
+                        isFinalReview = route.isFinalReview,
+                        roundId = route.roundId,
                     )
                 }
             ) { tab, entry ->
@@ -172,7 +174,13 @@ fun AppNavHost(
                             viewModel = lesson,
                             onRoundStart = { roundId, topicName, kind ->
                                 navController.navigate(
-                                    LearnRound(roundId, topicName, kind == RoundKind.MATCHING, kind == RoundKind.APPLICATION)
+                                    LearnRound(
+                                        roundId = roundId,
+                                        topicName = topicName,
+                                        isMatching = kind == RoundKind.MATCHING,
+                                        isApplication = kind == RoundKind.APPLICATION,
+                                        isFinalReview = kind == RoundKind.FINAL_REVIEW,
+                                    )
                                 ) {
                                     launchSingleTop = true
                                 }

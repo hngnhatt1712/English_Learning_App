@@ -49,6 +49,7 @@ internal data class Round5Actions(
     val onCheckApplication: (String) -> Unit,
     val onRetryAnswer: (String) -> Unit,
     val onNextApplication: (String) -> Unit,
+    val onRetryPair: ((String) -> Unit)? = null,
 )
 
 internal data class Round5Milestones(
@@ -68,6 +69,8 @@ internal fun Round5Screen(
     milestones: Round5Milestones = Round5Milestones(),
     showIntro: Boolean = true,
     imageContent: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
+    showMilestones: Boolean = true,
+    allowReplay: Boolean = true,
 ) {
     var introDismissed by rememberSaveable(roundId, showIntro) { mutableStateOf(!showIntro) }
     val firstQuestionReady = state is Round5UiState.Question && !state.isRepair
@@ -87,12 +90,13 @@ internal fun Round5Screen(
                 is Round5UiState.Submitting -> Round5ChoiceScreen(Round2UiState.Submitting(state.error), actions)
                 is Round5UiState.RepairIntro -> Round5Repair(state.total, actions)
                 Round5UiState.InvalidRepairContent -> MistakeFixScreen(
-                    0, actions.onStartRepair, actions.onFinishRepair, actions.onExit, invalidContent = true,
+                    0, actions.onStartRepair, actions.onFinishRepair, actions.onExit,
+                    invalidContent = true, finalReview = true,
                 )
                 is Round5UiState.Completed -> key(roundId, state.resultId) {
                     Round5Completion(
                         state.result, state.repairedCount, state.repairTotal,
-                        topicName, previousStreak, milestones, actions,
+                        topicName, previousStreak, milestones, actions, showMilestones, allowReplay,
                     )
                 }
                 is Round5UiState.Question.Choice -> key(roundId, state.isRepair, state.state.question.id) {
@@ -103,6 +107,7 @@ internal fun Round5Screen(
                     actions.onNextMatchingQuestion, actions.onStartRepair, actions.onFinishRepair,
                     actions.onRetry, actions.onExit, topicName = topicName,
                     claimNotice = actions.claimMatchingNotice, finalReview = true, imageContent = imageContent,
+                    onRetryPair = actions.onRetryPair,
                 )
                 is Round5UiState.Question.Application -> key(roundId, state.isRepair, state.state.question.id) {
                     Round4Screen(
@@ -173,6 +178,8 @@ private fun Round5Completion(
     previousStreak: Int?,
     milestones: Round5Milestones,
     actions: Round5Actions,
+    showMilestones: Boolean,
+    allowReplay: Boolean,
 ) {
     val repaired = if (repairTotal > 0 && repairedCount in 0..repairTotal) RepairedItems(repairedCount, repairTotal) else null
     val unlocks = result.unlocks
@@ -185,12 +192,13 @@ private fun Round5Completion(
             result, repaired, previousStreak,
             onContinue = {
                 when {
+                    !showMilestones -> actions.onExit()
                     unlocks.topicCompleted -> page = CompletionPage.Topic
                     levelId != null -> page = CompletionPage.Level
                     else -> actions.onExit()
                 }
             },
-            onRetry = actions.onRetry,
+            onRetry = actions.onRetry.takeIf { allowReplay },
             onExit = actions.onExit,
         )
         CompletionPage.Topic -> TopicCompleteScreen(

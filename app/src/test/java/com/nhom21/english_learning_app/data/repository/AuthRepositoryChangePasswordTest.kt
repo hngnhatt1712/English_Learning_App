@@ -3,6 +3,7 @@ package com.nhom21.english_learning_app.data.repository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.nhom21.english_learning_app.core.network.ApiErrorParser
+import com.nhom21.english_learning_app.core.network.SessionRequest
 import com.nhom21.english_learning_app.core.network.ApiResponse
 import com.nhom21.english_learning_app.core.network.ApiResult
 import com.nhom21.english_learning_app.core.network.AuthInterceptor
@@ -560,7 +561,7 @@ class AuthRepositoryChangePasswordTest {
         var lastChangePasswordRequest: ChangePasswordRequest? = null
             private set
 
-        override suspend fun changePassword(request: ChangePasswordRequest): ApiResponse<AuthResultDto> {
+        override suspend fun changePassword(request: ChangePasswordRequest, session: SessionRequest?): ApiResponse<AuthResultDto> {
             lastChangePasswordRequest = request
             return changePasswordBlock(request)
         }
@@ -568,7 +569,7 @@ class AuthRepositoryChangePasswordTest {
         override suspend fun register(request: RegisterRequest): ApiResponse<AuthResultDto> = error("Unused")
         override suspend fun login(request: LoginRequest): ApiResponse<AuthResultDto> = error("Unused")
         override suspend fun me(): ApiResponse<UserDto> = error("Unused")
-        override suspend fun logout(request: LogoutRequest): ApiResponse<Unit?> = error("Unused")
+        override suspend fun logout(request: LogoutRequest, session: SessionRequest?): ApiResponse<Unit?> = error("Unused")
         override suspend fun forgotPassword(request: ForgotPasswordRequest): ApiResponse<ForgotPasswordResultDto> = error("Unused")
         override suspend fun verifyOtp(request: VerifyOtpRequest): ApiResponse<VerifyOtpResultDto> = error("Unused")
         override suspend fun resetPassword(request: ResetPasswordRequest): ApiResponse<Unit?> = error("Unused")

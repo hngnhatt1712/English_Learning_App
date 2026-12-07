@@ -9,7 +9,7 @@ import com.nhom21.english_learning_app.domain.model.RoundResult
  * Question states retain their existing selection, input, feedback and repair fields.
  * Scores, stars and unlocks come from the submitted server result.
  */
-internal sealed interface Round5UiState {
+internal sealed interface Round5UiState : RoundUiState {
     data object Loading : Round5UiState
     data object Empty : Round5UiState
     data object Locked : Round5UiState

@@ -362,10 +362,7 @@ private fun RoundPreviewSheet(
     onRoundStart: (String, String, RoundKind) -> Unit,
 ) {
     val theme = rememberTopicTheme(preview.themeKey)
-    val playableRoundId = when (preview.round.kind) {
-        RoundKind.LEARN, RoundKind.RECOGNITION, RoundKind.MATCHING, RoundKind.APPLICATION -> preview.round.roundId
-        RoundKind.FINAL_REVIEW -> null
-    }
+    val playableRoundId = preview.round.roundId
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = if (androidx.compose.foundation.isSystemInDarkTheme()) OwlaColors.DarkSurface else OwlaColors.LightSurface) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(preview.topicName, style = OwlaType.caption)
@@ -391,9 +388,6 @@ private fun RoundPreviewSheet(
                 textColor = theme.colors.onAccent,
                 height = 56.dp,
             )
-            if (playableRoundId == null) {
-                Text(stringResource(R.string.lesson_round_coming_soon), style = OwlaType.caption)
-            }
             Spacer(Modifier.height(16.dp))
         }
     }
