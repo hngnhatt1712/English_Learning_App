@@ -35,6 +35,11 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    fun provideNotificationsApi(retrofit: Retrofit): com.nhom21.english_learning_app.data.remote.api.NotificationsApi =
+        retrofit.create(com.nhom21.english_learning_app.data.remote.api.NotificationsApi::class.java)
+
+    @Provides
+    @Singleton
     fun provideJson(): Json = Json {
         ignoreUnknownKeys = true
         explicitNulls = true

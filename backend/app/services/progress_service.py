@@ -1,4 +1,4 @@
-"""Sprint 7 Progress draft using the shared Level and Topic statistics."""
+"""Progress using shared Level/Topic rules and user-owned learning aggregates."""
 from collections import defaultdict
 from uuid import UUID
 
@@ -8,14 +8,13 @@ from app.models.topic import Topic
 from app.models.user import User
 from app.repositories.topic_repository import TopicRepository
 from app.schemas.progress import (
-    GrammarStatsDto,
     ProgressDto,
     ProgressLevelDto,
     ProgressTopicDto,
-    VocabularyStatsDto,
 )
 from app.services.home_service import compute_progress_percent
 from app.services.level_progress_provider import get_user_level_progress
+from app.services.learning_statistics_service import get_grammar_statistics, get_recent_quizzes, get_vocabulary_statistics
 from app.services.topic_service import _topic_dto, compute_topic_states
 
 
@@ -50,12 +49,11 @@ class ProgressService:
                     max_stars=topic.max_stars, rounds_completed=topic.rounds_completed, rounds_total=topic.rounds_total,
                 ) for topic in topic_dtos],
             ))
-        # Sprint 9 supplies the remaining statistics. Keep the complete contract shape now.
         return ProgressDto(
             total_stars=sum(level.stars for level in levels),
             max_stars=sum(level.max_stars for level in levels),
             levels=levels,
-            vocabulary=VocabularyStatsDto(in_flashcard=0, learning=0, review=0, mastered=0, skipped=0, due_today=0),
-            grammar=GrammarStatsDto(lessons_total=0, lessons_attempted=0, average_best_score_percent=None),
-            recent_quizzes=[],
+            vocabulary=get_vocabulary_statistics(self.db, user.id),
+            grammar=get_grammar_statistics(self.db, user.id),
+            recent_quizzes=get_recent_quizzes(self.db, user.id),
         )

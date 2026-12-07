@@ -1,5 +1,4 @@
 """Repository truy cập dữ liệu bảng users."""
-from typing import Optional
 import uuid
 
 from sqlalchemy import case, func, or_, select
@@ -41,7 +40,7 @@ class UserRepository:
         self.db.refresh(user)
         return user
 
-    def get_by_email(self, email: str) -> Optional[User]:
+    def get_by_email(self, email: str) -> User | None:
         """Tìm User theo email (chuẩn hóa strip().lower(), so khớp không phân biệt hoa thường).
 
         Trả về None nếu email rỗng hoặc không tìm thấy bản ghi.
@@ -51,9 +50,9 @@ class UserRepository:
             return None
 
         stmt = select(User).where(func.lower(User.email) == normalized_email)
-        return self.db.scalars(stmt).first()
+        return self.db.scalars(stmt.execution_options(populate_existing=True)).first()
 
-    def get_by_username(self, username: str) -> Optional[User]:
+    def get_by_username(self, username: str) -> User | None:
         """Tìm User theo username (chuẩn hóa strip().lower(), so khớp không phân biệt hoa thường).
 
         Trả về None nếu username rỗng hoặc không tìm thấy bản ghi.
@@ -63,9 +62,9 @@ class UserRepository:
             return None
 
         stmt = select(User).where(func.lower(User.username) == normalized_username)
-        return self.db.scalars(stmt).first()
+        return self.db.scalars(stmt.execution_options(populate_existing=True)).first()
 
-    def get_by_identifier(self, identifier: str) -> Optional[User]:
+    def get_by_identifier(self, identifier: str) -> User | None:
         """Tìm User theo identifier (dùng cho đăng nhập bằng email hoặc username).
 
         Chuẩn hóa đầu vào bằng strip(). Nếu rỗng thì trả về None mà không query DB.
@@ -98,7 +97,7 @@ class UserRepository:
         )
         return self.db.scalars(stmt).first()
 
-    def get_by_id(self, user_id: uuid.UUID) -> Optional[User]:
+    def get_by_id(self, user_id: uuid.UUID) -> User | None:
         """Tìm User theo khóa chính (UUID).
 
         Trả về None nếu không tìm thấy.
@@ -106,11 +105,22 @@ class UserRepository:
         stmt = select(User).where(User.id == user_id)
         return self.db.scalars(stmt).one_or_none()
 
+    def lock_user(self, user: User) -> None:
+        """Reload the attached identity under a row lock before password verification."""
+        with self.db.no_autoflush:
+            # PostgreSQL NO KEY UPDATE serializes credential writers while
+            # remaining compatible with FK KEY SHARE checks on child inserts.
+            self.db.refresh(user, with_for_update={"key_share": True})
+
+    def get_for_update(self, user_id: uuid.UUID) -> User | None:
+        with self.db.no_autoflush:
+            return self.db.get(User, user_id, with_for_update={"key_share": True}, populate_existing=True)
+
     def update_selected_level(
         self,
         user_id: uuid.UUID,
         level_id: uuid.UUID | None,
-    ) -> Optional[User]:
+    ) -> User | None:
         """Cập nhật selected_level_id cho User.
 
         Lấy user theo user_id; nếu không tồn tại trả về None (không raise).

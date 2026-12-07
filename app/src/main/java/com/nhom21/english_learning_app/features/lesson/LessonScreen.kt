@@ -35,7 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,7 +90,7 @@ fun LessonScreen(
 ) {
     val listState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     LaunchedEffect(events, uiState.topics) {
         events?.collectLatest { event ->
@@ -107,12 +107,12 @@ fun LessonScreen(
                 }
                 LessonEvent.RefreshFailed -> {
                     val action = snackbar.showSnackbar(
-                        context.getString(R.string.lesson_refresh_failed),
-                        actionLabel = context.getString(R.string.lesson_try_again),
+                        resources.getString(R.string.lesson_refresh_failed),
+                        actionLabel = resources.getString(R.string.lesson_try_again),
                     )
                     if (action == androidx.compose.material3.SnackbarResult.ActionPerformed) onRetry()
                 }
-                is LessonEvent.ShowMessage -> snackbar.showSnackbar(context.getString(event.resId))
+                is LessonEvent.ShowMessage -> snackbar.showSnackbar(resources.getString(event.resId))
             }
         }
     }
