@@ -24,12 +24,14 @@ internal data class RoundResultPresentation(
 )
 
 /** Preserve the server's decimal value; one fractional digit matches the existing Result convention. */
-internal fun formatRoundPercent(value: Double, locale: Locale = Locale.getDefault()): String {
-    val decimal = BigDecimal.valueOf(value)
+internal fun formatRoundPercent(
+    value: Double, locale: Locale = Locale.getDefault(), minimumFractionDigits: Int = 1,
+): String {
+    val decimal = BigDecimal.valueOf(value).stripTrailingZeros()
     return NumberFormat.getNumberInstance(locale).apply {
         isGroupingUsed = false
-        minimumFractionDigits = 1
-        maximumFractionDigits = decimal.scale().coerceAtLeast(1)
+        this.minimumFractionDigits = minimumFractionDigits
+        maximumFractionDigits = decimal.scale().coerceAtLeast(minimumFractionDigits)
         roundingMode = RoundingMode.UNNECESSARY
     }.format(decimal)
 }

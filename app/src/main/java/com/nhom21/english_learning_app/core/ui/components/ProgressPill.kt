@@ -33,8 +33,8 @@ enum class ProgressPillTone { Primary, Secondary }
 fun ProgressPill(
     completed: Int,
     total: Int,
-    caption: String,
-    stars: Int,
+    caption: String?,
+    stars: Int?,
     modifier: Modifier = Modifier,
     tone: ProgressPillTone = ProgressPillTone.Primary,
 ) {
@@ -67,14 +67,16 @@ fun ProgressPill(
                     }
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Image(painterResource(R.drawable.ic_star), null, Modifier.size(24.dp))
-                Text(stringResource(R.string.round_saved_stars, stars), color = colors.ink, style = captionStyle)
+            if (stars != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Image(painterResource(R.drawable.ic_star), null, Modifier.size(24.dp))
+                    Text(stringResource(R.string.round_saved_stars, stars), color = colors.ink, style = captionStyle)
+                }
             }
         }
-        Text(caption, style = captionStyle, color = colors.accentInk)
+        if (caption != null) Text(caption, style = captionStyle, color = colors.accentInk)
     }
 }

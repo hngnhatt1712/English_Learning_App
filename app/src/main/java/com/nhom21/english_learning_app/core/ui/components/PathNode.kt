@@ -1,6 +1,7 @@
 package com.nhom21.english_learning_app.core.ui.components
 
 import android.content.res.Configuration
+import androidx.compose.foundation.Image
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
@@ -28,16 +28,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 
 enum class PathNodeState { Locked, Current, Completed }
@@ -84,16 +86,25 @@ fun PathNode(
     )
     val lockedFace = OwlaColors.LightTextSecondary.copy(alpha = .35f)
     val lockedContent = OwlaColors.LightTextSecondary
-    val face = if (state == PathNodeState.Locked) lockedFace else colors.face
-    val content = if (state == PathNodeState.Locked) lockedContent else colors.content
+    val chest = shape == PathNodeShape.Chest
+    val face = when {
+        state == PathNodeState.Locked -> lockedFace
+        chest -> OwlaColors.SecondaryBase
+        else -> colors.face
+    }
+    val content = when {
+        state == PathNodeState.Locked -> lockedContent
+        chest -> OwlaColors.LightTextPrimary
+        else -> colors.content
+    }
+    val base = if (chest) OwlaColors.SecondaryShadow else colors.base
     val nodeSize = 72.dp
     val ringSize = 92.dp
 
     Column(
-        modifier = modifier.semantics(mergeDescendants = true) {
-            this.contentDescription = contentDescription
-            role = Role.Button
-        },
+        modifier = modifier
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(modifier = Modifier.size(ringSize), contentAlignment = Alignment.TopCenter) {
@@ -106,20 +117,27 @@ fun PathNode(
             if (state != PathNodeState.Locked) {
                 Box(
                     Modifier.size(nodeSize).offset(y = depth)
-                        .background(colors.base, CircleShape).clearAndSetSemantics { },
+                        .background(base, CircleShape).clearAndSetSemantics { },
                 )
             }
             Box(
                 modifier = Modifier.size(nodeSize).offset(y = pressedOffset)
                     .background(face, CircleShape)
-                    .clickable(interactionSource = interaction, indication = null, onClick = onClick)
                     .clearAndSetSemantics { },
                 contentAlignment = Alignment.Center,
             ) {
                 when {
+                    state == PathNodeState.Locked && chest -> {
+                        Image(painterResource(R.drawable.ic_reward_chest), null, Modifier.size(42.dp), colorFilter = ColorFilter.tint(content))
+                        Icon(
+                            Icons.Rounded.Lock, null, tint = OwlaColors.LightTextPrimary,
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-8).dp)
+                                .size(22.dp).background(OwlaColors.LightSurface, CircleShape),
+                        )
+                    }
                     state == PathNodeState.Locked -> Icon(Icons.Rounded.Lock, null, tint = content, modifier = Modifier.size(30.dp))
                     centerIcon != null -> centerIcon()
-                    shape == PathNodeShape.Chest -> Icon(Icons.Rounded.Inventory2, null, tint = content, modifier = Modifier.size(38.dp))
+                    chest -> Image(painterResource(R.drawable.ic_reward_chest), null, Modifier.size(42.dp))
                     else -> Icon(Icons.Rounded.Star, null, tint = content, modifier = Modifier.size(34.dp))
                 }
             }

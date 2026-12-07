@@ -49,6 +49,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.features.round.components.Round5Header
+import com.nhom21.english_learning_app.ui.theme.roundColors
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.domain.model.MatchingItem
 import com.nhom21.english_learning_app.features.round.components.MatchingBackButton
@@ -83,6 +85,7 @@ internal fun Round3Screen(
     imageContent: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
     previewTransition: Boolean = false,
     claimNotice: (String, Long) -> Boolean = { _, _ -> false },
+    finalReview: Boolean = false,
 ) {
     var confirmExit by rememberSaveable { mutableStateOf(false) }
     val inspecting = LocalInspectionMode.current
@@ -151,6 +154,7 @@ internal fun Round3Screen(
                 onExit = requestExit,
                 imageContent = imageContent,
                 snackbars = snackbars,
+                finalReview = finalReview,
             )
         }
         is Round3UiState.Submitting -> MatchingStatusScreen(
@@ -207,6 +211,7 @@ private fun MatchingBoard(
     onExit: () -> Unit,
     imageContent: @Composable (String, Modifier) -> Unit,
     snackbars: SnackbarHostState,
+    finalReview: Boolean,
 ) {
     val colors = matchingColors
     val question = state.question
@@ -242,16 +247,27 @@ private fun MatchingBoard(
     }
 
     Box(
-        Modifier.fillMaxSize().background(colors.background).safeDrawingPadding(),
+        Modifier.fillMaxSize().background(if (finalReview) roundColors().background else colors.background).safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 22.dp)
                 .padding(top = 14.dp, bottom = 13.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                MatchingBackButton(onExit)
-                MatchingProgress(state, topicName, Modifier.weight(1f))
+            if (finalReview) {
+                val completed = state.completedPairsBefore + state.pairs.size
+                val caption = if (state.isRepair) {
+                    stringResource(R.string.round_repair_progress, completed, state.totalQuestions)
+                } else null
+                Round5Header(
+                    state.number, state.questionCount, state.savedStars, onExit, caption,
+                    completed = completed, progressTotal = state.totalQuestions,
+                )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                    MatchingBackButton(onExit)
+                    MatchingProgress(state, topicName, Modifier.weight(1f))
+                }
             }
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())

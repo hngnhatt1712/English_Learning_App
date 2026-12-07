@@ -36,6 +36,7 @@ import com.nhom21.english_learning_app.core.ui.components.FeedbackSheet
 import com.nhom21.english_learning_app.core.ui.components.ProgressPill
 import com.nhom21.english_learning_app.core.ui.components.ProgressPillTone
 import com.nhom21.english_learning_app.features.round.components.MatchingExitDialog
+import com.nhom21.english_learning_app.features.round.components.Round5Header
 import com.nhom21.english_learning_app.features.review.RoundResultScreen
 import com.nhom21.english_learning_app.features.review.RoundResultDetails
 import com.nhom21.english_learning_app.features.review.presentation
@@ -63,6 +64,7 @@ internal fun Round2Screen(
     onStartRepair: () -> Unit = {},
     onFinishRepair: () -> Unit = {},
     onRetryRepair: (String) -> Unit = {},
+    finalReview: Boolean = false,
 ) {
     var confirmExit by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
@@ -99,6 +101,7 @@ internal fun Round2Screen(
                             onAudio = { onAudio(state.question.id) },
                             onExit = requestExit,
                             onRetryRepair = { onRetryRepair(state.question.id) },
+                            finalReview = finalReview,
                         )
                     }
                 }
@@ -135,6 +138,7 @@ private fun Round2QuestionScreen(
     onAudio: () -> Unit,
     onExit: () -> Unit,
     onRetryRepair: () -> Unit,
+    finalReview: Boolean,
 ) {
     val feedback = state.feedback
     val correctIndex = state.question.options.indexOfFirst { it.id == feedback?.correctOptionId }
@@ -146,15 +150,24 @@ private fun Round2QuestionScreen(
 
     RoundFrame(
         header = {
-            RoundHeading(stringResource(if (state.repair != null) R.string.round_repair_title else R.string.round2_title), subtitle = null, onExit = onExit)
-            ProgressPill(
-                completed = state.repair?.repairedCount ?: (state.number - 1),
-                total = state.repair?.total ?: state.total,
-                caption = state.repair?.let { stringResource(R.string.round_repair_progress, it.repairedCount, it.total) }
-                    ?: stringResource(R.string.round2_question_number, state.number, state.total),
-                stars = state.savedStars,
-                tone = if (state.repair == null) ProgressPillTone.Primary else ProgressPillTone.Secondary,
-            )
+            val repair = state.repair
+            val repairCaption = repair?.let { stringResource(R.string.round_repair_progress, it.repairedCount, it.total) }
+            if (finalReview) {
+                Round5Header(
+                    state.number, state.total, state.savedStars, onExit, repairCaption,
+                    completed = repair?.repairedCount ?: (state.number - 1),
+                    progressTotal = repair?.total ?: state.total,
+                )
+            } else {
+                RoundHeading(stringResource(if (repair != null) R.string.round_repair_title else R.string.round2_title), subtitle = null, onExit = onExit)
+                ProgressPill(
+                    completed = repair?.repairedCount ?: (state.number - 1),
+                    total = repair?.total ?: state.total,
+                    caption = repairCaption ?: stringResource(R.string.round2_question_number, state.number, state.total),
+                    stars = state.savedStars,
+                    tone = if (repair == null) ProgressPillTone.Primary else ProgressPillTone.Secondary,
+                )
+            }
         },
         footer = {
             FeedbackSheet(
@@ -178,6 +191,7 @@ private fun Round2QuestionScreen(
             onSelect = onSelect,
             onAudio = onAudio,
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+            finalReview = finalReview,
         )
     }
 }
