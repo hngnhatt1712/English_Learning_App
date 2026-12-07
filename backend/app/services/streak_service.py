@@ -63,6 +63,16 @@ def effective_streak(current: int, last: date | None, today: date) -> int:
     return current
 
 
+def read_streak(user: User, *, now: datetime | None = None) -> StreakDto:
+    """Read effective streak without changing the persisted learning date or count."""
+    today = today_vn(now)
+    return StreakDto(
+        current=effective_streak(user.current_streak, user.last_learning_date, today),
+        last_learning_date=user.last_learning_date,
+        learned_today=user.last_learning_date == today,
+    )
+
+
 def touch(user: User, *, today: date | None = None) -> StreakDto:
     if today is None:
         today = today_vn()

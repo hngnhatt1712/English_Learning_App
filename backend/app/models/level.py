@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import Base
 
 if TYPE_CHECKING:
+    from app.models.grammar import GrammarLesson
     from app.models.vocabulary import Vocabulary
 
 
@@ -24,6 +25,9 @@ class Level(Base):
 
     vocabularies: Mapped[list["Vocabulary"]] = relationship(
         back_populates="level", viewonly=True,
+    )
+    grammar_lessons: Mapped[list["GrammarLesson"]] = relationship(
+        back_populates="level", passive_deletes="all",
     )
 
     def __repr__(self) -> str:

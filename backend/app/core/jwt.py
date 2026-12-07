@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import jwt as pyjwt
+
 from app.core.config import settings
 
 ACCESS_TOKEN_TYPE = "access"
@@ -26,8 +27,12 @@ def create_access_token(
     subject: str | int | uuid.UUID,
     expires_delta: timedelta | None = None,
     extra_claims: dict[str, Any] | None = None,
+    *,
+    auth_version: int = 0,
 ) -> str:
     """Sinh access token. `subject` thường là user id."""
+    if type(auth_version) is not int or not 0 <= auth_version <= 2**63 - 1:
+        raise ValueError("Invalid credential version")
     now = datetime.now(timezone.utc)
     expire = now + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
 
@@ -37,18 +42,24 @@ def create_access_token(
         "type": ACCESS_TOKEN_TYPE,
         "iat": now,
         "exp": expire,
+        "av": auth_version,
     }
     return pyjwt.encode(payload, _get_secret(), algorithm=JWT_ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
     """Verify chữ ký + hạn dùng, trả về payload. Nổi pyjwt.InvalidTokenError nếu không hợp lệ."""
-    payload = pyjwt.decode(
-        token,
-        _get_secret(),
-        algorithms=[JWT_ALGORITHM],
-        options={"require": ["sub", "exp", "iat"]},
-    )
+    secret = _get_secret()
+    try:
+        payload = pyjwt.decode(
+            token, secret, algorithms=[JWT_ALGORITHM],
+            options={"require": ["sub", "exp", "iat", "av"]},
+        )
+    except (OverflowError, TypeError, ValueError) as exc:
+        raise TokenError("Invalid token claims") from exc
+    version = payload["av"]
+    if type(version) is not int or not 0 <= version <= 2**63 - 1:
+        raise TokenError("Invalid credential version")
 
     if "type" in payload and payload["type"] != ACCESS_TOKEN_TYPE:
         raise TokenError("Sai loại token")

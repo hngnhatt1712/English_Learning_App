@@ -9,18 +9,11 @@ from app.repositories.level_repository import LevelRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.profile import ProfileDto, ProfileLevelDto, ProfileUpdateRequest
 from app.services.auth_service import assert_valid_username, normalize_username
-from app.services.level_progress_provider import get_user_level_progress
-from app.services.level_service import (
-    MAX_STARS_PER_LEVEL,
-    MAX_STARS_TOTAL,
-)
-from app.services.streak_service import effective_streak, today_vn
+from app.services.home_service import compute_progress_percent
+from app.services.level_progress_provider import UserLevelProgress, get_user_level_progress
+from app.services.streak_service import read_streak
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
-# Sprint 3 placeholders: real values come from progress data in Sprint 4-7.
-PLACEHOLDER_STARS: int = 0
-PLACEHOLDER_PROGRESS_PERCENT: float = 0.0
 
 
 def get_profile(
@@ -29,28 +22,34 @@ def get_profile(
     *,
     level_repo: LevelRepository | Any | None = None,
     now: datetime | None = None,
+    snapshot: UserLevelProgress | None = None,
 ) -> ProfileDto:
     """Build the ProfileDto field by field (contract 7.3). Read-only: never writes or commits."""
+    if snapshot is None:
+        repository = level_repo if level_repo is not None else LevelRepository(session)
+        snapshot = get_user_level_progress(session, user, level_repo=repository)
+    if snapshot.user_id != user.id:
+        raise ValueError("Profile snapshot must belong to the requested user")
     level_dto: ProfileLevelDto | None = None
     if user.selected_level_id is not None:
-        repository = level_repo if level_repo is not None else LevelRepository(session)
-        level = repository.get_by_id(user.selected_level_id)
+        level = next((item for item in snapshot.levels if item.id == user.selected_level_id), None)
         if level is not None:
+            stats = snapshot.stats_by_level_id[level.id]
             level_dto = ProfileLevelDto(
                 id=level.id,
                 name=level.name,
-                stars=PLACEHOLDER_STARS,
-                max_stars=MAX_STARS_PER_LEVEL,
-                progress_percent=PLACEHOLDER_PROGRESS_PERCENT,
+                stars=stats.stars,
+                max_stars=stats.max_stars,
+                progress_percent=compute_progress_percent(stats.stars, stats.max_stars),
             )
     return ProfileDto(
         id=user.id,
         username=user.username,
         email=user.email,
         level=level_dto,
-        total_stars=PLACEHOLDER_STARS,
-        max_stars=MAX_STARS_TOTAL,
-        current_streak=effective_streak(user.current_streak, user.last_learning_date, today_vn(now)),
+        total_stars=sum(stats.stars for stats in snapshot.stats_by_level_id.values()),
+        max_stars=sum(stats.max_stars for stats in snapshot.stats_by_level_id.values()),
+        current_streak=read_streak(user, now=now).current,
         created_at=user.created_at,
     )
 
@@ -75,6 +74,7 @@ def update_profile(
     user_id = user.id
 
     new_level_id = None
+    snapshot = None
     if "selected_level_id" in fields:
         snapshot = get_user_level_progress(session, user, level_repo=levels_repo)
         target = payload.selected_level_id
@@ -113,4 +113,6 @@ def update_profile(
         session.rollback()
         raise
 
-    return get_profile(session, user, level_repo=levels_repo, now=now)
+    # PUT only changes identity/selection, so its user-scoped learning aggregates
+    # remain usable. Map the new selection from user, not snapshot.selected_level_id.
+    return get_profile(session, user, level_repo=levels_repo, now=now, snapshot=snapshot)

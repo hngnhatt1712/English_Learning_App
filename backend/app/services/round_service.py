@@ -8,7 +8,7 @@ from uuid import UUID
 from app.core.errors import AppError, ErrorType
 from app.models.activity import Activity
 from app.models.progress import UserRoundProgress
-from app.models.question import Question
+from app.models.question import QUESTION_SOURCE_VALUES, Question
 from app.models.user import User
 from app.repositories.quiz_repository import VOCABULARY_QUIZ_TYPES
 from app.repositories.round_repository import RoundRepository
@@ -31,6 +31,8 @@ from app.schemas.question import (
     MultipleChoiceAnswerDto,
     PictureChoiceAnswerDto,
     QuestionResultDto,
+    SentenceCompletionAnswerDto,
+    SentenceCorrectionAnswerDto,
     SentenceOrderAnswerDto,
     SubmitAnswerDto,
     SubmitQuestionResultDto,
@@ -57,6 +59,7 @@ from app.schemas.round import (
     VocabularyActionResultDto,
 )
 from app.services.level_progress_provider import get_user_level_progress
+from app.services.grammar_service import GRAMMAR_QUESTION_TYPES, require_grammar_lesson
 from app.services.quiz_service import (
     require_vocabulary_quiz_topic,
     vocabulary_quiz_payload,
@@ -81,6 +84,13 @@ GRADED_QUESTION_TYPES_BY_ROUND = {
     "matching": MATCHING_TYPES,
     "application": APPLICATION_TYPES,
     "review": RECOGNITION_TYPES | MATCHING_TYPES | APPLICATION_TYPES,
+}
+
+_TextChoiceAnswer = MultipleChoiceAnswerDto | SentenceCorrectionAnswerDto | SentenceCompletionAnswerDto
+_TEXT_CHOICE_ANSWER_MODELS: dict[str, type[_TextChoiceAnswer]] = {
+    "multiple_choice": MultipleChoiceAnswerDto,
+    "sentence_correction": SentenceCorrectionAnswerDto,
+    "sentence_completion": SentenceCompletionAnswerDto,
 }
 
 
@@ -131,19 +141,25 @@ def _matches_tokens(payload: TokenSequencePayload, token_ids: list[str], field: 
 def grade_question(
     question: Question, payload: QuestionPayload, answer: CheckAnswerDto | SubmitAnswerDto | None, field: str,
 ) -> QuestionResultDto:
+    """Grade validated content without persistence; callers own access checks."""
     if answer is not None and answer.type != question.type:
         raise invalid(field + ".type", "Answer type must match question type")
 
     correct_answer: CorrectAnswerDto
     if isinstance(payload, (TextChoicePayload, PictureChoicePayload)):
-        option = answer.option_id if isinstance(answer, (MultipleChoiceAnswerDto, PictureChoiceAnswerDto)) else None
+        option = answer.option_id if isinstance(answer, (
+            MultipleChoiceAnswerDto, PictureChoiceAnswerDto, SentenceCorrectionAnswerDto, SentenceCompletionAnswerDto,
+        )) else None
         if option is not None and option not in {item.id for item in payload.options}:
             raise invalid(field + ".optionId", "Option does not belong to this question")
         is_correct = option == payload.correct_option_id
         if isinstance(payload, PictureChoicePayload):
             correct_answer = PictureChoiceAnswerDto(type="picture_choice", option_id=payload.correct_option_id)
         else:
-            correct_answer = MultipleChoiceAnswerDto(type="multiple_choice", option_id=payload.correct_option_id)
+            answer_model = _TEXT_CHOICE_ANSWER_MODELS.get(question.type)
+            if answer_model is None:
+                raise content_error()
+            correct_answer = answer_model.model_validate({"type": question.type, "optionId": payload.correct_option_id})
     elif isinstance(payload, FillBlankPayload):
         is_correct = isinstance(answer, FillBlankAnswerDto) and _matches_text(answer.text, payload.accepted_answers)
         correct_answer = FillBlankCorrectAnswerDto(type="fill_blank", text=payload.accepted_answers[0])
@@ -157,6 +173,13 @@ def grade_question(
             is_correct = isinstance(answer, TranslateAnswerDto) and _matches_tokens(payload, answer.token_ids, field)
         correct_answer = TranslateAnswerDto(type="translate", token_ids=payload.accepted_sequences[0])
     else:
+        raise content_error()
+
+    if question.source == "grammar" and not is_correct and (
+        not isinstance(question.explanation, str) or not question.explanation.strip()
+    ):
+        # Broken server content is not a client validation error. Never invent
+        # feedback or expose a Pydantic input dump containing internal answers.
         raise content_error()
 
     return QuestionResultDto(
@@ -283,10 +306,14 @@ class RoundService:
         question = self.rounds.question_by_id(question_id)
         if question is None:
             raise AppError(404, ErrorType.NOT_FOUND, "Question not found")
+        if question.source not in QUESTION_SOURCE_VALUES:
+            raise content_error()
+        if question.source == "grammar":
+            return self._check_grammar(user, question, body.answer)
         if question.source == "vocabulary_quiz":
             return self._check_vocabulary_quiz(user, question, body.answer)
         if question.source != "round" or question.activity_id is None:
-            # Sources without a runtime access policy must not return feedback.
+            # Keep the existing Round owner guard; Grammar uses the Level policy above.
             raise AppError(403, ErrorType.FORBIDDEN, "Question source is not available")
         current = self._accessible_round(user, question.activity_id)
         payload = stored_payload(question)
@@ -310,6 +337,22 @@ class RoundService:
         ):
             raise invalid("answer.type", "Question checking is not available for this type")
         return grade_question(question, payload, body.answer, "answer")
+
+    def _check_grammar(self, user: User, question: Question, answer: CheckAnswerDto) -> QuestionResultDto:
+        if question.grammar_lesson_id is None:
+            raise content_error()
+        try:
+            require_grammar_lesson(self.db, user, question.grammar_lesson_id)
+        except AppError as exc:
+            if exc.status_code == 404:
+                # A question with a missing owner is broken server content, not a missing user resource.
+                raise content_error() from None
+            raise
+        if question.purpose not in ("practice", "quiz") or any(
+            value is not None for value in (question.activity_id, question.topic_id)
+        ) or question.type not in GRAMMAR_QUESTION_TYPES:
+            raise content_error()
+        return grade_question(question, stored_payload(question), answer, "answer")
 
     def _check_vocabulary_quiz(self, user: User, question: Question, answer: CheckAnswerDto) -> QuestionResultDto:
         if question.topic_id is None or any(

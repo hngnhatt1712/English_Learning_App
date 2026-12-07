@@ -28,7 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.material3.SnackbarHost
@@ -546,7 +546,7 @@ fun HomeRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()
         onPauseOrDispose { viewModel.onPause() }
@@ -554,7 +554,7 @@ fun HomeRoute(
     LaunchedEffect(uiState.refreshErrorId, uiState.refreshError) {
         uiState.refreshError?.let {
             val message = if (it == ApiErrorType.NETWORK) R.string.home_refresh_network else R.string.home_refresh_failed
-            if (snackbars.showSnackbar(context.getString(message), context.getString(R.string.lesson_try_again)) == SnackbarResult.ActionPerformed) {
+            if (snackbars.showSnackbar(resources.getString(message), resources.getString(R.string.lesson_try_again)) == SnackbarResult.ActionPerformed) {
                 viewModel.refresh()
             }
         }

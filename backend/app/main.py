@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import register_handlers
-from app.core.schemas import ok
+from app.core.schemas import ApiResponse, ok
 from app.database.session import get_db
+from app.schemas.health import HealthDto
 
 
 app = FastAPI(
@@ -37,13 +38,23 @@ from app.api import home
 
 app.include_router(home.router, prefix="/api/v1")
 
-from app.api import flashcards, progress, questions, rounds, vocabulary
+from app.api import (
+    flashcards,
+    grammar,
+    notifications,
+    progress,
+    questions,
+    rounds,
+    vocabulary,
+)
 
 app.include_router(rounds.router, prefix="/api/v1")
 app.include_router(questions.router, prefix="/api/v1")
 app.include_router(flashcards.router, prefix="/api/v1")
 app.include_router(vocabulary.router, prefix="/api/v1")
 app.include_router(progress.router, prefix="/api/v1")
+app.include_router(grammar.router, prefix="/api/v1")
+app.include_router(notifications.router, prefix="/api/v1")
 
 
 @app.get("/")
@@ -53,7 +64,11 @@ def root():
     }
 
 
-@app.get("/health")
+@app.get(
+    "/health", response_model=ApiResponse[HealthDto], tags=["system"],
+    summary="Check the service and database connection",
+    responses={503: {"model": ApiResponse[None], "description": "Database unavailable (internal-error)"}},
+)
 def health_check(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))
