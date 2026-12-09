@@ -10,9 +10,16 @@ import androidx.navigation.toRoute
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.datastore.UserPreferences
 import com.nhom21.english_learning_app.core.navigation.LearnRound
+import com.nhom21.english_learning_app.core.navigation.RoundProgressRefresh
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiResult
 import com.nhom21.english_learning_app.core.ui.components.VocabularyAudioState
+import com.nhom21.english_learning_app.data.repository.HomeRepository
+import com.nhom21.english_learning_app.features.review.RoundCompletionSource
+import com.nhom21.english_learning_app.features.review.RepositoryRoundCompletionSource
+import com.nhom21.english_learning_app.features.review.RoundCompletionController
+import com.nhom21.english_learning_app.features.review.RoundCompletionState
+import com.nhom21.english_learning_app.features.review.CompletionPage
 import com.nhom21.english_learning_app.domain.model.Answer
 import com.nhom21.english_learning_app.domain.model.MatchingPair
 import com.nhom21.english_learning_app.domain.model.Question
@@ -48,6 +55,8 @@ class RoundViewModel internal constructor(
     private val checkAnswer: CheckAnswerUseCase,
     private val preferences: DataStore<Preferences>,
     private val expectsFinalReview: Boolean = false,
+    private val homeRepository: HomeRepository? = null,
+    completionSource: RoundCompletionSource? = null,
 ) : ViewModel() {
     @Inject
     constructor(
@@ -57,6 +66,8 @@ class RoundViewModel internal constructor(
         swipeVocabulary: SwipeVocabularyUseCase,
         checkAnswer: CheckAnswerUseCase,
         preferences: DataStore<Preferences>,
+        homeRepository: HomeRepository,
+        completionSource: RepositoryRoundCompletionSource,
     ) : this(
         savedStateHandle.toRoute<LearnRound>().roundId,
         getRound,
@@ -65,10 +76,43 @@ class RoundViewModel internal constructor(
         checkAnswer,
         preferences,
         savedStateHandle.toRoute<LearnRound>().isFinalReview,
+        homeRepository,
+        completionSource,
     )
 
     private val mutableState = MutableStateFlow<RoundUiState>(Round1UiState.Loading)
     val uiState = mutableState.asStateFlow()
+    private val mutableReplay = MutableStateFlow(RoundReplayState())
+    internal val replayState = mutableReplay.asStateFlow()
+    private var loadRequest: Job? = null
+    private var loadGeneration = 0L
+
+    internal fun dismissReplayError() { mutableReplay.value = RoundReplayState() }
+
+    internal fun cancelReplay() {
+        loadGeneration++
+        loadRequest?.cancel()
+        loading = false
+        mutableReplay.value = RoundReplayState()
+    }
+    private val mutableProgressRefresh = MutableStateFlow<RoundProgressRefresh?>(null)
+    val progressRefresh = mutableProgressRefresh.asStateFlow()
+    private val completionController = completionSource?.let { RoundCompletionController(viewModelScope, it) }
+    internal val completionState = completionController?.state ?: MutableStateFlow(RoundCompletionState()).asStateFlow()
+    private var reviewLessonId: String? = null
+
+    internal fun retryCompletion(id: Long) = completionController?.retryData(id)
+    internal fun advanceCompletion(id: Long, page: CompletionPage) = completionController?.advance(id, page)
+    internal fun hasCompletion(id: Long) = completionController?.hasMilestone(id) == true
+    internal fun claimCompletionEffect(id: Long, page: CompletionPage) = completionController?.claimEffect(id, page) == true
+    internal fun openCompletionTopic(id: Long) = completionController?.openNextTopic(id)
+    internal fun openCompletionLevel(id: Long) = completionController?.openNextLevel(id)
+    internal fun claimCompletionNavigation(eventId: String) = completionController?.claimNavigation(eventId) == true
+
+    private fun recordProgressRefresh(result: RoundResult) {
+        val next = RoundProgressRefresh.from(result)
+        mutableProgressRefresh.value = mutableProgressRefresh.value?.merge(next) ?: next
+    }
 
     private data class Action(val wordId: String, val value: VocabularyAction, val undoId: Long? = null)
     private data class Notice(val feedback: Round1Feedback, val action: Action? = null)
@@ -95,7 +139,14 @@ class RoundViewModel internal constructor(
     private var loadedQuestions = emptyList<Question>()
     private var repairSession: RoundRepairSession? = null
     private var isFinalReview = expectsFinalReview
-    internal val hasSubmittedReview: Boolean get() = repairSession?.type == RoundType.REVIEW
+    // Route-level refresh survives replay, which replaces the repair session.
+    internal var hasSubmittedReview: Boolean = false
+        private set
+    private var reviewLeaving = false
+    private var reviewStreakRequest: Job? = null
+    private var reviewStreakCandidate: Int? = null
+    private var reviewStreakCaptured = false
+    private var reviewPreviousStreak: Int? = null
     private var applicationQuestions = emptyList<Question>()
     private var applicationRequest: Job? = null
     private val answers = linkedMapOf<String, RoundAnswer>()
@@ -157,11 +208,13 @@ class RoundViewModel internal constructor(
     }
 
     fun retry() {
+        if (loading || reviewLeaving) return
         when (val state = mutableState.value) {
             is Round5UiState.Submitting -> {
                 if (state.error != null) submitReview()
             }
             is Round5UiState.Error -> load()
+            is Round5UiState.Completed -> load()
             is Round2UiState.Submitting -> {
                 if (state.error != null) submitRecognition()
             }
@@ -173,7 +226,7 @@ class RoundViewModel internal constructor(
                 if (state.error != null) submitApplication()
             }
             is Round4UiState.Completed, is Round4UiState.Message -> load()
-            is Round2UiState.Completed, is Round2UiState.Message, Round1UiState.Error -> load()
+            is Round2UiState.Completed, is Round2UiState.Message, is Round1UiState.Completed, Round1UiState.Error -> load()
             is Round1UiState.Learning, is Round1UiState.Finishing -> {
                 syncError = null
                 publish()
@@ -194,14 +247,28 @@ class RoundViewModel internal constructor(
     }
 
     private fun load() {
-        if (loading) return
+        if (loading || reviewLeaving) return
+        val previous = mutableState.value.takeIf {
+            it is Round1UiState.Completed || it is Round2UiState.Completed ||
+                it is Round3UiState.Completed || it is Round4UiState.Completed || it is Round5UiState.Completed
+        }
+        val generation = ++loadGeneration
         loading = true
-        mutableState.value = Round1UiState.Loading
-        viewModelScope.launch {
+        if (previous == null) mutableState.value = Round1UiState.Loading
+        else mutableReplay.value = RoundReplayState(loading = true)
+        loadRequest = viewModelScope.launch {
             val result = getRound(roundId)
+            ensureActive()
+            if (generation != loadGeneration || reviewLeaving) return@launch
             loading = false
+            if (result is ApiResult.Failure && previous != null) {
+                mutableReplay.value = RoundReplayState(error = result.error.type)
+                return@launch
+            }
+            mutableReplay.value = RoundReplayState()
             when (result) {
                 is ApiResult.Success -> {
+                    resetRun()
                     val round = result.data.round
                     savedStars = round.stars
                     val questions = result.data.questions
@@ -213,6 +280,7 @@ class RoundViewModel internal constructor(
                     }
                     isFinalReview = round.type == RoundType.REVIEW
                     if (isFinalReview) {
+                        reviewLessonId = round.lessonId
                         startReview(questions)
                         return@launch
                     }
@@ -258,6 +326,31 @@ class RoundViewModel internal constructor(
         }
     }
 
+    /** Commit the new run only after GET succeeds. Progress refresh belongs to the route, not the run. */
+    private fun resetRun() {
+        recognitionRequest?.cancel()
+        applicationRequest?.cancel()
+        matchingRequest?.cancel()
+        reviewStreakRequest?.cancel()
+        completionController?.reset()
+        clearNotices()
+        pending.clear()
+        answers.clear()
+        repairSession = null
+        recognitionQuestions = emptyList()
+        applicationQuestions = emptyList()
+        matchingQuestions = emptyList()
+        matchingScoringUnits = 0
+        finishRequested = false
+        submitting = false
+        syncing = false
+        syncError = null
+        submitError = null
+        reviewStreakCandidate = null
+        reviewPreviousStreak = null
+        reviewStreakCaptured = false
+    }
+
     private fun startReview(questions: List<Question>) {
         val error = when {
             questions.isEmpty() -> RoundMessage.Empty
@@ -273,7 +366,42 @@ class RoundViewModel internal constructor(
         }
         loadedQuestions = questions.sortedBy { it.order }
         answers.clear()
+        prepareReviewStreak()
         mutableState.value = reviewQuestion(0)
+    }
+
+    private fun prepareReviewStreak() {
+        reviewStreakRequest?.cancel()
+        reviewStreakCandidate = null
+        reviewPreviousStreak = null
+        reviewStreakCaptured = false
+        val repository = homeRepository ?: return
+        // Authenticated, uncached Home read for this run. Animation data never blocks submit.
+        reviewStreakRequest = viewModelScope.launch {
+            try {
+                val response = repository.getHomeData()
+                ensureActive()
+                if (!reviewStreakCaptured && response is ApiResult.Success) {
+                    reviewStreakCandidate = response.data.streak?.current?.takeIf { it >= 0 }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: IOException) {
+                // A missing baseline only disables count-up.
+            }
+        }
+    }
+
+    internal fun leaveReview(): Boolean {
+        if (reviewLeaving) return false
+        reviewLeaving = true
+        completionController?.reset()
+        reviewStreakRequest?.cancel()
+        recognitionRequest?.cancel()
+        matchingRequest?.cancel()
+        applicationRequest?.cancel()
+        mutableState.value = Round5UiState.Exited
+        return true
     }
 
     private fun Question.isValidReviewQuestion(): Boolean = when (val content = content) {
@@ -300,7 +428,7 @@ class RoundViewModel internal constructor(
                 totalQuestions = total,
                 savedStars = savedStars,
             )
-            else -> Round4UiState.Question(question, number, total)
+            else -> Round4UiState.Question(question, number, total, savedStars = savedStars)
         }
     }
 
@@ -316,6 +444,11 @@ class RoundViewModel internal constructor(
         if (payload.isEmpty() || payload.size != loadedQuestions.size) {
             mutableState.value = Round5UiState.Error(RoundMessage.InvalidContent)
             return
+        }
+        if (!reviewStreakCaptured) {
+            reviewPreviousStreak = reviewStreakCandidate
+            reviewStreakCaptured = true
+            reviewStreakRequest?.cancel()
         }
         val pending = Round5UiState.Submitting()
         mutableState.value = pending
@@ -523,7 +656,7 @@ class RoundViewModel internal constructor(
     }
 
     private fun applicationQuestion(index: Int) =
-        Round4UiState.Question(applicationQuestions[index], index + 1, applicationQuestions.size)
+        Round4UiState.Question(applicationQuestions[index], index + 1, applicationQuestions.size, savedStars = savedStars)
 
     private fun editableApplication(id: String) =
         (mutableState.value as? Round4UiState.Question)?.takeIf {
@@ -819,7 +952,11 @@ class RoundViewModel internal constructor(
     private fun matchingSubmissionResult(result: RoundResult): RoundUiState = submissionResult(result, RoundType.MATCHING)
 
     private fun submissionResult(result: RoundResult, type: RoundType): RoundUiState {
+        savedStars = result.bestStars
+        recordProgressRefresh(result)
+        if (type == RoundType.REVIEW) hasSubmittedReview = true
         val resultId = ++resultSequence
+        if (type == RoundType.REVIEW) completionController?.prepare(resultId, result, reviewLessonId)
         val session = try {
             buildRepairSession(result, resultId, type, loadedQuestions)
         } catch (_: IllegalArgumentException) {
@@ -847,7 +984,9 @@ class RoundViewModel internal constructor(
             )
             RoundType.MATCHING -> Round3UiState.Completed(this, session.resultId, session.repaired.size, session.items.size)
             RoundType.APPLICATION -> Round4UiState.Completed(this, session.resultId, session.repaired.size, session.items.size)
-            RoundType.REVIEW -> Round5UiState.Completed(this, session.resultId, session.repaired.size, session.items.size)
+            RoundType.REVIEW -> Round5UiState.Completed(
+                this, session.resultId, session.repaired.size, session.items.size, reviewPreviousStreak,
+            )
             else -> RoundRepairUiState.InvalidContent
         }
     }
@@ -871,7 +1010,7 @@ class RoundViewModel internal constructor(
             }
             is QuestionContent.Matching -> matchingQuestion(index, session)
             is QuestionContent.FillBlank, is QuestionContent.Translate, is QuestionContent.SentenceOrder ->
-                Round4UiState.Question(question, index + 1, session.questions.size, repair = session.progress)
+                Round4UiState.Question(question, index + 1, session.questions.size, repair = session.progress, savedStars = session.result.bestStars)
             else -> RoundRepairUiState.InvalidContent
         }
     }
@@ -992,8 +1131,9 @@ class RoundViewModel internal constructor(
             when (result) {
                 is ApiResult.Success -> {
                     clearNotices()
+                    recordProgressRefresh(result.data)
                     mutableState.value = Round1UiState.Completed(
-                        result.data.totalQuestions, result.data.stars, resultId = ++resultSequence,
+                        result.data.totalQuestions, result.data.stars, resultId = ++resultSequence, result = result.data,
                     )
                 }
                 is ApiResult.Failure -> when (result.error.type) {

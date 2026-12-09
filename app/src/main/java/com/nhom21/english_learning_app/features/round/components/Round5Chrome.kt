@@ -47,6 +47,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaHeaderLogo
@@ -166,6 +168,10 @@ internal fun Round5Artwork(
     var played by rememberSaveable { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
     val animation = remember { Animatable(0f) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (celebrationMillis > 0) played = true
+        playing = false
+    }
     LaunchedEffect(celebrationMillis) {
         if (played || inspecting || celebrationMillis <= 0) return@LaunchedEffect
         played = true

@@ -67,14 +67,14 @@ fun ProgressPill(
                     }
                 }
             }
-            if (stars != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Image(painterResource(R.drawable.ic_star), null, Modifier.size(24.dp))
-                    Text(stringResource(R.string.round_saved_stars, stars), color = colors.ink, style = captionStyle)
-                }
+        }
+        if (stars != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Image(painterResource(R.drawable.ic_star), null, Modifier.size(24.dp))
+                Text(stringResource(R.string.round_saved_stars, stars), color = colors.ink, style = captionStyle)
             }
         }
         if (caption != null) Text(caption, style = captionStyle, color = colors.accentInk)

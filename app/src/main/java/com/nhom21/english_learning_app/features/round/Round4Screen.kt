@@ -226,8 +226,10 @@ internal fun Round4Screen(
                             Text(stringResource(R.string.round3_repair_action), color = Round4TealInk)
                         }
                     },
-                    secondaryAction = if (result.passed) null else {
-                        { RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit) }
+                    secondaryAction = when {
+                        !result.passed -> ({ RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit) })
+                        result.stars < 3 -> ({ RoundNeutralButton(stringResource(R.string.round5_retry_stars), onRetry) })
+                        else -> null
                     },
                 )
             }
@@ -301,13 +303,13 @@ private fun Round4Question(
             if (finalReview) {
                 val repair = state.repair
                 Round5Header(
-                    state.number, state.total, repair?.stars, onExit,
+                    state.number, state.total, repair?.stars ?: state.savedStars, onExit,
                     repairCaption = repair?.let { stringResource(R.string.round_repair_progress, it.repairedCount, it.total) },
                     completed = repair?.repairedCount ?: (state.number - 1),
                     progressTotal = repair?.total ?: state.total,
                 )
             } else {
-                Round4Header(state.number, state.total, onExit, compact = imeVisible, repair = state.repair)
+                Round4Header(state.number, state.total, onExit, compact = imeVisible, repair = state.repair, savedStars = state.savedStars)
             }
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 10.dp),
@@ -438,7 +440,7 @@ private fun Round4Question(
 private val BlankMarker = Regex("_{2,}")
 
 @Composable
-private fun Round4Header(number: Int, total: Int, onExit: () -> Unit, compact: Boolean, repair: RepairProgress?) {
+private fun Round4Header(number: Int, total: Int, onExit: () -> Unit, compact: Boolean, repair: RepairProgress?, savedStars: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (!compact) {
             Row(
@@ -467,9 +469,9 @@ private fun Round4Header(number: Int, total: Int, onExit: () -> Unit, compact: B
                 ) {
                     Box(Modifier.fillMaxWidth(progress).height(10.dp).background(Round4Teal, CircleShape))
                 }
-                Image(painterResource(R.drawable.ic_star), contentDescription = null, modifier = Modifier.size(32.dp))
             }
         }
+        if (repair == null) Text(stringResource(R.string.lesson_best_stars, savedStars), style = OwlaType.caption, color = Round4Ink)
     }
 }
 

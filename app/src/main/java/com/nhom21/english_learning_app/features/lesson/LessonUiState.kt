@@ -53,6 +53,7 @@ data class LevelUi(
     val topicsTotal: Int,
     val stars: Int,
     val maxStars: Int,
+    val isCompleted: Boolean = false,
 )
 
 @Immutable
@@ -82,11 +83,15 @@ data class LessonUiState(
     val currentRoundKey: String? = null,
     val preview: RoundPreviewUi? = null,
     val lockedTooltip: LockedTooltipUi? = null,
+    val isRefreshing: Boolean = false,
+    val refreshPending: Boolean = false,
+    val unlockMotion: LessonUnlockMotion? = null,
 )
 
 sealed interface LessonEvent {
     data object RefreshFailed : LessonEvent
     data class ScrollToCurrent(val animated: Boolean) : LessonEvent
     data class ScrollToTopic(val topicId: String) : LessonEvent
+    data class ScrollToRound(val roundKey: String) : LessonEvent
     data class ShowMessage(@StringRes val resId: Int) : LessonEvent
 }

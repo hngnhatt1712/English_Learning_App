@@ -61,6 +61,7 @@ internal fun TopicPickerSheet(
                     },
                     locked = topic.isLocked,
                     marked = completed,
+                    enabled = !state.isLevelSwitching,
                     onClick = {
                         onDismiss()
                         onTopicSelected(topic.topicId)
@@ -74,7 +75,7 @@ internal fun TopicPickerSheet(
                     style = OwlaType.h2, color = colors.ink,
                 )
                 state.levels.forEach { level ->
-                    val completed = level.topicsTotal > 0 && level.topicsCompleted == level.topicsTotal
+                    val completed = level.isCompleted
                     PickerRow(
                         label = level.label,
                         status = when {

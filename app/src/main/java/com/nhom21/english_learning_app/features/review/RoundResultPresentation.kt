@@ -9,6 +9,21 @@ import java.util.Locale
 internal enum class ResultUnlock { Round, Topic, Level, TopicCompleted, LevelCompleted }
 internal data class RepairedItems(val count: Int, val total: Int)
 
+/** Presentation only: never derives the authoritative streak from dates or learning events. */
+internal fun streakCountUpStart(current: Int, previous: Int?, played: Boolean, motionEnabled: Boolean): Int? =
+    previous?.takeIf { !played && motionEnabled && it >= 0 && it < current }
+
+/** Shared by all CTAs and Back on one completion page. */
+internal class RoundResultActionGate {
+    private var taken = false
+
+    fun run(action: () -> Unit) {
+        if (taken) return
+        taken = true
+        action()
+    }
+}
+
 /** Read-only display values from the retained server result, independent of repair attempts. */
 internal data class RoundResultPresentation(
     val score: String,
@@ -44,7 +59,7 @@ internal fun RoundResult.presentation(
     stars = stars,
     correctCount = correctCount,
     totalQuestions = totalQuestions,
-    bestStars = bestStars.takeIf { it != stars },
+    bestStars = bestStars,
     isNewBest = isNewBest,
     repaired = if (repairTotal > 0 && repairedCount in 0..repairTotal) RepairedItems(repairedCount, repairTotal) else null,
     streakDays = streak.current.takeIf { streak.lastLearningDate != null || streak.learnedToday || it > 0 },

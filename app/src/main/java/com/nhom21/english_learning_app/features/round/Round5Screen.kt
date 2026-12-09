@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -19,6 +20,9 @@ import com.nhom21.english_learning_app.domain.model.RoundResult
 import com.nhom21.english_learning_app.features.review.LevelUnlockScreen
 import com.nhom21.english_learning_app.features.review.RepairedItems
 import com.nhom21.english_learning_app.features.review.Round5ResultScreen
+import com.nhom21.english_learning_app.features.review.RoundResultActionGate
+import com.nhom21.english_learning_app.features.review.CompletionPage
+import com.nhom21.english_learning_app.features.review.RoundCompletionState
 import com.nhom21.english_learning_app.features.review.TopicCompleteScreen
 import com.nhom21.english_learning_app.features.round.components.LocalRoundQuestionImage
 import com.nhom21.english_learning_app.features.round.components.Round5Artwork
@@ -57,6 +61,10 @@ internal data class Round5Milestones(
     val nextLevelName: String? = null,
     val onNextTopic: ((String) -> Unit)? = null,
     val onNextLevel: ((String) -> Unit)? = null,
+    val state: RoundCompletionState? = null,
+    val onContinue: ((CompletionPage) -> Unit)? = null,
+    val onRetryData: (() -> Unit)? = null,
+    val claimEffect: ((CompletionPage) -> Boolean)? = null,
 )
 
 @Composable
@@ -96,7 +104,7 @@ internal fun Round5Screen(
                 is Round5UiState.Completed -> key(roundId, state.resultId) {
                     Round5Completion(
                         state.result, state.repairedCount, state.repairTotal,
-                        topicName, previousStreak, milestones, actions, showMilestones, allowReplay,
+                        topicName, state.previousStreak ?: previousStreak, milestones, actions, showMilestones, allowReplay,
                     )
                 }
                 is Round5UiState.Question.Choice -> key(roundId, state.isRepair, state.state.question.id) {
@@ -167,8 +175,6 @@ private fun Round5Intro(topicName: String?, onStart: () -> Unit, onExit: () -> U
     }
 }
 
-private enum class CompletionPage { Result, Topic, Level }
-
 @Composable
 private fun Round5Completion(
     result: RoundResult,
@@ -183,34 +189,55 @@ private fun Round5Completion(
 ) {
     val repaired = if (repairTotal > 0 && repairedCount in 0..repairTotal) RepairedItems(repairedCount, repairTotal) else null
     val unlocks = result.unlocks
-    val levelId = unlocks.nextLevelId?.takeIf { unlocks.levelCompleted && it.isNotBlank() }
+    val levelId = unlocks.nextLevelId?.takeIf { it.isNotBlank() }
     val topicId = unlocks.nextTopicId?.takeIf { it.isNotBlank() }
-    var page by rememberSaveable { mutableStateOf(CompletionPage.Result) }
-    BackHandler(onBack = actions.onExit)
+    var localPage by rememberSaveable { mutableStateOf(CompletionPage.Result) }
+    val controlled = milestones.state != null
+    val page = milestones.state?.page ?: localPage
+    val gate = remember(page) { RoundResultActionGate() }
+    val perform: (() -> Unit) -> Unit = { action -> if (controlled) action() else gate.run(action) }
+    val exit = { perform(actions.onExit) }
+    var celebration by rememberSaveable(page) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(page) {
+        celebration = page != CompletionPage.Result && (milestones.claimEffect?.invoke(page) ?: true)
+    }
+    BackHandler(onBack = exit)
     when (page) {
         CompletionPage.Result -> Round5ResultScreen(
             result, repaired, previousStreak,
             onContinue = {
-                when {
-                    !showMilestones -> actions.onExit()
-                    unlocks.topicCompleted -> page = CompletionPage.Topic
-                    levelId != null -> page = CompletionPage.Level
-                    else -> actions.onExit()
+                perform {
+                    when {
+                        milestones.onContinue != null -> milestones.onContinue.invoke(page)
+                        !showMilestones -> actions.onExit()
+                        unlocks.topicCompleted -> localPage = CompletionPage.Topic
+                        unlocks.levelCompleted || levelId != null -> localPage = CompletionPage.Level
+                        else -> actions.onExit()
+                    }
                 }
             },
-            onRetry = actions.onRetry.takeIf { allowReplay },
-            onExit = actions.onExit,
+            onRetry = if (allowReplay) ({ perform(actions.onRetry) }) else null,
+            onExit = exit,
         )
         CompletionPage.Topic -> TopicCompleteScreen(
-            topicName, milestones.topicStars, repaired,
-            onNextTopic = milestones.onNextTopic?.let { open -> topicId?.let { id -> { open(id) } } },
-            onBackToLesson = actions.onExit,
-            onContinue = if (levelId != null) ({ page = CompletionPage.Level }) else null,
+            milestones.state?.topicName ?: topicName, milestones.state?.topicStars ?: milestones.topicStars, repaired,
+            onNextTopic = milestones.onNextTopic?.let { open -> topicId?.let { id -> { perform { open(id) } } } },
+            onBackToLesson = exit,
+            onContinue = if (unlocks.levelCompleted || levelId != null) ({ perform {
+                milestones.onContinue?.invoke(page) ?: run { localPage = CompletionPage.Level }
+            } }) else null,
+            data = milestones.state,
+            onRetryData = milestones.onRetryData,
+            celebration = celebration == true,
         )
         CompletionPage.Level -> LevelUnlockScreen(
-            milestones.nextLevelName,
-            onNextLevel = milestones.onNextLevel?.let { open -> levelId?.let { id -> { open(id) } } },
-            onBackToLesson = actions.onExit,
+            milestones.state?.levelName ?: milestones.nextLevelName,
+            onNextLevel = milestones.onNextLevel?.let { open -> levelId?.let { id -> { perform { open(id) } } } },
+            onBackToLesson = exit,
+            completedLevel = unlocks.nextLevelId.isNullOrBlank(),
+            data = milestones.state,
+            onRetryData = milestones.onRetryData,
+            celebration = celebration == true,
         )
     }
 }

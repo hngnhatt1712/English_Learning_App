@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nhom21.english_learning_app.core.navigation.RoundProgressRefresh
+import com.nhom21.english_learning_app.core.navigation.LessonFocusTarget
 
 @Composable
 internal fun RoundRoute(
@@ -24,35 +26,76 @@ internal fun RoundRoute(
     roundId: String = "",
     applicationImage: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
     matchingImage: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
+    onProgressChanged: (RoundProgressRefresh) -> Unit = {},
+    onOpenLesson: (LessonFocusTarget) -> Unit = { onExit() },
 ) {
+    var notifiedEvent by remember(viewModel) { mutableStateOf<String?>(null) }
+    val progress by viewModel.progressRefresh.collectAsStateWithLifecycle()
+    val notifyIfSubmitted = {
+        viewModel.progressRefresh.value?.let { latest ->
+            if (notifiedEvent != latest.eventId) {
+                notifiedEvent = latest.eventId
+                onProgressChanged(latest)
+                onSubmitted()
+            }
+        }
+        Unit
+    }
+    LaunchedEffect(progress) { notifyIfSubmitted() }
     var exiting by remember(viewModel) { mutableStateOf(false) }
     val exitOnce: () -> Unit = {
         if (!exiting) {
             exiting = true
+            notifyIfSubmitted()
             onExit()
         }
     }
     val observed by viewModel.uiState.collectAsStateWithLifecycle()
+    val replay by viewModel.replayState.collectAsStateWithLifecycle()
+    RoundReplayDialog(replay, viewModel::retry, viewModel::dismissReplayError, exit = {
+        viewModel.cancelReplay()
+        if (isFinalReview) viewModel.leaveReview()
+        exitOnce()
+    })
     if (isFinalReview) {
-        var notified by remember(viewModel) { mutableStateOf(false) }
-        val notifyIfSubmitted = {
-            if (!notified && viewModel.hasSubmittedReview) {
-                notified = true
-                onSubmitted()
+        val completion by viewModel.completionState.collectAsStateWithLifecycle()
+        val exitReview = {
+            if (viewModel.leaveReview()) {
+                notifyIfSubmitted()
+                exitOnce()
             }
         }
-        val exitReview = {
-            notifyIfSubmitted()
-            exitOnce()
-        }
-        LaunchedEffect(observed) { notifyIfSubmitted() }
         BackHandler(onBack = exitReview)
+        LaunchedEffect(completion.destination?.eventId) {
+            completion.destination?.let { target ->
+                if (!exiting && viewModel.claimCompletionNavigation(target.eventId)) {
+                    exiting = true
+                    notifyIfSubmitted()
+                    viewModel.leaveReview()
+                    onOpenLesson(target)
+                }
+            }
+        }
+        val reviewState = observed.asFinalReview()
+        val resultId = (reviewState as? Round5UiState.Completed)?.resultId
         Round5Screen(
             roundId = roundId,
-            state = observed.asFinalReview(),
+            state = reviewState,
             topicName = topicName,
-            showMilestones = false,
-            allowReplay = false,
+            showMilestones = true,
+            allowReplay = true,
+            milestones = Round5Milestones(
+                state = completion.takeIf { it.resultId == resultId },
+                onContinue = { page ->
+                    resultId?.let { id ->
+                        if (viewModel.hasCompletion(id)) viewModel.advanceCompletion(id, page) else exitReview()
+                    }
+                },
+                onRetryData = { resultId?.let { viewModel.retryCompletion(it) } },
+                onNextTopic = { resultId?.let { viewModel.openCompletionTopic(it) } },
+                onNextLevel = { resultId?.let { viewModel.openCompletionLevel(it) } },
+                claimEffect = { page -> resultId?.let { viewModel.claimCompletionEffect(it, page) } == true },
+            ),
             actions = Round5Actions(
                 onExit = exitReview,
                 onRetry = viewModel::retry,
@@ -91,17 +134,6 @@ internal fun RoundRoute(
             else -> observed
         }
     } else observed
-    val completed = when (val current = state) {
-        is Round1UiState.Completed, is Round2UiState.Completed,
-        is Round2UiState.RepairIntro, is Round4UiState.RepairIntro,
-        is Round3UiState.RepairIntro, is Round3UiState.Completed, is Round4UiState.Completed,
-        RoundRepairUiState.InvalidContent -> true
-        is Round3UiState.Question -> current.isRepair
-        is Round2UiState.Question -> current.repair != null
-        is Round4UiState.Question -> current.repair != null
-        else -> false
-    }
-    LaunchedEffect(completed) { if (completed) onSubmitted() }
     when (val current = state) {
         is Round5UiState -> RoundStatus(RoundMessage.Unsupported, onExit, viewModel::retry)
         RoundRepairUiState.InvalidContent -> MistakeFixScreen(
@@ -109,7 +141,7 @@ internal fun RoundRoute(
         )
         Round1UiState.Locked -> RoundStatus(RoundMessage.Locked, onExit, viewModel::retry)
         Round1UiState.Error -> RoundStatus(RoundMessage.LoadFailed, onExit, viewModel::retry)
-        is Round1UiState -> Round1ContentRoute(current, onExit, viewModel)
+        is Round1UiState -> Round1ContentRoute(current, exitOnce, viewModel)
         is Round3UiState -> Round3Screen(
             state = current,
             onSelectLeft = viewModel::selectMatchingLeft,

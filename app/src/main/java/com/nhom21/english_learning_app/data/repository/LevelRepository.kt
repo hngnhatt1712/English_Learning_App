@@ -27,7 +27,11 @@ class LevelRepositoryImpl @Inject constructor(
             val response = levelApi.getLevels()
             val data = response.data
             if (response.status && data != null) {
-                ApiResult.Success(data.items.map { Level(it.id, it.name, it.description, it.orderIndex) })
+                ApiResult.Success(data.items.map {
+                    Level(it.id, it.name, it.description, it.orderIndex,
+                        com.nhom21.english_learning_app.domain.model.ContentStatus.fromRaw(it.status.name.lowercase()),
+                        it.stars, it.maxStars, it.topicsCompleted, it.topicsTotal)
+                })
             } else {
                 ApiResult.Failure(ApiFailure(
                     type = ApiErrorType.fromWire(response.error?.type),

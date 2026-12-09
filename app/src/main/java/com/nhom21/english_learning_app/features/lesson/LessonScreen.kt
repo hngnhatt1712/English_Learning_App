@@ -66,6 +66,7 @@ import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 import kotlin.math.sin
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.nhom21.english_learning_app.features.review.formatRoundPercent
@@ -87,6 +88,7 @@ fun LessonRoute(
         modifier = modifier,
         onTopicSelected = viewModel::onTopicSelected,
         onLevelSelected = viewModel::onLevelSelected,
+        claimUnlockMotion = viewModel::claimUnlockMotion,
     )
 }
 
@@ -102,16 +104,28 @@ fun LessonScreen(
     modifier: Modifier = Modifier,
     onTopicSelected: ((String) -> Unit)? = null,
     onLevelSelected: ((String) -> Unit)? = null,
+    claimUnlockMotion: (Long) -> Boolean = { true },
 ) {
     val listState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     var showPicker by rememberSaveable { mutableStateOf(false) }
-    val pathUnlock = rememberPathUnlock(uiState)
-    val unlockMotion = remember(pathUnlock) { Animatable(if (pathUnlock == null) 1f else 0f) }
-    LaunchedEffect(pathUnlock) {
-        if (pathUnlock != null) {
+    val transition = uiState.unlockMotion
+    val pathUnlock = transition?.let {
+        PathUnlock(it.roundKey, it.sourceRoundIndex?.let { index ->
+            PathGeometry.xOffset(index, it.sourceTopicIndex ?: 0, 88.dp) >= 0.dp
+        } ?: true, it.rowsDown)
+    }
+    val unlockMotion = remember(transition?.eventId) { Animatable(1f) }
+    val motionScope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        transition?.let { claimUnlockMotion(it.eventId) }
+        motionScope.launch { unlockMotion.snapTo(1f) }
+    }
+    LaunchedEffect(transition?.eventId) {
+        if (pathUnlock != null && claimUnlockMotion(transition.eventId)) {
             if ((coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f) {
+                unlockMotion.snapTo(0f)
                 val index = itemIndexForRound(uiState.topics, pathUnlock.roundKey)
                 if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
                     listState.scrollToItem(index)
@@ -135,6 +149,10 @@ fun LessonScreen(
                 is LessonEvent.ScrollToTopic -> {
                     val index = itemIndexForTopic(uiState.topics, event.topicId)
                     if (index >= 0) listState.animateScrollToItem(index)
+                }
+                is LessonEvent.ScrollToRound -> {
+                    val index = itemIndexForRound(uiState.topics, event.roundKey)
+                    if (index >= 0) listState.scrollToItem(index)
                 }
                 LessonEvent.RefreshFailed -> {
                     val action = snackbar.showSnackbar(
@@ -203,40 +221,6 @@ fun LessonScreen(
 }
 
 private data class PathUnlock(val roundKey: String, val fromStart: Boolean, val rowsDown: Int)
-private data class PathEntry(val node: RoundNodeUi, val topicIndex: Int)
-private data class PathSnapshot(val levelId: String?, val currentKey: String?, val entries: List<PathEntry>)
-
-@Composable
-private fun rememberPathUnlock(state: LessonUiState): PathUnlock? {
-    var previous by remember { mutableStateOf<PathSnapshot?>(null) }
-    var unlock by remember { mutableStateOf<PathUnlock?>(null) }
-    LaunchedEffect(state.topics, state.currentRoundKey, state.isLevelSwitching, state.phase) {
-        if (state.phase != LessonPhase.Content || state.isLevelSwitching) return@LaunchedEffect
-        val entries = state.topics.flatMapIndexed { topicIndex, topic -> topic.rounds.map { PathEntry(it, topicIndex) } }
-        val levelId = state.levels.firstOrNull { it.isSelected }?.levelId
-        val snapshot = PathSnapshot(levelId, state.currentRoundKey, entries)
-        val last = previous
-        previous = snapshot
-        if (last?.levelId != levelId) {
-            unlock = null
-            return@LaunchedEffect
-        }
-        if (last == null) return@LaunchedEffect
-        val newIndex = entries.indexOfFirst { it.node.key == snapshot.currentKey }
-        val target = entries.getOrNull(newIndex)?.node ?: return@LaunchedEffect
-        val oldState = last.entries.firstOrNull { it.node.key == target.key }?.node
-        if (oldState?.roundId == null || oldState.state != PathNodeState.Locked || target.state != PathNodeState.Current) {
-            return@LaunchedEffect
-        }
-
-        val oldIndex = last.entries.indexOfFirst { it.node.key == last.currentKey }
-        val oldEntry = last.entries.getOrNull(oldIndex)
-        val fromStart = oldEntry?.let { PathGeometry.xOffset(it.node.index, it.topicIndex, 88.dp) >= 0.dp } ?: true
-        val rowsDown = if (oldIndex < 0) 0 else (newIndex - oldIndex).coerceIn(-1, 1)
-        unlock = PathUnlock(target.key, fromStart, rowsDown)
-    }
-    return unlock
-}
 
 @Composable
 private fun TopicHeader(topic: TopicSectionUi, onOpenPicker: (() -> Unit)?) {

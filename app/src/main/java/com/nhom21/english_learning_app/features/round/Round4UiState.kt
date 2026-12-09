@@ -37,6 +37,7 @@ internal sealed interface Round4UiState : RoundUiState {
         val feedback: QuestionResult? = null,
         val error: ApiErrorType? = null,
         val repair: RepairProgress? = null,
+        val savedStars: Int = 0,
     ) : Round4UiState {
         val tokens: List<TextOption> get() = when (val content = question.content) {
             is QuestionContent.FillBlank -> content.wordBank.orEmpty().mapIndexed { index, word ->

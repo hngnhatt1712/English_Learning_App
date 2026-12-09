@@ -262,9 +262,11 @@ private fun Round2Completion(state: Round2UiState.Completed, onRetry: () -> Unit
                 Text(stringResource(R.string.round3_repair_action))
             }
         },
-        secondaryAction = if (passed) null else {
-            { RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit) }
-        }
+        secondaryAction = when {
+            !passed -> ({ RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit) })
+            (result?.stars ?: state.stars) < 3 -> ({ RoundNeutralButton(stringResource(R.string.round5_retry_stars), onRetry) })
+            else -> null
+        },
     )
 }
 

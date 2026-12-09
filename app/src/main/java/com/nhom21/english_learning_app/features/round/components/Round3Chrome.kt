@@ -211,6 +211,7 @@ internal fun MatchingProgress(state: Round3UiState.Question, topicName: String?,
                 }
             }
         }
+        Text(stringResource(R.string.lesson_best_stars, state.savedStars), style = matchingTextStyle(14, 670), color = colors.ink)
     }
 }
 

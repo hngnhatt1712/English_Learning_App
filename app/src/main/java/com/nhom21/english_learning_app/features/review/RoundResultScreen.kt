@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +31,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
@@ -42,6 +45,7 @@ import com.nhom21.english_learning_app.features.round.components.RoundNeutralBut
 import com.nhom21.english_learning_app.features.round.components.RoundPrimaryButton
 import com.nhom21.english_learning_app.ui.theme.roundColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun RoundResultScreen(
@@ -103,10 +107,11 @@ internal fun Round5ResultScreen(
     onExit: () -> Unit,
 ) {
     val colors = roundColors()
-    val celebrate = result.stars == 3
+    val facts = result.presentation(repaired?.count ?: 0, repaired?.total ?: 0)
+    val celebrate = facts.stars == 3
     val expression = when {
         celebrate -> OwlaExpression.Celebrate
-        result.passed -> OwlaExpression.Happy
+        facts.passed -> OwlaExpression.Happy
         else -> OwlaExpression.Encourage
     }
     Round5Page(
@@ -114,42 +119,45 @@ internal fun Round5ResultScreen(
         contentSpacing = 8.dp,
         actions = {
             when {
-                result.passed -> RoundPrimaryButton(stringResource(R.string.round3_continue), onContinue)
+                facts.passed -> RoundPrimaryButton(stringResource(R.string.round3_continue), onContinue)
                 onRetry != null -> RoundPrimaryButton(stringResource(R.string.round5_retry), onRetry)
                 else -> RoundPrimaryButton(stringResource(R.string.round_back_to_lesson), onExit)
             }
             if (onRetry != null) {
                 when {
-                    !result.passed -> RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit)
-                    result.stars < 3 -> RoundNeutralButton(stringResource(R.string.round5_retry_stars), onRetry)
+                    !facts.passed -> RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit)
+                    facts.stars < 3 -> RoundNeutralButton(stringResource(R.string.round5_retry_stars), onRetry)
                 }
             }
         },
     ) {
         Round5Artwork(expression, celebrationMillis = if (celebrate) 1_000 else 0)
         Text(
-            stringResource(if (result.passed) R.string.round5_result_pass else R.string.round5_result_fail),
+            stringResource(if (facts.passed) R.string.round5_result_pass else R.string.round5_result_fail),
             style = OwlaType.h1, color = colors.ink, textAlign = TextAlign.Center,
         )
         Text(
-            stringResource(R.string.round5_score, formatRoundPercent(result.scorePercent, minimumFractionDigits = 0)),
+            stringResource(R.string.round5_score, facts.score),
             style = OwlaType.display, color = colors.ink,
         )
-        if (!result.passed) {
+        if (!facts.passed) {
             Round5Fact(stringResource(R.string.round5_pass_threshold, result.passThresholdPercent), highlight = true)
         }
-        StarRating(result.stars, animate = true)
-        if (result.isNewBest) Round5Fact(stringResource(R.string.round_result_new_best), highlight = true)
+        StarRating(facts.stars, animate = true)
+        if (facts.isNewBest) Round5Fact(stringResource(R.string.round_result_new_best), highlight = true)
+        if (!result.unlocks.nextRoundId.isNullOrBlank()) {
+            Round5Fact(stringResource(R.string.round2_round_unlocked))
+        }
+        if (result.unlocks.topicCompleted) Round5Fact(stringResource(R.string.round2_topic_progress))
+        if (result.unlocks.levelCompleted) Round5Fact(stringResource(R.string.round2_level_progress))
         if (!result.unlocks.nextTopicId.isNullOrBlank()) {
             Round5Fact(stringResource(R.string.round_result_topic_unlocked))
         }
         if (!result.unlocks.nextLevelId.isNullOrBlank()) {
             Round5Fact(stringResource(R.string.round_result_level_unlocked))
         }
-        if (result.streak.lastLearningDate != null || result.streak.current > 0) {
-            Round5Streak(result.streak.current, previousStreak)
-        }
-        repaired?.let { Round5Fact(stringResource(R.string.round_repair_progress, it.count, it.total)) }
+        facts.streakDays?.let { Round5Streak(it, previousStreak) }
+        facts.repaired?.let { Round5Fact(stringResource(R.string.round_repair_progress, it.count, it.total)) }
         Round5Fact(stringResource(R.string.round5_best_stars, result.bestStars))
         result.bestScorePercent?.let {
             Round5Fact(stringResource(R.string.lesson_best_score, formatRoundPercent(it)))
@@ -161,16 +169,23 @@ internal fun Round5ResultScreen(
 private fun Round5Streak(days: Int, previous: Int?) {
     val inspecting = LocalInspectionMode.current
     var played by rememberSaveable { mutableStateOf(false) }
-    val baseline = previous?.takeIf { it in 0 until days }
-    val count = remember(days, baseline) { Animatable(if (!played && !inspecting) (baseline ?: days).toFloat() else days.toFloat()) }
-    LaunchedEffect(days, baseline) {
-        if (!played && !inspecting && baseline != null) {
-            played = true
-            if ((coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f) {
-                count.animateTo(days.toFloat(), tween(350))
-            } else {
-                count.snapTo(days.toFloat())
-            }
+    val scope = rememberCoroutineScope()
+    val motion = !inspecting && (scope.coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f
+    val count = remember(days, previous) {
+        Animatable((streakCountUpStart(days, previous, played, motion) ?: days).toFloat())
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        played = true
+        scope.launch { count.snapTo(days.toFloat()) }
+    }
+    LaunchedEffect(days, previous, motion) {
+        val start = streakCountUpStart(days, previous, played, motion)
+        played = true
+        if (start != null) {
+            count.snapTo(start.toFloat())
+            count.animateTo(days.toFloat(), tween(350))
+        } else {
+            count.snapTo(days.toFloat())
         }
     }
     Round5Fact(stringResource(R.string.round5_streak, count.value.toInt()))

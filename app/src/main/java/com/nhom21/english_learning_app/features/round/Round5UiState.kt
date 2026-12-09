@@ -44,5 +44,6 @@ internal sealed interface Round5UiState : RoundUiState {
         val resultId: Long,
         val repairedCount: Int = 0,
         val repairTotal: Int = 0,
+        val previousStreak: Int? = null,
     ) : Round5UiState
 }

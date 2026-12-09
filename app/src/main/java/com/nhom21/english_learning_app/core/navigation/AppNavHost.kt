@@ -146,6 +146,19 @@ fun AppNavHost(
                             navController.previousBackStackEntry?.savedStateHandle?.set("submittedRound", route.roundId)
                             homeViewModel?.markRoundProgressDirty()
                         },
+                        onProgressChanged = { progress ->
+                            navController.previousBackStackEntry?.savedStateHandle?.let { handle ->
+                                val previous = RoundProgressRefresh.decode(handle[RoundProgressRefresh.KEY])
+                                handle[RoundProgressRefresh.KEY] = (previous?.merge(progress) ?: progress).encode()
+                            }
+                        },
+                        onOpenLesson = { target ->
+                            val lessonEntry = navController.getBackStackEntry(Lesson)
+                            lessonEntry.savedStateHandle[LessonFocusTarget.KEY] = target.encode()
+                            homeViewModel?.markRoundProgressDirty()
+                            // Pop the completed Round instead of stacking another Lesson/Result route.
+                            navController.popBackStack(Lesson, inclusive = false)
+                        },
                         topicName = route.topicName,
                         isMatching = route.isMatching,
                         isApplication = route.isApplication,
@@ -167,7 +180,10 @@ fun AppNavHost(
                     MainTab.LESSON -> {
                         val lesson = hiltViewModel<LessonViewModel>(entry)
                         LifecycleResumeEffect(Unit, lifecycleOwner = entry) {
-                            entry.savedStateHandle.remove<String>("submittedRound")?.let(lesson::refreshRound)
+                            val refresh = RoundProgressRefresh.consume(entry.savedStateHandle)
+                            val target = LessonFocusTarget.consume(entry.savedStateHandle)
+                            if (target != null) lesson.openCompletionTarget(target, refresh)
+                            else refresh?.let(lesson::refreshProgress)
                             onPauseOrDispose {}
                         }
                         LessonRoute(

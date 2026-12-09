@@ -63,6 +63,7 @@ sealed interface Round1UiState : RoundUiState {
         val addedWords: Int? = null,
         val skippedWords: Int? = null,
         val resultId: Long = 0,
+        val result: com.nhom21.english_learning_app.domain.model.RoundResult? = null,
     ) : Round1UiState
 }
 

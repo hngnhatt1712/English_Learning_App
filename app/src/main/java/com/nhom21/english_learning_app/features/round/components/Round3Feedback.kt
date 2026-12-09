@@ -261,6 +261,9 @@ internal fun MatchingResult(
             if (!result.passed) {
                 Spacer(Modifier.height(12.dp))
                 MatchingButton(stringResource(R.string.round_back_to_lesson), onExit, tone = MatchingButtonTone.Neutral)
+            } else if (result.stars < 3) {
+                Spacer(Modifier.height(12.dp))
+                MatchingButton(stringResource(R.string.round5_retry_stars), onRetry, tone = MatchingButtonTone.Neutral)
             }
             if (state.repairedCount < state.repairTotal) {
                 Spacer(Modifier.height(8.dp))

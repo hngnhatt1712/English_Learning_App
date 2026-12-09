@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="round_replay_title">Làm lại toàn bộ Round</string>
+    <string name="round_replay_loading">Đang tải lượt mới…</string>
+    <string name="round_replay_error">Chưa tải được lượt mới. Kết quả vừa rồi vẫn được giữ.</string>
+    <string name="round_replay_keep_result">Xem lại kết quả</string>
     <string name="round5_header">Round 5 · %1$d/%2$d</string>
     <string name="round5_intro">Ôn tổng hợp</string>
     <string name="round5_intro_topic">Ôn tổng hợp %1$s</string>
@@ -31,6 +35,12 @@
     <string name="round5_next_level">Học Level mới</string>
     <string name="round5_skip_celebration">Bỏ qua hiệu ứng</string>
     <string name="round5_streak">Chuỗi học tập: %1$d ngày</string>
+    <string name="round5_completion_loading">Đang cập nhật tiến độ…</string>
+    <string name="round5_completion_error">Chưa tải được tiến độ. Hãy thử lại nhé.</string>
+    <string name="round5_completion_navigation_error">Chưa mở được bài học tiếp theo. Bạn có thể thử lại hoặc về bài học.</string>
+    <string name="round5_completion_retry">Thử lại</string>
+    <string name="round5_completed_badge">Huy hiệu hoàn thành cấp độ</string>
+    <string name="round5_completed_level_named">Bạn đã hoàn thành %1$s!</string>
     <string name="lesson_choose_topic">Chọn chủ đề</string>
     <string name="lesson_choose_level">Chọn cấp độ</string>
     <string name="lesson_topic_available">Đã mở</string>

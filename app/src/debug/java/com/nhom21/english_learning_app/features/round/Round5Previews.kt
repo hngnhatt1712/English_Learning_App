@@ -199,6 +199,7 @@ private fun Round5ThreeStarsPreview() = ReviewPreview(
 )
 
 @Preview(name = "Hoàn thành chủ đề", widthDp = 360, heightDp = 720)
+@Preview(name = "Topic · nhỏ · chữ lớn", widthDp = 320, heightDp = 480, fontScale = 1.3f)
 @Composable
 private fun Round5TopicPreview() {
     English_Learning_AppTheme(dynamicColor = false) {
@@ -209,6 +210,7 @@ private fun Round5TopicPreview() {
 }
 
 @Preview(name = "Mở khóa Level", widthDp = 360, heightDp = 720)
+@Preview(name = "Level · nhỏ · chữ lớn · tối", widthDp = 320, heightDp = 480, fontScale = 1.3f, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun Round5LevelPreview() {
     English_Learning_AppTheme(dynamicColor = false) {
