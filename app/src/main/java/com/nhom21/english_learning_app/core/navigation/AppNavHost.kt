@@ -31,8 +31,15 @@ import com.nhom21.english_learning_app.features.home.HomeRoute
 import com.nhom21.english_learning_app.features.home.HomeViewModel
 import com.nhom21.english_learning_app.features.lesson.LessonRoute
 import com.nhom21.english_learning_app.features.lesson.RoundKind
-import com.nhom21.english_learning_app.features.practice.PracticePlaceholderScreen
+import com.nhom21.english_learning_app.features.practice.PracticeHubRoute
+import com.nhom21.english_learning_app.features.practice.PracticeHubUiState
+import com.nhom21.english_learning_app.features.vocabulary.VocabularyQuizRoute
+import com.nhom21.english_learning_app.features.profile.ProfileViewModel
 import com.nhom21.english_learning_app.features.profile.ProfileRoute
+import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryRoute
+import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryViewModel
+import com.nhom21.english_learning_app.features.flashcard.FlashcardReviewRoute
+import com.nhom21.english_learning_app.features.flashcard.FlashcardViewModel
 import com.nhom21.english_learning_app.features.round.RoundRoute
 
 /**
@@ -72,13 +79,19 @@ fun AppNavHost(
     } else null
     val homeViewModel = mainEntry?.let { hiltViewModel<HomeViewModel>(it) }
     val homeState = homeViewModel?.uiState?.collectAsStateWithLifecycle()?.value
+    if (homeViewModel != null && currentEntry?.destination.mainTab() != null) {
+        LifecycleResumeEffect(homeViewModel) {
+            homeViewModel.onMainResume()
+            onPauseOrDispose { homeViewModel.onMainPause() }
+        }
+    }
     val startsInMain = startDestination == MainGraph ||
         MainTab.entries.any { it.destination == startDestination }
 
     MainScaffold(
         navController = navController,
         modifier = modifier,
-        hasPracticeNotification = homeState?.hasPracticeNotification == true
+        hasPracticeNotification = homeState?.let { PracticeHubUiState.from(it).hasDueWords } == true
     ) { contentPadding ->
         NavHost(
             navController = navController,
@@ -138,6 +151,43 @@ fun AppNavHost(
             mainGraph(
                 startDestination = MainTab.entries.firstOrNull { it.destination == startDestination }
                     ?.destination ?: Home,
+                flashcardLibrary = {
+                    homeViewModel?.let { shared ->
+                        FlashcardLibraryRoute(hiltViewModel<FlashcardLibraryViewModel>(), shared,
+                            onBack = { navController.popBackStack() },
+                            onReview = { navController.navigate(FlashcardReview) { launchSingleTop = true } },
+                            onLesson = {
+                                navController.popBackStack(FlashcardLibrary, inclusive = true)
+                                navController.selectMainTab(MainTab.LESSON)
+                            })
+                    }
+                },
+                flashcardReview = {
+                    FlashcardReviewRoute(hiltViewModel<FlashcardViewModel>(),
+                        onBack = { navController.popBackStack() },
+                        onLesson = {
+                            navController.popBackStack(FlashcardLibrary, inclusive = true)
+                            navController.selectMainTab(MainTab.LESSON)
+                        },
+                        onChanged = { owner ->
+                            homeViewModel?.invalidateFlashcards(owner)
+                        })
+                },
+                vocabularyQuizSetup = {
+                    VocabularyQuizRoute(
+                        onBack = { navController.popBackStack() },
+                        onLesson = {
+                            navController.popBackStack(VocabularyQuizSetup, inclusive = true)
+                            navController.selectMainTab(MainTab.LESSON)
+                        },
+                        onSubmitted = { owner ->
+                            if (homeViewModel?.invalidateQuiz(owner) == true) {
+                                // Store on MainGraph: Profile can be parked in a saved tab back stack.
+                                mainEntry?.savedStateHandle?.set("quizProfileDirty", owner)
+                            }
+                        },
+                    )
+                },
                 learnRound = { entry ->
                     val route = remember(entry) { entry.toRoute<LearnRound>() }
                     RoundRoute(
@@ -146,6 +196,7 @@ fun AppNavHost(
                             navController.previousBackStackEntry?.savedStateHandle?.set("submittedRound", route.roundId)
                             homeViewModel?.markRoundProgressDirty()
                         },
+                        onFlashcardsChanged = { homeViewModel?.markRoundProgressDirty() },
                         onProgressChanged = { progress ->
                             navController.previousBackStackEntry?.savedStateHandle?.let { handle ->
                                 val previous = RoundProgressRefresh.decode(handle[RoundProgressRefresh.KEY])
@@ -174,7 +225,8 @@ fun AppNavHost(
                             viewModel = hiltViewModel(parent),
                             onNavigateToLesson = { navController.selectMainTab(MainTab.LESSON) },
                             onNavigateToPractice = { navController.selectMainTab(MainTab.PRACTICE) },
-                            onNavigateToProfile = { navController.selectMainTab(MainTab.PROFILE) }
+                            onNavigateToProfile = { navController.selectMainTab(MainTab.PROFILE) },
+                            onNavigateToFlashcards = { navController.navigate(FlashcardLibrary) { launchSingleTop = true } },
                         )
                     }
                     MainTab.LESSON -> {
@@ -203,10 +255,23 @@ fun AppNavHost(
                             }
                         )
                     }
-                    MainTab.PRACTICE -> PracticePlaceholderScreen()
-                    MainTab.PROFILE -> ProfileRoute(
-                        onLoggedOut = { navController.applyCommand(AppNavTransitions.onLogout()) }
-                    )
+                    MainTab.PRACTICE -> {
+                        val parent = remember(entry) { navController.getBackStackEntry(MainGraph) }
+                        PracticeHubRoute(
+                            viewModel = hiltViewModel(parent),
+                            onFlashcards = { navController.navigate(FlashcardLibrary) { launchSingleTop = true } },
+                            onVocabularyQuiz = { navController.navigate(VocabularyQuizSetup) { launchSingleTop = true } },
+                        )
+                    }
+                    MainTab.PROFILE -> {
+                        val profile = hiltViewModel<ProfileViewModel>(entry)
+                        LifecycleResumeEffect(Unit, lifecycleOwner = entry) {
+                            if (mainEntry?.savedStateHandle?.remove<String>("quizProfileDirty") != null) profile.loadProfile()
+                            onPauseOrDispose {}
+                        }
+                        ProfileRoute(viewModel = profile,
+                            onLoggedOut = { navController.applyCommand(AppNavTransitions.onLogout()) })
+                    }
                 }
             }
         }

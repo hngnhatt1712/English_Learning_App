@@ -40,7 +40,8 @@ private val imageClient = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECOND
 private const val MAX_IMAGE_BYTES = 8L * 1024 * 1024
 
 @Composable
-internal fun RoundWordImage(url: String, modifier: Modifier = Modifier.fillMaxWidth().height(128.dp)) {
+internal fun RoundWordImage(url: String, modifier: Modifier = Modifier.fillMaxWidth().height(128.dp), unavailableText: String? = null,
+    loadingContent: (@Composable () -> Unit)? = null) {
     val image by produceState<WordImage>(WordImage.Loading, url) {
         value = WordImage.Loading
         value = withContext(Dispatchers.IO) {
@@ -74,9 +75,9 @@ internal fun RoundWordImage(url: String, modifier: Modifier = Modifier.fillMaxWi
                 contentScale = ContentScale.Fit
             )
             WordImage.Unavailable -> Text(
-                stringResource(R.string.round_image_unavailable), color = roundColors().ink, style = OwlaType.caption
+                unavailableText ?: stringResource(R.string.round_image_unavailable), color = roundColors().ink, style = OwlaType.caption
             )
-            WordImage.Loading -> Unit
+            WordImage.Loading -> loadingContent?.invoke()
         }
     }
 }
@@ -95,11 +96,19 @@ internal fun rememberRound1Audio(url: String?): Round1Audio {
     return audio
 }
 
-internal class Round1Audio(private val url: String?) {
-    private val idle = if (url.isNullOrBlank()) VocabularyAudioState.Unavailable else VocabularyAudioState.Ready
+internal class Round1Audio(private var url: String?) {
+    fun isSource(source: String) = source == url
+    private val idle get() = if (url.isNullOrBlank()) VocabularyAudioState.Unavailable else VocabularyAudioState.Ready
     private var player: MediaPlayer? = null
     var state by mutableStateOf(idle)
         private set
+
+    fun play(source: String) {
+        if (source == url && player != null) return
+        stop()
+        url = source
+        play()
+    }
 
     fun play() {
         if (url.isNullOrBlank() || player != null) return

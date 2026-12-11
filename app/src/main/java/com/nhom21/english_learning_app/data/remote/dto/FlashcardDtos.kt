@@ -4,6 +4,23 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class FlashcardLibraryItemDto(
+    val id: String,
+    val topicId: String,
+    val topicName: String,
+    val word: String,
+    val meaning: String,
+    val partOfSpeech: String,
+    val phonetic: String,
+    val example: String?,
+    val imageUrl: String?,
+    val audioUrl: String,
+    val addedAt: String?,
+    val status: VocabularyStatusDto = VocabularyStatusDto.UNKNOWN,
+    val nextReviewAt: String?,
+)
+
+@Serializable
 data class FlashcardDto(
     val vocabulary: VocabularyDto,
     val repetitionCount: Int,

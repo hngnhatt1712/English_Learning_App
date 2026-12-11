@@ -97,6 +97,8 @@ class RoundViewModel internal constructor(
     }
     private val mutableProgressRefresh = MutableStateFlow<RoundProgressRefresh?>(null)
     val progressRefresh = mutableProgressRefresh.asStateFlow()
+    private val mutableFlashcardChanges = MutableStateFlow(0L)
+    val flashcardChanges = mutableFlashcardChanges.asStateFlow()
     private val completionController = completionSource?.let { RoundCompletionController(viewModelScope, it) }
     internal val completionState = completionController?.state ?: MutableStateFlow(RoundCompletionState()).asStateFlow()
     private var reviewLessonId: String? = null
@@ -1087,6 +1089,8 @@ class RoundViewModel internal constructor(
                         val previous = words.getValue(action.wordId)
                         words[action.wordId] = previous.copy(status = saved.status, isInFlashcard = saved.isInFlashcard)
                         pending.removeFirst()
+                        // Publish only acknowledged writes, including Undo before Round submission.
+                        mutableFlashcardChanges.value++
                         if (pending.none { it.wordId == action.wordId }) {
                             if (!previous.isInFlashcard && saved.isInFlashcard && action.value == VocabularyAction.FLASHCARD) {
                                 confirmAdd(action.undoId)

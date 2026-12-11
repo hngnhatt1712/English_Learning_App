@@ -437,6 +437,28 @@ private fun Round4Question(
     }
 }
 
+/** Reuse Round 4 input controls without its Round scoring, repair, or navigation. */
+@Composable
+internal fun Round4QuizInput(
+    state: Round4UiState.Question,
+    editable: Boolean,
+    onToken: (String) -> Unit,
+    onText: (String) -> Unit,
+    onCheck: () -> Unit,
+    answerLabel: String,
+    wordBankLabel: String,
+) {
+    CompositionLocalProvider(LocalApplicationReviewColors provides roundColors()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.keyboard) Round4TextInput(state, editable, onText, onCheck, answerLabel)
+            else {
+                if (state.question.content !is QuestionContent.FillBlank) Round4AnswerTray(state, editable, onToken, answerLabel)
+                Round4WordBank(state, editable, onToken, wordBankLabel)
+            }
+        }
+    }
+}
+
 private val BlankMarker = Regex("_{2,}")
 
 @Composable
@@ -501,6 +523,7 @@ private fun Round4TextInput(
     editable: Boolean,
     onText: (String) -> Unit,
     onCheck: () -> Unit,
+    label: String? = null,
 ) {
     val colors = LocalApplicationReviewColors.current
     val requester = remember { FocusRequester() }
@@ -523,7 +546,7 @@ private fun Round4TextInput(
         modifier = Modifier.fillMaxWidth().focusRequester(requester)
             .bringIntoViewRequester(bringIntoView).onFocusChanged { focused = it.isFocused },
         readOnly = !editable,
-        label = { Text(stringResource(R.string.round4_answer)) },
+        label = { Text(label ?: stringResource(R.string.round4_answer)) },
         textStyle = OwlaType.body,
         singleLine = true,
         shape = RoundedCornerShape(14.dp),
@@ -543,7 +566,7 @@ private fun Round4TextInput(
 }
 
 @Composable
-private fun Round4AnswerTray(state: Round4UiState.Question, editable: Boolean, onToken: (String) -> Unit) {
+private fun Round4AnswerTray(state: Round4UiState.Question, editable: Boolean, onToken: (String) -> Unit, labelOverride: String? = null) {
     val colors = LocalApplicationReviewColors.current
     val correct = state.feedback?.isCorrect?.takeIf { it || state.repair == null }
     val label = when {
@@ -552,7 +575,7 @@ private fun Round4AnswerTray(state: Round4UiState.Question, editable: Boolean, o
         else -> R.string.round4_translation
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Round4Label(label)
+        if (labelOverride == null) Round4Label(label) else Text(labelOverride, style = OwlaType.caption, color = roundColors().ink)
         FlowRow(
             Modifier.fillMaxWidth().animateContentSize(spring(stiffness = Spring.StiffnessMedium))
                 .heightIn(min = 64.dp)
@@ -584,10 +607,11 @@ private fun Round4AnswerTray(state: Round4UiState.Question, editable: Boolean, o
 }
 
 @Composable
-private fun Round4WordBank(state: Round4UiState.Question, editable: Boolean, onToken: (String) -> Unit) {
+private fun Round4WordBank(state: Round4UiState.Question, editable: Boolean, onToken: (String) -> Unit, labelOverride: String? = null) {
     val fill = state.question.content is QuestionContent.FillBlank
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Round4Label(if (LocalApplicationReviewColors.current != null) R.string.round5_word_bank else R.string.round4_word_bank)
+        if (labelOverride == null) Round4Label(if (LocalApplicationReviewColors.current != null) R.string.round5_word_bank else R.string.round4_word_bank)
+        else Text(labelOverride, style = OwlaType.caption, color = roundColors().ink)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),

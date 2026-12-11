@@ -27,6 +27,9 @@ internal fun NavGraphBuilder.authGraph(
 internal fun NavGraphBuilder.mainGraph(
     startDestination: Any = Home,
     learnRound: @Composable (NavBackStackEntry) -> Unit = {},
+    flashcardLibrary: @Composable () -> Unit = {},
+    flashcardReview: @Composable () -> Unit = {},
+    vocabularyQuizSetup: @Composable () -> Unit = {},
     content: @Composable (MainTab, NavBackStackEntry) -> Unit
 ) {
     navigation<MainGraph>(startDestination = startDestination) {
@@ -35,5 +38,8 @@ internal fun NavGraphBuilder.mainGraph(
         composable<Practice> { content(MainTab.PRACTICE, it) }
         composable<Profile> { content(MainTab.PROFILE, it) }
         composable<LearnRound> { learnRound(it) }
+        composable<FlashcardLibrary> { flashcardLibrary() }
+        composable<FlashcardReview> { flashcardReview() }
+        composable<VocabularyQuizSetup> { vocabularyQuizSetup() }
     }
 }

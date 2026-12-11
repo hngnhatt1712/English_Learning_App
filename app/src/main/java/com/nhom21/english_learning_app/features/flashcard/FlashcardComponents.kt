@@ -1,0 +1,63 @@
+package com.nhom21.english_learning_app.features.flashcard
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.*
+import com.nhom21.english_learning_app.features.round.Round1Audio
+import com.nhom21.english_learning_app.features.round.rememberRound1Audio
+import com.nhom21.english_learning_app.ui.theme.*
+
+@Composable
+internal fun FlashcardAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Owla3DButton(text, onClick, modifier, baseColor = PracticePalette.PrimaryFace,
+        shadowColor = PracticePalette.PrimaryShadow, textColor = OwlaColors.LightSurface,
+        height = 56.dp, enabled = enabled, labelStyle = OwlaType.button.copy(fontSize = 18.sp))
+}
+
+@Composable
+internal fun rememberFlashcardAudio(): Round1Audio = rememberRound1Audio(null)
+
+@Composable
+internal fun FlashcardAudioButton(word: String, url: String, player: Round1Audio) {
+    val label = stringResource(R.string.flashcard_play, word)
+    val state = if (player.isSource(url)) player.state else VocabularyAudioState.Ready
+    val status = stringResource(when (state) {
+        VocabularyAudioState.Playing -> R.string.flashcard_audio_playing
+        VocabularyAudioState.Loading -> R.string.flashcard_audio_loading
+        VocabularyAudioState.Error, VocabularyAudioState.Unavailable -> R.string.flashcard_audio_failed
+        VocabularyAudioState.Ready -> R.string.flashcard_audio_ready
+    })
+    IconButton(onClick = { player.play(url) }, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+        .semantics { contentDescription = label; stateDescription = status }) {
+        Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = practiceColors().ink)
+    }
+}
+
+@Composable
+internal fun FlashcardEmpty(title: String, description: String, onLesson: () -> Unit, complete: Boolean = false) {
+    val colors = practiceColors()
+    Column(Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        OwlaMascot(if (complete) OwlaExpression.Happy else OwlaExpression.Sad, Modifier.size(160.dp))
+        Text(title, style = OwlaType.h1, color = colors.ink, textAlign = TextAlign.Center)
+        Text(description, style = OwlaType.body.copy(fontWeight = FontWeight.Medium),
+            color = colors.muted, textAlign = TextAlign.Center)
+        FlashcardAction(stringResource(if (complete) R.string.flashcard_continue else R.string.flashcard_go_lesson), onLesson)
+    }
+}

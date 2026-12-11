@@ -38,6 +38,7 @@ internal suspend fun <D : Any, T> ApiErrorParser.callApi(
         currentCoroutineContext().ensureActive()
         ApiResult.Failure(ApiFailure(ApiErrorType.NETWORK, "Network error"))
     } catch (_: SerializationException) {
+        currentCoroutineContext().ensureActive()
         ApiResult.Failure(ApiFailure(ApiErrorType.UNKNOWN, "Invalid response"))
     }
 }

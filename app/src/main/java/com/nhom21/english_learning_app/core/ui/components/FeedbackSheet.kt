@@ -54,6 +54,9 @@ fun FeedbackSheet(
     explanation: String? = null,
     neutralFeedback: Boolean = false,
     continueLabel: String? = null,
+    headingLabel: String? = null,
+    correctAnswerPrefix: String? = null,
+    explanationLabel: String? = null,
 ) {
     val colors = roundColors()
     val face = if (neutralFeedback) OwlaColors.SecondaryBase else if (isCorrect) OwlaColors.SuccessBase else OwlaColors.DangerBase
@@ -93,19 +96,19 @@ fun FeedbackSheet(
                             modifier = Modifier.size(24.dp),
                         )
                         Text(
-                            stringResource(if (isCorrect) R.string.feedback_correct else if (neutralFeedback) R.string.round_repair_try_again else R.string.feedback_wrong),
+                            headingLabel ?: stringResource(if (isCorrect) R.string.feedback_correct else if (neutralFeedback) R.string.round_repair_try_again else R.string.feedback_wrong),
                             color = statusInk,
                             style = OwlaType.h2.copy(fontSize = 20.sp),
                         )
                     }
                     if (!isCorrect) {
                         correctAnswer?.takeIf { it.isNotBlank() }?.let {
-                            Text(stringResource(R.string.feedback_correct_answer, it), color = colors.ink, style = OwlaType.body)
+                            Text(correctAnswerPrefix?.let { prefix -> "$prefix $it" } ?: stringResource(R.string.feedback_correct_answer, it), color = colors.ink, style = OwlaType.body)
                         }
                         answerVisual?.invoke()
                     }
                     explanation?.takeIf { it.isNotBlank() }?.let {
-                        Text(stringResource(R.string.feedback_explanation), color = colors.ink, style = OwlaType.h2)
+                        Text(explanationLabel ?: stringResource(R.string.feedback_explanation), color = colors.ink, style = OwlaType.h2)
                         Text(it, color = colors.ink, style = OwlaType.body)
                     }
                 }

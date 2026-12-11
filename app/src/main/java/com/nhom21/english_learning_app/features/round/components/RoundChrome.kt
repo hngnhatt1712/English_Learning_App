@@ -33,7 +33,7 @@ internal val RoundButtonLabel = OwlaType.button.copy(fontSize = 18.sp, lineHeigh
 internal val RoundCaption = OwlaType.caption.copy(fontSize = 14.sp, lineHeight = 18.sp)
 
 @Composable
-internal fun RoundCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun RoundCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier, description: String? = null) {
     val colors = roundColors()
     IconButton(onClick, modifier = modifier.size(48.dp)) {
         Box(
@@ -42,7 +42,7 @@ internal fun RoundCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier
         ) {
             Icon(
                 Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.round_close),
+                contentDescription = description ?: stringResource(R.string.round_close),
                 tint = colors.ink,
                 modifier = Modifier.size(20.dp)
             )

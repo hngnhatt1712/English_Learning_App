@@ -71,7 +71,7 @@ internal fun RoundDetailDto.toDomain(): RoundDetail = RoundDetail(
     questions = questions.map(QuestionDto::toDomain),
 )
 
-private fun QuestionDto.toDomain(): Question {
+internal fun QuestionDto.toDomain(): Question {
     val content = when (this) {
         is LearnCardQuestionDto -> QuestionContent.LearnCard(vocabulary.toDomain())
         is MultipleChoiceQuestionDto -> QuestionContent.MultipleChoice(options.map(TextOptionDto::toDomain))
@@ -158,7 +158,7 @@ internal fun RoundResultDto.toDomain() = RoundResult(
     streak = Streak(streak.current, streak.lastLearningDate, streak.learnedToday),
 )
 
-private fun VocabularyDto.toDomain() = Vocabulary(
+internal fun VocabularyDto.toDomain() = Vocabulary(
     id = id,
     topicId = topicId,
     levelId = levelId,
@@ -181,7 +181,7 @@ internal fun VocabularyAction.toDto(): VocabularyActionDto = when (this) {
 internal fun VocabularyActionResultDto.toDomain() =
     VocabularyActionResult(vocabularyId, status.toDomain(), isInFlashcard)
 
-private fun VocabularyStatusDto.toDomain(): VocabularyStatus = when (this) {
+internal fun VocabularyStatusDto.toDomain(): VocabularyStatus = when (this) {
     VocabularyStatusDto.NEW -> VocabularyStatus.NEW
     VocabularyStatusDto.SKIPPED -> VocabularyStatus.SKIPPED
     VocabularyStatusDto.IN_FLASHCARD -> VocabularyStatus.IN_FLASHCARD

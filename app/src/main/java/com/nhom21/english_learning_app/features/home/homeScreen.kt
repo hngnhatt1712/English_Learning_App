@@ -542,7 +542,8 @@ fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
     onNavigateToLesson: () -> Unit = {},
     onNavigateToPractice: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {}
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToFlashcards: () -> Unit = onNavigateToPractice,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
@@ -565,7 +566,7 @@ fun HomeRoute(
             uiState = uiState,
             onContinueClick = onNavigateToLesson,
             onReviewClick = onNavigateToPractice,
-            onFlashcardClick = onNavigateToPractice,
+            onFlashcardClick = onNavigateToFlashcards,
             onStarsClick = onNavigateToProfile
         )
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(16.dp))

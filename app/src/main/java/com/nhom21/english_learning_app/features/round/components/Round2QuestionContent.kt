@@ -56,15 +56,19 @@ internal fun Round2QuestionContent(
     onAudio: () -> Unit,
     modifier: Modifier = Modifier,
     finalReview: Boolean = false,
+    instruction: String? = null,
+    preservePrompt: Boolean = false,
+    audioLabel: String? = null,
+    pictureDescription: ((Int) -> String)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Round2Prompt(state.question, onAudio, finalReview)
+        Round2Prompt(state.question, onAudio, finalReview, instruction, preservePrompt, audioLabel)
         if (state.question.variant == Round2Variant.Picture) {
-            Round2PictureOptions(state, onSelect)
+            Round2PictureOptions(state, onSelect, pictureDescription)
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -81,7 +85,7 @@ internal fun Round2QuestionContent(
 }
 
 @Composable
-private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit, finalReview: Boolean) {
+private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit, finalReview: Boolean, instructionLabel: String?, preservePrompt: Boolean, audioLabel: String?) {
     val colors = roundColors()
     val instruction = when (question.variant) {
         Round2Variant.Meaning -> R.string.round2_choose_meaning
@@ -90,7 +94,7 @@ private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit, finalRev
         Round2Variant.Picture -> R.string.round2_choose_picture
     }
     Text(
-        stringResource(instruction),
+        instructionLabel ?: stringResource(instruction),
         style = if (finalReview) OwlaType.caption else OwlaType.h2,
         color = if (finalReview) colors.accentInk else colors.ink,
         textAlign = TextAlign.Center,
@@ -115,7 +119,7 @@ private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit, finalRev
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            round2DisplayPrompt(question.prompt),
+            if (preservePrompt) question.prompt else round2DisplayPrompt(question.prompt),
             modifier = Modifier.weight(1f, fill = false),
             style = if (finalReview && question.variant == Round2Variant.Text) OwlaType.h1 else OwlaType.display,
             color = colors.accentInk,
@@ -129,7 +133,7 @@ private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit, finalRev
                 ) {
                     Icon(
                         Icons.AutoMirrored.Rounded.VolumeUp,
-                        stringResource(R.string.round_audio_play),
+                        audioLabel ?: stringResource(R.string.round_audio_play),
                         tint = colors.primaryLabel,
                         modifier = Modifier.size(22.dp)
                     )
@@ -156,7 +160,7 @@ internal fun round2DisplayPrompt(prompt: String): String {
 }
 
 @Composable
-private fun Round2PictureOptions(state: Round2UiState.Question, onSelect: (String) -> Unit) {
+private fun Round2PictureOptions(state: Round2UiState.Question, onSelect: (String) -> Unit, pictureDescription: ((Int) -> String)?) {
     Column(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -168,7 +172,8 @@ private fun Round2PictureOptions(state: Round2UiState.Question, onSelect: (Strin
                         Round2AnswerOption(
                             state = state,
                             option = option,
-                            optionDescription = stringResource(R.string.round2_picture_option, rowIndex * 2 + columnIndex + 1),
+                            optionDescription = pictureDescription?.invoke(rowIndex * 2 + columnIndex + 1)
+                                ?: stringResource(R.string.round2_picture_option, rowIndex * 2 + columnIndex + 1),
                             onClick = { onSelect(option.id) },
                             modifier = Modifier.weight(1f)
                         )

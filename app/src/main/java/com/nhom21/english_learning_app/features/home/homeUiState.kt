@@ -41,4 +41,5 @@ data class HomeUiState(
     val errorMessage: String? = null,
     val refreshError: ApiErrorType? = null,
     val refreshErrorId: Long = 0,
+    val hasLoadedData: Boolean = false,
 )

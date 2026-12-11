@@ -43,6 +43,15 @@ data class LearnRound(
 data object Practice
 
 @Serializable
+data object FlashcardLibrary
+
+@Serializable
+data object FlashcardReview
+
+@Serializable
+data object VocabularyQuizSetup
+
+@Serializable
 data object Profile
 
 @Serializable

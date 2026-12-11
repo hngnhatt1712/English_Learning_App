@@ -280,7 +280,7 @@ private fun layerConfigs(pose: OwlaPose, phase: Float, closure: Float): Map<Stri
 }
 
 @Composable
-private fun rememberOwlaSystemMotionEnabled(): Boolean {
+internal fun rememberOwlaSystemMotionEnabled(): Boolean {
     val resolver = LocalContext.current.contentResolver
     val inspection = LocalInspectionMode.current
     fun readScale() = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)

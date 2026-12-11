@@ -37,10 +37,11 @@ fun ProgressPill(
     stars: Int?,
     modifier: Modifier = Modifier,
     tone: ProgressPillTone = ProgressPillTone.Primary,
+    fillColor: Color? = null,
 ) {
     val colors = roundColors()
     val fraction = if (total > 0) completed.coerceIn(0, total).toFloat() / total else 0f
-    val fill = when (tone) {
+    val fill = fillColor ?: when (tone) {
         ProgressPillTone.Primary -> colors.primaryFace
         ProgressPillTone.Secondary -> OwlaColors.SecondaryBase
     }

@@ -32,6 +32,15 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+    @Provides
+    @Singleton
+    fun provideProgressApi(retrofit: Retrofit): com.nhom21.english_learning_app.data.remote.api.ProgressApi =
+        retrofit.create(com.nhom21.english_learning_app.data.remote.api.ProgressApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideGrammarApi(retrofit: Retrofit): com.nhom21.english_learning_app.data.remote.api.GrammarApi =
+        retrofit.create(com.nhom21.english_learning_app.data.remote.api.GrammarApi::class.java)
 
     @Provides
     @Singleton
@@ -77,6 +86,7 @@ object NetworkModule {
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(authInterceptor)
+            .addInterceptor(NonReplayableRequestInterceptor())
             .addInterceptor(loggingInterceptor)
             .build()
     }
