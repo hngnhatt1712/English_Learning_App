@@ -35,13 +35,18 @@ internal fun PracticeHubRoute(
     viewModel: HomeViewModel,
     onFlashcards: () -> Unit,
     onVocabularyQuiz: () -> Unit,
+    onGrammar: () -> Unit,
+    onGrammarQuiz: () -> Unit,
 ) {
     val home by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.onPracticeOpened()
         onPauseOrDispose {}
     }
-    PracticeHubScreen(PracticeHubUiState.from(home), onFlashcards, onVocabularyQuiz, viewModel::refresh)
+    PracticeHubScreen(
+        PracticeHubUiState.from(home), onFlashcards, onVocabularyQuiz, onGrammar, onGrammarQuiz,
+        onRetry = viewModel::refresh,
+    )
 }
 
 @Composable
@@ -49,6 +54,8 @@ fun PracticeHubScreen(
     state: PracticeHubUiState,
     onFlashcards: () -> Unit,
     onVocabularyQuiz: () -> Unit,
+    onGrammar: () -> Unit,
+    onGrammarQuiz: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -78,11 +85,9 @@ fun PracticeHubScreen(
             Column(verticalArrangement = Arrangement.spacedBy(PracticeDimens.itemGap)) {
                 SectionTitle(stringResource(R.string.practice_grammar_section))
                 PracticeTile(stringResource(R.string.practice_grammar),
-                    stringResource(R.string.practice_grammar_description), R.drawable.ic_grammar, {},
-                    enabled = false, statusLabel = stringResource(R.string.practice_coming_soon))
+                    stringResource(R.string.practice_grammar_description), R.drawable.ic_grammar, onGrammar)
                 PracticeTile(stringResource(R.string.practice_grammar_quiz),
-                    stringResource(R.string.practice_grammar_quiz_description), R.drawable.ic_grammar_quiz, {},
-                    enabled = false, statusLabel = stringResource(R.string.practice_coming_soon))
+                    stringResource(R.string.practice_grammar_quiz_description), R.drawable.ic_grammar_quiz, onGrammarQuiz)
             }
             if (state.isLoading) {
                 Text(stringResource(R.string.practice_loading), style = OwlaType.caption.copy(fontSize = 14.sp),

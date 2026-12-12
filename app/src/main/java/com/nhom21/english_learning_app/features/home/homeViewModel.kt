@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiResult
 import com.nhom21.english_learning_app.core.network.SessionSnapshot
 import com.nhom21.english_learning_app.core.network.TokenManager
+import com.nhom21.english_learning_app.core.ui.components.topicProgressFraction
 import com.nhom21.english_learning_app.data.repository.HomeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -100,6 +101,10 @@ class HomeViewModel private constructor(
 
                         val totalRoundsCount = currentTopic?.roundsTotal ?: 0
                         val currentRoundNum = currentTopic?.round?.roundNumber ?: 0
+                        // Home returns the first incomplete round, so the preceding rounds are complete.
+                        val completedRounds = currentRoundNum.coerceAtLeast(1) - 1
+                        val progress = currentTopic?.progressPercent?.div(100f)
+                            ?: topicProgressFraction(completedRounds, totalRoundsCount)
 
                         _uiState.update {
                             it.copy(
@@ -114,7 +119,7 @@ class HomeViewModel private constructor(
                                 topicOrder = currentTopic?.topicOrder ?: 0,
                                 currentRound = currentRoundNum,
                                 totalRounds = totalRoundsCount,
-                                progressPercent = (currentTopic?.progressPercent ?: 0f) / 100f,
+                                progressPercent = progress,
                                 flashcardCount = data.flashcardCount,
                                 reviewCount = data.reviewCount,
                                 hasPracticeNotification = (data.reviewCount) > 0,

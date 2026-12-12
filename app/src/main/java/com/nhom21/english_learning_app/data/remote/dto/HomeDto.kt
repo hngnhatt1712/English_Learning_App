@@ -34,7 +34,7 @@ data class CurrentTopicDto(
     val lessonId: String? = null,
     val round: HomeRoundDto? = null,
     val roundsTotal: Int = 5,
-    val progressPercent: Float = 0f
+    val progressPercent: Float? = null
 )
 
 @Serializable

@@ -89,6 +89,7 @@ class RoundResultScreenTest {
                     current, onSelect = { _, _ -> }, onCheck = {}, onNext = {}, onAudio = {},
                     onRetry = { retries++ }, onExit = { exits++ },
                 )
+                else -> error("Unexpected state in Round 1/2 result test: $current")
             }
         }
 

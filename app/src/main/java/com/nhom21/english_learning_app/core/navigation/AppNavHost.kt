@@ -27,6 +27,8 @@ import com.nhom21.english_learning_app.features.auth.LoginRoute
 import com.nhom21.english_learning_app.features.auth.SelectLevelRoute
 import com.nhom21.english_learning_app.features.auth.SignupRoute
 import com.nhom21.english_learning_app.features.auth.WelcomeSuccessScreen
+import com.nhom21.english_learning_app.features.grammar.list.GrammarListMode
+import com.nhom21.english_learning_app.features.grammar.list.GrammarListRoute
 import com.nhom21.english_learning_app.features.home.HomeRoute
 import com.nhom21.english_learning_app.features.home.HomeViewModel
 import com.nhom21.english_learning_app.features.lesson.LessonRoute
@@ -188,6 +190,9 @@ fun AppNavHost(
                         },
                     )
                 },
+                grammarCatalog = {
+                    GrammarListRoute(onBack = { navController.popBackStack() })
+                },
                 learnRound = { entry ->
                     val route = remember(entry) { entry.toRoute<LearnRound>() }
                     RoundRoute(
@@ -261,6 +266,8 @@ fun AppNavHost(
                             viewModel = hiltViewModel(parent),
                             onFlashcards = { navController.navigate(FlashcardLibrary) { launchSingleTop = true } },
                             onVocabularyQuiz = { navController.navigate(VocabularyQuizSetup) { launchSingleTop = true } },
+                            onGrammar = { navController.openGrammarCatalog(GrammarListMode.LESSON) },
+                            onGrammarQuiz = { navController.openGrammarCatalog(GrammarListMode.QUIZ) },
                         )
                     }
                     MainTab.PROFILE -> {
@@ -275,5 +282,11 @@ fun AppNavHost(
                 }
             }
         }
+    }
+}
+
+private fun NavHostController.openGrammarCatalog(mode: GrammarListMode) {
+    if (currentDestination?.hasRoute<Practice>() == true) {
+        navigate(GrammarCatalog(mode)) { launchSingleTop = true }
     }
 }

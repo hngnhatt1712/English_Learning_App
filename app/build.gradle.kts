@@ -1,3 +1,6 @@
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import com.google.gms.googleservices.GoogleServicesTask
+
 plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.android.application)
@@ -44,6 +47,16 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+// Allow local debug builds without Firebase Messaging configuration.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        val variantName = variant.name.replaceFirstChar(Char::uppercaseChar)
+        tasks.named<GoogleServicesTask>("process${variantName}GoogleServices") {
+            missingGoogleServicesStrategy.set(MissingGoogleServicesStrategy.WARN)
+        }
     }
 }
 

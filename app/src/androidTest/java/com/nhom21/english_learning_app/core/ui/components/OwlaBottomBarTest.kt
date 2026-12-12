@@ -37,6 +37,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.navigation.MainTab
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import java.io.File
@@ -75,7 +76,10 @@ class OwlaBottomBarTest {
     fun practiceBadgeFollowsParameter() {
         val notification = mutableStateOf(false)
         compose.setContent { OwlaBottomBar(MainTab.HOME, {}, hasPracticeNotification = notification.value) }
-        val badge = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Có từ cần ôn")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val badge = SemanticsMatcher.expectValue(
+            SemanticsProperties.StateDescription, context.getString(R.string.practice_tab_due)
+        )
         compose.onAllNodes(badge).assertCountEquals(0)
         compose.runOnIdle { notification.value = true }
         compose.onNode(badge and hasText("Practice")).assertIsDisplayed()

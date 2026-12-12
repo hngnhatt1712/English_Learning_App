@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grammar_lesson_intro">Học ngữ pháp</string>
+    <string name="grammar_lesson_description">Cùng Owla học mỗi ngày!</string>
+    <string name="grammar_quiz_intro">Kiểm tra ngữ pháp</string>
+    <string name="grammar_quiz_description">Thử sức cùng Owla!</string>
+    <string name="grammar_all_levels">Tất cả</string>
+    <string name="grammar_show_all">Xem tất cả cấp độ</string>
+    <string name="grammar_retry_levels">Chưa tải được cấp độ. Thử lại</string>
+    <string name="grammar_loading">Đang tải bài ngữ pháp…</string>
+    <string name="grammar_empty">Chưa có bài ngữ pháp</string>
+    <string name="grammar_retry">Thử lại</string>
+    <string name="grammar_network_error">Kiểm tra kết nối rồi thử lại nhé.</string>
+    <string name="grammar_level_locked">Cấp độ này đang khóa. Hãy chọn cấp độ khác.</string>
+    <string name="grammar_level_missing">Cấp độ này hiện không có sẵn.</string>
+    <string name="grammar_forbidden">Bạn chưa có quyền xem những bài này.</string>
+    <string name="grammar_session_expired">Đăng nhập để tiếp tục học nhé.</string>
+    <string name="grammar_server_error">Chưa tải được bài ngữ pháp. Bạn thử lại nhé.</string>
+    <string name="grammar_quiz_not_attempted">Chưa làm quiz</string>
+    <string name="grammar_quiz_best_score">Điểm tốt nhất: %1$s</string>
+    <string name="grammar_level_locked_status">Đang khóa</string>
+    <string name="grammar_coming_soon">Sắp ra mắt</string>
+    <string name="grammar_take_quiz">Làm quiz</string>
+    <string name="grammar_start_lesson">Học ngay</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.core.navigation
 
+import com.nhom21.english_learning_app.features.grammar.list.GrammarListMode
 import kotlinx.serialization.Serializable
 
 /**
@@ -50,6 +51,16 @@ data object FlashcardReview
 
 @Serializable
 data object VocabularyQuizSetup
+
+@Serializable
+internal data class GrammarCatalog(val mode: GrammarListMode)
+
+// Destination contracts for S9-AND-05 and S9-AND-08.
+@Serializable
+internal data class GrammarLessonDetails(val lessonId: String)
+
+@Serializable
+internal data class GrammarQuizGame(val lessonId: String)
 
 @Serializable
 data object Profile

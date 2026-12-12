@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grammar_lesson_intro">Learn grammar</string>
+    <string name="grammar_lesson_description">Learn with Owla every day!</string>
+    <string name="grammar_quiz_intro">Test your grammar</string>
+    <string name="grammar_quiz_description">Challenge yourself with Owla!</string>
+    <string name="grammar_all_levels">All</string>
+    <string name="grammar_show_all">Show all levels</string>
+    <string name="grammar_retry_levels">Couldn’t load levels. Try again</string>
+    <string name="grammar_loading">Loading grammar lessons…</string>
+    <string name="grammar_empty">No grammar lessons yet</string>
+    <string name="grammar_retry">Try again</string>
+    <string name="grammar_network_error">Check your connection and try again.</string>
+    <string name="grammar_level_locked">This level is locked. Choose another level.</string>
+    <string name="grammar_level_missing">This level is no longer available.</string>
+    <string name="grammar_forbidden">You don’t have access to these lessons.</string>
+    <string name="grammar_session_expired">Sign in to keep learning.</string>
+    <string name="grammar_server_error">Couldn’t load grammar lessons. Please try again.</string>
+    <string name="grammar_quiz_not_attempted">Quiz not taken yet</string>
+    <string name="grammar_quiz_best_score">Best score: %1$s</string>
+    <string name="grammar_level_locked_status">Locked</string>
+    <string name="grammar_coming_soon">Coming soon</string>
+    <string name="grammar_take_quiz">Take quiz</string>
+    <string name="grammar_start_lesson">Start lesson</string>
+</resources>

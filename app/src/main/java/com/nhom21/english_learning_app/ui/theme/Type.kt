@@ -64,8 +64,10 @@ object OwlaType {
 
 // Typography mặc định cho các component Material3 (TextField placeholder, v.v.)
 // dùng chung Quicksand làm fallback vì đây là font "nội dung" của app.
-val Typography = Typography(
-    bodyLarge = OwlaType.body,
-    labelLarge = OwlaType.button,
-    titleLarge = OwlaType.h1
-)
+val Typography by lazy {
+    Typography(
+        bodyLarge = OwlaType.body,
+        labelLarge = OwlaType.button,
+        titleLarge = OwlaType.h1
+    )
+}
