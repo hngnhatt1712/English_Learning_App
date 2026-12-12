@@ -22,4 +22,32 @@
     <string name="grammar_coming_soon">Coming soon</string>
     <string name="grammar_take_quiz">Take quiz</string>
     <string name="grammar_start_lesson">Start lesson</string>
+    <string name="grammar_detail_loading">Loading lesson…</string>
+    <string name="grammar_detail_continue">Continue</string>
+    <string name="grammar_detail_explanation">Explanation</string>
+    <string name="grammar_detail_examples">Examples</string>
+    <string name="grammar_detail_practice">Practice</string>
+    <string name="grammar_detail_step_progress">Step %1$d of 3</string>
+    <string name="grammar_detail_step_announcement">%1$s, %2$s</string>
+    <string name="grammar_detail_explanation_intro">Let’s explore this grammar rule with Owla!</string>
+    <string name="grammar_detail_content_empty">This section has no content yet.</string>
+    <string name="grammar_detail_practice_intro">Ready to practise?</string>
+    <string name="grammar_detail_practice_prompt">Put what you just learned into practice.</string>
+    <string name="grammar_detail_practice_unavailable">Practice will be available soon.</string>
+    <string name="grammar_detail_practice_empty">This lesson has no practice questions yet.</string>
+    <string name="grammar_detail_no_practice">No practice yet</string>
+    <string name="grammar_detail_start_practice">Start</string>
+    <string name="grammar_detail_forbidden">You don’t have access to this lesson.</string>
+    <string name="grammar_detail_not_found">This lesson is no longer available.</string>
+    <string name="grammar_detail_error">Couldn’t load this lesson. Please try again.</string>
+    <plurals name="grammar_detail_practice_count">
+        <item quantity="one">%d practice question</item>
+        <item quantity="other">%d practice questions</item>
+    </plurals>
+    <string name="grammar_question_unavailable">This question is unavailable.</string>
+    <string name="grammar_question_answer">Enter your answer</string>
+    <string name="grammar_question_checking">Checking your answer…</string>
+    <string name="grammar_question_correct">Correct!</string>
+    <string name="grammar_question_incorrect">Not quite</string>
+    <string name="grammar_question_why">Why?</string>
 </resources>

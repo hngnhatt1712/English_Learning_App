@@ -27,8 +27,10 @@ import com.nhom21.english_learning_app.features.auth.LoginRoute
 import com.nhom21.english_learning_app.features.auth.SelectLevelRoute
 import com.nhom21.english_learning_app.features.auth.SignupRoute
 import com.nhom21.english_learning_app.features.auth.WelcomeSuccessScreen
+import com.nhom21.english_learning_app.features.grammar.lesson.GrammarLessonRoute
 import com.nhom21.english_learning_app.features.grammar.list.GrammarListMode
 import com.nhom21.english_learning_app.features.grammar.list.GrammarListRoute
+import com.nhom21.english_learning_app.features.grammar.list.GrammarListViewModel
 import com.nhom21.english_learning_app.features.home.HomeRoute
 import com.nhom21.english_learning_app.features.home.HomeViewModel
 import com.nhom21.english_learning_app.features.lesson.LessonRoute
@@ -191,7 +193,25 @@ fun AppNavHost(
                     )
                 },
                 grammarCatalog = {
-                    GrammarListRoute(onBack = { navController.popBackStack() })
+                    GrammarListRoute(
+                        onBack = { navController.popBackStack() },
+                        onOpenLesson = { lessonId ->
+                            if (navController.currentDestination?.hasRoute<GrammarCatalog>() == true) {
+                                navController.navigate(GrammarLessonDetails(lessonId)) { launchSingleTop = true }
+                            }
+                        },
+                    )
+                },
+                grammarLesson = { entry ->
+                    val catalog = remember(entry) {
+                        navController.previousBackStackEntry?.takeIf { it.destination.hasRoute<GrammarCatalog>() }
+                    }
+                    val catalogViewModel = catalog?.let { hiltViewModel<GrammarListViewModel>(it) }
+                    val catalogState = catalogViewModel?.uiState?.collectAsStateWithLifecycle()?.value
+                    GrammarLessonRoute(
+                        onBack = { navController.popBackStack() },
+                        levels = catalogState?.levels.orEmpty(),
+                    )
                 },
                 learnRound = { entry ->
                     val route = remember(entry) { entry.toRoute<LearnRound>() }

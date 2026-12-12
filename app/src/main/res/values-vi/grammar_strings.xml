@@ -22,4 +22,31 @@
     <string name="grammar_coming_soon">Sắp ra mắt</string>
     <string name="grammar_take_quiz">Làm quiz</string>
     <string name="grammar_start_lesson">Học ngay</string>
+    <string name="grammar_detail_loading">Đang tải bài học…</string>
+    <string name="grammar_detail_continue">Tiếp tục</string>
+    <string name="grammar_detail_explanation">Giải thích</string>
+    <string name="grammar_detail_examples">Ví dụ</string>
+    <string name="grammar_detail_practice">Luyện tập</string>
+    <string name="grammar_detail_step_progress">Bước %1$d/3</string>
+    <string name="grammar_detail_step_announcement">%1$s, %2$s</string>
+    <string name="grammar_detail_explanation_intro">Cùng Owla tìm hiểu quy tắc ngữ pháp nhé!</string>
+    <string name="grammar_detail_content_empty">Phần này chưa có nội dung.</string>
+    <string name="grammar_detail_practice_intro">Sẵn sàng luyện tập?</string>
+    <string name="grammar_detail_practice_prompt">Áp dụng những gì bạn vừa học nhé!</string>
+    <string name="grammar_detail_practice_unavailable">Phần luyện tập sẽ sớm mở.</string>
+    <string name="grammar_detail_practice_empty">Bài này chưa có câu luyện tập.</string>
+    <string name="grammar_detail_no_practice">Chưa có bài luyện tập</string>
+    <string name="grammar_detail_start_practice">Bắt đầu</string>
+    <string name="grammar_detail_forbidden">Bạn chưa có quyền mở bài học này.</string>
+    <string name="grammar_detail_not_found">Bài học này không còn khả dụng.</string>
+    <string name="grammar_detail_error">Chưa tải được bài học. Bạn thử lại nhé.</string>
+    <plurals name="grammar_detail_practice_count">
+        <item quantity="other">%d câu luyện tập</item>
+    </plurals>
+    <string name="grammar_question_unavailable">Chưa hỗ trợ dạng câu hỏi này.</string>
+    <string name="grammar_question_answer">Nhập đáp án</string>
+    <string name="grammar_question_checking">Đang kiểm tra đáp án…</string>
+    <string name="grammar_question_correct">Chính xác!</string>
+    <string name="grammar_question_incorrect">Chưa chính xác</string>
+    <string name="grammar_question_why">Vì sao?</string>
 </resources>

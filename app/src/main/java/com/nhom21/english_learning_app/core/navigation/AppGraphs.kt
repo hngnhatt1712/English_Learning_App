@@ -31,6 +31,7 @@ internal fun NavGraphBuilder.mainGraph(
     flashcardReview: @Composable () -> Unit = {},
     vocabularyQuizSetup: @Composable () -> Unit = {},
     grammarCatalog: @Composable () -> Unit = {},
+    grammarLesson: @Composable (NavBackStackEntry) -> Unit = {},
     content: @Composable (MainTab, NavBackStackEntry) -> Unit
 ) {
     navigation<MainGraph>(startDestination = startDestination) {
@@ -43,5 +44,6 @@ internal fun NavGraphBuilder.mainGraph(
         composable<FlashcardReview> { flashcardReview() }
         composable<VocabularyQuizSetup> { vocabularyQuizSetup() }
         composable<GrammarCatalog> { grammarCatalog() }
+        composable<GrammarLessonDetails> { grammarLesson(it) }
     }
 }

@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // DataStore
     implementation(libs.datastore.preferences)
+    implementation(libs.commonmark)
     // Test
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
