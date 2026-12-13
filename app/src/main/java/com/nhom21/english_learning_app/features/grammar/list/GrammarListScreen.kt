@@ -107,6 +107,20 @@ internal fun GrammarListScreen(
                             }
                         }
                     }
+                    if (state.isRefreshing || state.refreshError != null) {
+                        item("refresh") {
+                            val error = state.refreshError
+                            if (error != null) {
+                                GrammarNotice(R.string.grammar_quiz_refresh_error) {
+                                    TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.grammar_retry))
+                                    }
+                                }
+                            } else {
+                                CircularProgressIndicator(Modifier.size(24.dp), color = PracticePalette.PrimaryFace)
+                            }
+                        }
+                    }
                     when (val content = state.content) {
                         GrammarListContent.Loading -> item("loading") {
                             GrammarNotice(R.string.grammar_loading) {

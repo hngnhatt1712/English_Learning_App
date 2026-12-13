@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -427,7 +428,7 @@ private fun HomeMiddleStatTiles(
                         )
                     }
                     Text(
-                        text = "tổng số sao",
+                        text = stringResource(R.string.progress_title),
                         fontFamily = Quicksand,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
@@ -544,6 +545,7 @@ fun HomeRoute(
     onNavigateToPractice: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onNavigateToFlashcards: () -> Unit = onNavigateToPractice,
+    onNavigateToProgress: () -> Unit = onNavigateToProfile,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
@@ -567,7 +569,7 @@ fun HomeRoute(
             onContinueClick = onNavigateToLesson,
             onReviewClick = onNavigateToPractice,
             onFlashcardClick = onNavigateToFlashcards,
-            onStarsClick = onNavigateToProfile
+            onStarsClick = onNavigateToProgress
         )
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }

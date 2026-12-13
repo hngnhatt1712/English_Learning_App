@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="progress_back">Quay lại</string>
+    <string name="progress_title">Tiến độ học tập</string>
+    <string name="progress_loading">Đang tải tiến độ</string>
+    <string name="progress_network">Kiểm tra kết nối rồi thử lại nhé.</string>
+    <string name="progress_load_error">Chưa tải được tiến độ học tập.</string>
+    <string name="progress_retry">Thử lại</string>
+    <string name="progress_refresh_error">Chưa thể cập nhật. Bạn vẫn có thể xem dữ liệu đã tải.</string>
+    <string name="progress_refresh">Cập nhật</string>
+    <string name="progress_overview_tab">Tổng quan</string>
+    <string name="progress_practice_tab">Luyện tập</string>
+    <string name="progress_history_tab">Lịch sử</string>
+    <string name="progress_levels">Tiến độ theo cấp độ</string>
+    <string name="progress_history_title">Các lượt kiểm tra gần đây</string>
+    <string name="progress_history_empty">Bạn chưa có lượt kiểm tra nào.</string>
+    <string name="progress_total_stars">Tổng số sao</string>
+    <string name="progress_streak">Chuỗi ngày học</string>
+    <string name="progress_streak_unavailable">Chưa tải được chuỗi ngày học.</string>
+    <string name="progress_streak_start">Bắt đầu chuỗi ngày học bằng một bài ngắn nhé!</string>
+    <string name="progress_expanded">Đang mở rộng</string>
+    <string name="progress_collapsed">Đã thu gọn</string>
+    <string name="progress_no_topics">Chưa có chủ đề.</string>
+    <string name="progress_topic_summary">%1$d / %2$d sao · %3$s</string>
+    <string name="progress_rounds">%1$d / %2$d vòng đã hoàn thành</string>
+    <string name="progress_vocabulary">Từ vựng</string>
+    <string name="progress_words_learned">Từ đã học</string>
+    <string name="progress_words_saved">Từ trong Flashcard</string>
+    <string name="progress_due">Cần ôn hôm nay</string>
+    <string name="progress_review_now">Ôn tập ngay</string>
+    <string name="progress_nothing_due">Chưa có từ nào cần ôn.</string>
+    <string name="progress_learning">Đang học</string>
+    <string name="progress_reviewing">Đang ôn tập</string>
+    <string name="progress_mastered">Thành thạo</string>
+    <string name="progress_skipped">Đã bỏ qua</string>
+    <string name="progress_grammar">Ngữ pháp</string>
+    <string name="progress_grammar_attempted">Bài đã làm Quiz</string>
+    <string name="progress_grammar_average">Điểm tốt nhất trung bình</string>
+    <string name="progress_no_result">Chưa có kết quả</string>
+    <string name="progress_grammar_quiz">Kiểm tra ngữ pháp</string>
+    <string name="progress_vocabulary_quiz">Kiểm tra từ vựng</string>
+    <string name="progress_unknown_quiz">Bài kiểm tra</string>
+    <string name="progress_correct">%1$d / %2$d câu đúng</string>
+    <string name="progress_date_unavailable">Chưa có thời gian</string>
+    <string name="progress_status_completed">Đã hoàn thành</string>
+    <string name="progress_status_unlocked">Đã mở khóa</string>
+    <string name="progress_status_locked">Chưa mở khóa</string>
+    <string name="progress_status_unknown">Chưa rõ trạng thái</string>
+    <string name="progress_pair">%1$d / %2$d</string>
+    <string name="progress_date_time">%1$s · %2$s</string>
+    <plurals name="progress_streak_days">
+        <item quantity="other">%d ngày liên tiếp</item>
+    </plurals>
+</resources>

@@ -126,6 +126,9 @@ class HomeViewModel private constructor(
                                 errorMessage = null,
                                 refreshError = null,
                                 hasLoadedData = true,
+                                progressSummary = session?.let { owner ->
+                                    HomeProgressSummary(owner.generation, level?.id, streak?.current)
+                                },
                             )
                         }
                         loadedProgressVersion = requestVersion

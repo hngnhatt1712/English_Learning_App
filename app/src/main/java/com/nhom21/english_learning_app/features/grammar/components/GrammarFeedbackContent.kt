@@ -59,7 +59,9 @@ internal fun GrammarFeedbackContent(
                     if (result.isCorrect) R.string.grammar_question_correct else R.string.grammar_question_incorrect,
                 ),
                 explanationLabel = stringResource(R.string.grammar_question_why),
-                continueLabel = if (retry != null) stringResource(R.string.grammar_retry) else null,
+                continueLabel = stringResource(
+                    if (retry != null) R.string.grammar_retry else R.string.grammar_detail_continue,
+                ),
             )
         }
     }

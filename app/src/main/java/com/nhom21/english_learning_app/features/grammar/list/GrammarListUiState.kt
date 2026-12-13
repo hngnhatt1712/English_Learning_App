@@ -15,6 +15,8 @@ internal data class GrammarListUiState(
     val levels: List<Level> = emptyList(),
     val levelError: Boolean = false,
     val content: GrammarListContent = GrammarListContent.Loading,
+    val refreshError: ApiErrorType? = null,
+    val isRefreshing: Boolean = false,
 )
 
 internal sealed interface GrammarListContent {

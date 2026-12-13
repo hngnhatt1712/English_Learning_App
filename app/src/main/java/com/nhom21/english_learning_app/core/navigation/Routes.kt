@@ -29,6 +29,9 @@ data object WelcomeSuccess
 data object Home
 
 @Serializable
+internal data object Statistics
+
+@Serializable
 data object Lesson
 
 @Serializable
@@ -58,6 +61,9 @@ internal data class GrammarCatalog(val mode: GrammarListMode)
 // Destination contracts for S9-AND-05 and S9-AND-08.
 @Serializable
 internal data class GrammarLessonDetails(val lessonId: String)
+
+@Serializable
+internal data class GrammarPracticeGame(val lessonId: String)
 
 @Serializable
 internal data class GrammarQuizGame(val lessonId: String)

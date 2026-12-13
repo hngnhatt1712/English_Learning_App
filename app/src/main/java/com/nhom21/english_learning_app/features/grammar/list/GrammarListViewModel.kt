@@ -37,6 +37,7 @@ internal class GrammarListViewModel @Inject constructor(
     private var session: SessionSnapshot? = null
     private var lessonRequest: Job? = null
     private var levelRequest: Job? = null
+    private var quizDirty = false
 
     init {
         viewModelScope.launch {
@@ -46,6 +47,7 @@ internal class GrammarListViewModel @Inject constructor(
                 lessonRequest?.cancel()
                 levelRequest?.cancel()
                 session = owner
+                quizDirty = false
                 mutableState.value = GrammarListUiState(mode)
                 if (owner != null) {
                     loadLessons(owner, levelId = null)
@@ -66,7 +68,18 @@ internal class GrammarListViewModel @Inject constructor(
     fun retry() {
         val owner = session ?: return
         val state = mutableState.value
-        if (state.content is GrammarListContent.Error) loadLessons(owner, state.selectedLevelId)
+        if (state.refreshError != null) refreshIfNeeded()
+        else if (state.content is GrammarListContent.Error) loadLessons(owner, state.selectedLevelId)
+    }
+
+    fun markQuizDirty(generation: String) {
+        if (mode == GrammarListMode.QUIZ && session?.generation == generation) quizDirty = true
+    }
+
+    fun refreshIfNeeded() {
+        val owner = session ?: return
+        if (!quizDirty || mutableState.value.isRefreshing) return
+        loadLessons(owner, mutableState.value.selectedLevelId, preserveContent = true)
     }
 
     fun loadLevels() {
@@ -86,14 +99,33 @@ internal class GrammarListViewModel @Inject constructor(
         }
     }
 
-    private fun loadLessons(owner: SessionSnapshot, levelId: String?) {
+    private fun loadLessons(owner: SessionSnapshot, levelId: String?, preserveContent: Boolean = false) {
         lessonRequest?.cancel()
-        mutableState.update { it.copy(selectedLevelId = levelId, content = GrammarListContent.Loading) }
+        val previous = mutableState.value.content
+        val keepRows = preserveContent && previous is GrammarListContent.Ready
+        val refresh = quizDirty
+        quizDirty = false
+        mutableState.update {
+            it.copy(
+                selectedLevelId = levelId,
+                content = if (keepRows) previous else GrammarListContent.Loading,
+                isRefreshing = keepRows,
+                refreshError = null,
+            )
+        }
         lessonRequest = viewModelScope.launch {
             val content = fetchPages(owner, levelId)
             if (!tokens.isCurrent(owner)) return@launch
             currentCoroutineContext().ensureActive()
-            mutableState.update { it.copy(content = content) }
+            val error = (content as? GrammarListContent.Error)?.type
+            if (refresh && error != null) quizDirty = true
+            mutableState.update {
+                it.copy(
+                    content = if (keepRows && error != null) previous else content,
+                    isRefreshing = false,
+                    refreshError = error.takeIf { keepRows },
+                )
+            }
         }
     }
 

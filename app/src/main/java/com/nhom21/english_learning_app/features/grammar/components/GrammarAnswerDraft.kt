@@ -44,8 +44,11 @@ private fun QuestionContent.acceptsGrammarAnswer(answer: Answer): Boolean {
 }
 
 /** Resolve only the ID or text supplied by the backend in its result. */
-internal fun Question.grammarFeedbackAnswer(result: com.nhom21.english_learning_app.domain.model.QuestionResult): String? {
-    val answer = GrammarAnswerDraft(result.questionId, result.correctAnswer).answerFor(this) ?: return null
+internal fun Question.grammarFeedbackAnswer(result: com.nhom21.english_learning_app.domain.model.QuestionResult): String? =
+    grammarAnswerText(GrammarAnswerDraft(result.questionId, result.correctAnswer))
+
+internal fun Question.grammarAnswerText(draft: GrammarAnswerDraft): String? {
+    val answer = draft.answerFor(this) ?: return null
     if (answer is Answer.FillBlank) return answer.text
     return content.grammarOptions()?.firstOrNull { it.id == answer.grammarOptionId() }?.text
 }

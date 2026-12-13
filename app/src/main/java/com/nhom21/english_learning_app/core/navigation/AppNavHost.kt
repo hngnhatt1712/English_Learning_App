@@ -27,10 +27,15 @@ import com.nhom21.english_learning_app.features.auth.LoginRoute
 import com.nhom21.english_learning_app.features.auth.SelectLevelRoute
 import com.nhom21.english_learning_app.features.auth.SignupRoute
 import com.nhom21.english_learning_app.features.auth.WelcomeSuccessScreen
+import com.nhom21.english_learning_app.features.grammar.lesson.GrammarLessonContent
 import com.nhom21.english_learning_app.features.grammar.lesson.GrammarLessonRoute
+import com.nhom21.english_learning_app.features.grammar.lesson.GrammarLessonViewModel
+import com.nhom21.english_learning_app.features.grammar.practice.GrammarPracticeRoute
+import com.nhom21.english_learning_app.features.grammar.list.GrammarListContent
 import com.nhom21.english_learning_app.features.grammar.list.GrammarListMode
 import com.nhom21.english_learning_app.features.grammar.list.GrammarListRoute
 import com.nhom21.english_learning_app.features.grammar.list.GrammarListViewModel
+import com.nhom21.english_learning_app.features.grammar.quiz.GrammarQuizRoute
 import com.nhom21.english_learning_app.features.home.HomeRoute
 import com.nhom21.english_learning_app.features.home.HomeViewModel
 import com.nhom21.english_learning_app.features.lesson.LessonRoute
@@ -45,6 +50,7 @@ import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryViewMo
 import com.nhom21.english_learning_app.features.flashcard.FlashcardReviewRoute
 import com.nhom21.english_learning_app.features.flashcard.FlashcardViewModel
 import com.nhom21.english_learning_app.features.round.RoundRoute
+import com.nhom21.english_learning_app.features.progress.ProgressRoute
 
 /**
  * Root Navigation Host for the application (Sprint 3).
@@ -155,6 +161,17 @@ fun AppNavHost(
             mainGraph(
                 startDestination = MainTab.entries.firstOrNull { it.destination == startDestination }
                     ?.destination ?: Home,
+                statistics = {
+                    ProgressRoute(
+                        home = homeViewModel,
+                        onBack = {
+                            if (navController.currentDestination?.hasRoute<Statistics>() == true) {
+                                navController.popBackStack()
+                            }
+                        },
+                        onReview = { navController.navigate(FlashcardReview) { launchSingleTop = true } },
+                    )
+                },
                 flashcardLibrary = {
                     homeViewModel?.let { shared ->
                         FlashcardLibraryRoute(hiltViewModel<FlashcardLibraryViewModel>(), shared,
@@ -200,6 +217,11 @@ fun AppNavHost(
                                 navController.navigate(GrammarLessonDetails(lessonId)) { launchSingleTop = true }
                             }
                         },
+                        onOpenQuiz = { lessonId ->
+                            if (navController.currentDestination?.hasRoute<GrammarCatalog>() == true) {
+                                navController.navigate(GrammarQuizGame(lessonId)) { launchSingleTop = true }
+                            }
+                        },
                     )
                 },
                 grammarLesson = { entry ->
@@ -211,6 +233,53 @@ fun AppNavHost(
                     GrammarLessonRoute(
                         onBack = { navController.popBackStack() },
                         levels = catalogState?.levels.orEmpty(),
+                        onStartPractice = { lessonId ->
+                            if (navController.currentDestination?.hasRoute<GrammarLessonDetails>() == true) {
+                                navController.navigate(GrammarPracticeGame(lessonId)) { launchSingleTop = true }
+                            }
+                        },
+                    )
+                },
+                grammarPractice = { entry ->
+                    val lessonEntry = remember(entry) {
+                        navController.previousBackStackEntry?.takeIf { it.destination.hasRoute<GrammarLessonDetails>() }
+                    }
+                    val lessonViewModel = lessonEntry?.let { hiltViewModel<GrammarLessonViewModel>(it) }
+                    val lessonState = lessonViewModel?.uiState?.collectAsStateWithLifecycle()?.value
+                    val lessonTitle = (lessonState?.content as? GrammarLessonContent.Ready)?.lesson?.title
+                    GrammarPracticeRoute(
+                        lessonTitle = lessonTitle,
+                        onExit = { navController.popBackStack() },
+                        onFinish = {
+                            if (navController.currentDestination?.hasRoute<GrammarPracticeGame>() == true) {
+                                if (!navController.popBackStack<GrammarCatalog>(inclusive = false)) {
+                                    navController.popBackStack()
+                                }
+                            }
+                        },
+                    )
+                },
+                grammarQuiz = { entry ->
+                    val lessonId = remember(entry) { entry.toRoute<GrammarQuizGame>().lessonId }
+                    val catalog = remember(entry) {
+                        navController.previousBackStackEntry?.takeIf { it.destination.hasRoute<GrammarCatalog>() }
+                    }
+                    val catalogViewModel = catalog?.let { hiltViewModel<GrammarListViewModel>(it) }
+                    val catalogState = catalogViewModel?.uiState?.collectAsStateWithLifecycle()?.value
+                    val lessons = (catalogState?.content as? GrammarListContent.Ready)?.lessons
+                    GrammarQuizRoute(
+                        lessonTitle = lessons?.firstOrNull { it.id == lessonId }?.title,
+                        onExit = {
+                            if (navController.currentDestination?.hasRoute<GrammarQuizGame>() == true) {
+                                navController.popBackStack()
+                            }
+                        },
+                        onSubmitted = { owner ->
+                            catalogViewModel?.markQuizDirty(owner)
+                            if (homeViewModel?.invalidateQuiz(owner) == true) {
+                                mainEntry?.savedStateHandle?.set("quizProfileDirty", owner)
+                            }
+                        },
                     )
                 },
                 learnRound = { entry ->
@@ -250,7 +319,7 @@ fun AppNavHost(
                             viewModel = hiltViewModel(parent),
                             onNavigateToLesson = { navController.selectMainTab(MainTab.LESSON) },
                             onNavigateToPractice = { navController.selectMainTab(MainTab.PRACTICE) },
-                            onNavigateToProfile = { navController.selectMainTab(MainTab.PROFILE) },
+                            onNavigateToProgress = { navController.navigate(Statistics) { launchSingleTop = true } },
                             onNavigateToFlashcards = { navController.navigate(FlashcardLibrary) { launchSingleTop = true } },
                         )
                     }

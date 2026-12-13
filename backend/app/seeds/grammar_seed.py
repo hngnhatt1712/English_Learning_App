@@ -28,7 +28,8 @@ from app.seeds.content_seed import get_head_revision
 from app.seeds.grammar_content import LESSONS
 from app.utils.answer_text import normalize_answer_text
 
-REVISION = "d3a9f6b21c80"
+# The later reviewed migrations change notifications and user auth only.
+REVIEWED_REVISIONS = frozenset({"d3a9f6b21c80", "c2d8a7e941f0"})
 NAMESPACE = uuid5(NAMESPACE_URL, "owla/grammar/s9-be-03/v1")
 KINDS = {"multiple_choice", "sentence_correction", "sentence_completion", "fill_blank"}
 PLACEMENT = {"present-simple": (1, 1), "articles": (1, 2), "present-continuous": (2, 1),
@@ -132,7 +133,7 @@ def assert_target(url: URL, environment: str) -> None:
         raise SeedError("Database name is missing or indicates a shared/production target")
 
 
-def _preflight(session: Session, confirm_database: str | None, confirm_schema: str | None, apply: bool) -> None:
+def _preflight(session: Session, confirm_database: str | None, confirm_schema: str | None, apply: bool) -> tuple[str, str, str]:
     connection = session.connection()
     url = connection.engine.url
     assert_target(url, settings.ENV)
@@ -142,8 +143,9 @@ def _preflight(session: Session, confirm_database: str | None, confirm_schema: s
         raise SeedError("Connected database/schema/primary does not match the configured target")
     if apply and (database, schema) != (confirm_database, confirm_schema):
         raise SeedError("Apply requires matching --confirm-database and --confirm-schema")
-    if get_head_revision() != REVISION or MigrationContext.configure(connection).get_current_heads() != (REVISION,):
-        raise SeedError(f"Grammar seed requires the reviewed schema at revision {REVISION}")
+    revision = get_head_revision()
+    if revision not in REVIEWED_REVISIONS or MigrationContext.configure(connection).get_current_heads() != (revision,):
+        raise SeedError("Grammar seed requires matching checkout and database heads at a reviewed revision")
     inspector = inspect(connection)
     for model in (GrammarLesson, Level, Question, QuizAttempt, QuizAnswer):
         table = cast(Table, model.__table__)
@@ -171,6 +173,7 @@ def _preflight(session: Session, confirm_database: str | None, confirm_schema: s
     expected_levels = [{field: row[field] for field in ("id", "name", "order_index")} for row in LEVELS]
     if sorted(actual_levels, key=lambda r: r["order_index"]) != expected_levels:
         raise SeedError("Level UUID/name/order mapping is missing, changed or ambiguous; no Level writes allowed")
+    return revision, database, schema
 
 
 def protected_snapshot(session: Session) -> dict[str, tuple[int, str]]:
@@ -238,7 +241,7 @@ def run(session: Session, *, apply: bool = False, confirm_database: str | None =
     with session.begin():
         mode = "READ WRITE" if apply else "READ ONLY"
         session.execute(text(f"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ {mode}"))
-        _preflight(session, confirm_database, confirm_schema, apply)
+        revision, database, schema = _preflight(session, confirm_database, confirm_schema, apply)
         if apply:
             session.execute(text("SET LOCAL lock_timeout='5s'"))
             session.execute(text("LOCK TABLE levels, grammar_lessons, questions, quiz_attempts, quiz_answers IN SHARE ROW EXCLUSIVE MODE"))
@@ -246,7 +249,8 @@ def run(session: Session, *, apply: bool = False, confirm_database: str | None =
         all_lessons_before = [dict(row) for row in session.execute(select(GrammarLesson.__table__)).mappings()]
         grammar_before = [dict(row) for row in session.execute(select(Question.__table__).where(Question.source == "grammar")).mappings()]
         lessons, questions = _plan(session, dataset)
-        report = {"mode": "apply" if apply else "dry-run", "revision": REVISION,
+        report = {"mode": "apply" if apply else "dry-run", "revision": revision,
+                  "database": database, "schema": schema,
                   "lessons_before": len(all_lessons_before), "questions_before": len(grammar_before),
                   "insert_lessons": len(lessons), "insert_questions": len(questions), "updated": 0,
                   "unchanged_lessons": 6 - len(lessons), "unchanged_questions": 90 - len(questions)}

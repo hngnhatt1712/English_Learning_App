@@ -8,6 +8,8 @@ import com.nhom21.english_learning_app.core.network.ApiErrorType
  */
 typealias HomeTab = MainTab
 
+data class HomeProgressSummary(val generation: String, val levelId: String?, val streak: Int?)
+
 /**
  * UI State cho màn hình Home (HomeScreen) của ứng dụng Owla English.
  */
@@ -42,4 +44,5 @@ data class HomeUiState(
     val refreshError: ApiErrorType? = null,
     val refreshErrorId: Long = 0,
     val hasLoadedData: Boolean = false,
+    val progressSummary: HomeProgressSummary? = null,
 )
