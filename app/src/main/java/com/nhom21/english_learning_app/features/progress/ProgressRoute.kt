@@ -25,7 +25,8 @@ internal fun ProgressRoute(
     LifecycleResumeEffect(viewModel) {
         if (reviewOpened) {
             reviewOpened = false
-            viewModel.refresh()
+            viewModel.refreshAfterReview()
+            home?.refreshIfDirty()
         }
         onPauseOrDispose {}
     }
@@ -38,7 +39,7 @@ internal fun ProgressRoute(
         onToggleLevel = { viewModel.toggleLevel(it, summary?.levelId) },
         onRefresh = {
             viewModel.refresh()
-            if (summary?.streak == null) home?.refresh()
+            if (summary?.streak == null) home?.refresh() else home?.refreshIfDirty()
         },
         onReview = {
             if (!reviewOpened) {

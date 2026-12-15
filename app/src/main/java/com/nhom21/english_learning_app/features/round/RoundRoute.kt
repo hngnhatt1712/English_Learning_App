@@ -30,26 +30,17 @@ internal fun RoundRoute(
     onFlashcardsChanged: () -> Unit = {},
     onOpenLesson: (LessonFocusTarget) -> Unit = { onExit() },
 ) {
-    var notifiedEvent by remember(viewModel) { mutableStateOf<String?>(null) }
-    var notifiedFlashcardVersion by remember(viewModel) { mutableStateOf(0L) }
     val flashcardVersion by viewModel.flashcardChanges.collectAsStateWithLifecycle()
     val notifyFlashcards = {
-        val latest = viewModel.flashcardChanges.value
-        if (latest > notifiedFlashcardVersion) {
-            notifiedFlashcardVersion = latest
-            onFlashcardsChanged()
-        }
+        if (viewModel.consumeFlashcardChanges()) onFlashcardsChanged()
     }
     LaunchedEffect(flashcardVersion) { notifyFlashcards() }
     val progress by viewModel.progressRefresh.collectAsStateWithLifecycle()
     val notifyIfSubmitted = {
         notifyFlashcards()
-        viewModel.progressRefresh.value?.let { latest ->
-            if (notifiedEvent != latest.eventId) {
-                notifiedEvent = latest.eventId
-                onProgressChanged(latest)
-                onSubmitted()
-            }
+        viewModel.consumeProgressRefresh()?.let { latest ->
+            onProgressChanged(latest)
+            onSubmitted()
         }
         Unit
     }

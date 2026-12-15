@@ -1,48 +1,34 @@
 package com.nhom21.english_learning_app.features.home
 
+import com.nhom21.english_learning_app.core.navigation.LessonFocusTarget
 import com.nhom21.english_learning_app.core.navigation.MainTab
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 
-/**
- * Các tab thuộc thanh điều hướng Bottom Navigation Bar.
- */
 typealias HomeTab = MainTab
 
 data class HomeProgressSummary(val generation: String, val levelId: String?, val streak: Int?)
 
-/**
- * UI State cho màn hình Home (HomeScreen) của ứng dụng Owla English.
- */
+data class HomeLevelProgress(val name: String, val stars: Int, val maxStars: Int)
+
 data class HomeUiState(
+    val ownerGeneration: String? = null,
     val username: String = "",
-    val greetingSubtitle: String = "Hôm nay mình học tiếp nhé!",
-    val currentStreak: Int = 1,
-    val learnedToday: Boolean = true,
-
-    // Thẻ bài học chính (Current Learning Topic)
-    val levelName: String = "Level 1",
-    val learningStatus: String = "Đang học",
-    val currentTopicName: String = "Food and drinks",
-    val topicOrder: Int = 1,
+    val currentStreak: Int = 0,
+    val learnedToday: Boolean = false,
+    val level: HomeLevelProgress? = null,
+    val currentTopicName: String? = null,
+    val isNewTopic: Boolean? = null,
+    val lessonTarget: LessonFocusTarget? = null,
     val currentRound: Int = 0,
-    val totalRounds: Int = 5,
+    val totalRounds: Int = 0,
     val progressPercent: Float = 0f,
-
-    // Thẻ chỉ số giữa (Middle Stat Tiles)
-    val flashcardCount: Int = 24,
-    val totalStars: Int = 0,
-    val maxStars: Int = 135,
-
-    // Thẻ Ôn tập hôm nay (Review Today)
-    val reviewCount: Int = 8,
-
-    // Bottom Navigation & Trạng thái màn hình
-    val selectedTab: HomeTab = HomeTab.HOME,
-    val hasPracticeNotification: Boolean = true,
-    val isLoading: Boolean = false,
-    val errorMessage: String? = null,
+    val flashcardCount: Int = 0,
+    val reviewCount: Int = 0,
+    val isLoading: Boolean = true,
     val refreshError: ApiErrorType? = null,
     val refreshErrorId: Long = 0,
     val hasLoadedData: Boolean = false,
     val progressSummary: HomeProgressSummary? = null,
-)
+) {
+    val canOpenReview: Boolean get() = hasLoadedData && reviewCount > 0
+}

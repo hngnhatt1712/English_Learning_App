@@ -103,7 +103,11 @@ class LessonViewModel @Inject constructor(
         levelsDirty = true
         dirtyLists += target.levelId
         invalidLevels += target.levelId
-        if (selectedLevelId == null) loadInitial() else runRefresh()
+        if (selectedLevelId != null) {
+            runRefresh()
+        } else if (loadJob?.isActive != true) {
+            loadInitial()
+        }
     }
 
     private fun enqueueRefresh(signal: RoundProgressRefresh) {

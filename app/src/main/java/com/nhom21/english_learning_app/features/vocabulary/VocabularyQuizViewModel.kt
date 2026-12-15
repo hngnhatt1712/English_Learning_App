@@ -29,12 +29,14 @@ internal class VocabularyQuizViewModel @Inject constructor(
     private var session: SessionSnapshot? = null
     private var request: Job? = null
     private var epoch = 0L
+    private var pendingSubmissionOwner: String? = null
 
     init {
         viewModelScope.launch {
             tokens.registration.map { it.session }.distinctUntilChangedBy { it?.generation }.collect { owner ->
                 request?.cancel(); epoch++
                 session = owner
+                pendingSubmissionOwner = null
                 state.value = VocabularyQuizUiState(ownerGeneration = owner?.generation)
                 if (owner != null) loadTopics()
             }
@@ -176,11 +178,16 @@ internal class VocabularyQuizViewModel @Inject constructor(
                         receipt.scorePercent.isFinite() && receipt.scorePercent in 0.0..100.0 &&
                         receipt.results.map { it.questionId } == old.questions.map { it.id } &&
                         old.questions.zip(receipt.results).all { (q, r) -> q.acceptsQuizFeedback(r) }
+                    if (valid) pendingSubmissionOwner = owner.generation
                     state.update { if (valid) it.copy(phase = QuizPhase.RESULT, result = receipt)
                         else it.copy(phase = QuizPhase.SUBMIT_FAILED, invalidContent = true) }
                 }
             }
         }
+    }
+
+    fun consumeSubmissionNotification(): String? = pendingSubmissionOwner.also {
+        pendingSubmissionOwner = null
     }
 
     fun tryAgain() {

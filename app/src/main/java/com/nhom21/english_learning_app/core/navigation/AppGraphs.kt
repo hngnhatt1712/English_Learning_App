@@ -35,6 +35,11 @@ internal fun NavGraphBuilder.mainGraph(
     grammarPractice: @Composable (NavBackStackEntry) -> Unit = {},
     grammarQuiz: @Composable (NavBackStackEntry) -> Unit = {},
     statistics: @Composable () -> Unit = {},
+    profileEdit: @Composable () -> Unit = {},
+    profileChangePassword: @Composable () -> Unit = {},
+    profileNotifications: @Composable () -> Unit = {},
+    profileAppearance: @Composable () -> Unit = {},
+    profileContact: @Composable () -> Unit = {},
     content: @Composable (MainTab, NavBackStackEntry) -> Unit
 ) {
     navigation<MainGraph>(startDestination = startDestination) {
@@ -43,6 +48,11 @@ internal fun NavGraphBuilder.mainGraph(
         composable<Lesson> { content(MainTab.LESSON, it) }
         composable<Practice> { content(MainTab.PRACTICE, it) }
         composable<Profile> { content(MainTab.PROFILE, it) }
+        composable<ProfileEdit> { profileEdit() }
+        composable<ProfileChangePassword> { profileChangePassword() }
+        composable<ProfileNotifications> { profileNotifications() }
+        composable<ProfileAppearance> { profileAppearance() }
+        composable<ProfileContact> { profileContact() }
         composable<LearnRound> { learnRound(it) }
         composable<FlashcardLibrary> { flashcardLibrary() }
         composable<FlashcardReview> { flashcardReview() }

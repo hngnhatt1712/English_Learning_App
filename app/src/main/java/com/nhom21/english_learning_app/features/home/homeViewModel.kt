@@ -2,6 +2,7 @@ package com.nhom21.english_learning_app.features.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nhom21.english_learning_app.core.navigation.LessonFocusTarget
 import com.nhom21.english_learning_app.core.network.ApiResult
 import com.nhom21.english_learning_app.core.network.SessionSnapshot
 import com.nhom21.english_learning_app.core.network.TokenManager
@@ -37,11 +38,7 @@ class HomeViewModel private constructor(
     /** Keeps the existing repository-only JVM test seam; production uses the session-bound constructor. */
     internal constructor(homeRepository: HomeRepository) : this(homeRepository, null, { true })
 
-    private fun emptyState() = HomeUiState(
-        currentStreak = 0, learnedToday = false, levelName = "", currentTopicName = "",
-        topicOrder = 0, totalRounds = 0, flashcardCount = 0, reviewCount = 0, hasPracticeNotification = false,
-    )
-    private val _uiState = MutableStateFlow(emptyState())
+    private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
     private var loading = false
     private var visible = false
@@ -67,7 +64,7 @@ class HomeViewModel private constructor(
                 explicitRefreshPending = false
                 progressVersion = 0
                 loadedProgressVersion = 0
-                _uiState.value = emptyState()
+                _uiState.value = HomeUiState(ownerGeneration = session?.generation)
                 if (session != null) fetchHomeData()
             }
         }
@@ -84,7 +81,7 @@ class HomeViewModel private constructor(
         val id = ++requestId
         val requestVersion = progressVersion
         loadingProgressVersion = requestVersion
-        _uiState.update { it.copy(isLoading = true, errorMessage = null, refreshError = null) }
+        _uiState.update { it.copy(isLoading = true, refreshError = null) }
 
         requestJob = viewModelScope.launch {
             var succeeded = false
@@ -109,21 +106,20 @@ class HomeViewModel private constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                username = data.username.ifBlank { "User" },
-                                levelName = level?.name ?: "",
-                                totalStars = data.totalStars,
-                                maxStars = data.maxStars,
+                                username = data.username,
+                                level = level?.let { HomeLevelProgress(it.name, it.stars, it.maxStars) },
                                 currentStreak = streak?.current ?: 0,
                                 learnedToday = streak?.learnedToday ?: false,
-                                currentTopicName = currentTopic?.name ?: "",
-                                topicOrder = currentTopic?.topicOrder ?: 0,
+                                currentTopicName = currentTopic?.name,
+                                isNewTopic = currentTopic?.isNew,
+                                lessonTarget = if (level != null && currentTopic?.round != null) {
+                                    LessonFocusTarget(level.id, currentTopic.id)
+                                } else null,
                                 currentRound = currentRoundNum,
                                 totalRounds = totalRoundsCount,
                                 progressPercent = progress,
                                 flashcardCount = data.flashcardCount,
                                 reviewCount = data.reviewCount,
-                                hasPracticeNotification = (data.reviewCount) > 0,
-                                errorMessage = null,
                                 refreshError = null,
                                 hasLoadedData = true,
                                 progressSummary = session?.let { owner ->
@@ -165,17 +161,16 @@ class HomeViewModel private constructor(
     }
 
     /** A delayed review event must never dirty the replacement account's Home state. */
-    fun invalidateFlashcards(ownerGeneration: String) {
-        if (activeSession?.generation != ownerGeneration) return
+    fun invalidateFlashcards(ownerGeneration: String): Boolean {
+        if (activeSession?.generation != ownerGeneration) return false
         markRoundProgressDirty()
-        refresh()
+        return true
     }
 
     /** Refresh authoritative aggregates only for the owner of the confirmed quiz. */
     fun invalidateQuiz(ownerGeneration: String): Boolean {
         if (activeSession?.generation != ownerGeneration) return false
         markRoundProgressDirty()
-        refresh()
         return true
     }
 
@@ -197,14 +192,8 @@ class HomeViewModel private constructor(
 
     fun onMainPause() { mainVisible = false }
 
-    /** Also runs when returning from a future review/library destination. In-flight reads are shared. */
-    fun onPracticeOpened() { fetchHomeData() }
-
-    /**
-     * Chuyển tab trên thanh Bottom Navigation Bar
-     */
-    fun onTabSelected(tab: HomeTab) {
-        _uiState.update { it.copy(selectedTab = tab) }
+    fun refreshIfDirty() {
+        if (progressVersion > loadedProgressVersion) refresh()
     }
 
     /**

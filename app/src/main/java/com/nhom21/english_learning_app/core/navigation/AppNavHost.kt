@@ -22,6 +22,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.nhom21.english_learning_app.core.network.SessionEvents
+import com.nhom21.english_learning_app.core.network.TokenManager
+import com.nhom21.english_learning_app.core.notifications.NotificationLinks
+import com.nhom21.english_learning_app.core.notifications.NotificationTarget
+import java.io.IOException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onSubscription
 import com.nhom21.english_learning_app.features.auth.ForgotPasswordRoute
 import com.nhom21.english_learning_app.features.auth.LoginRoute
 import com.nhom21.english_learning_app.features.auth.SelectLevelRoute
@@ -44,7 +50,11 @@ import com.nhom21.english_learning_app.features.practice.PracticeHubRoute
 import com.nhom21.english_learning_app.features.practice.PracticeHubUiState
 import com.nhom21.english_learning_app.features.vocabulary.VocabularyQuizRoute
 import com.nhom21.english_learning_app.features.profile.ProfileViewModel
+import com.nhom21.english_learning_app.features.profile.ChangePasswordScreen
+import com.nhom21.english_learning_app.features.profile.EditProfileScreen
 import com.nhom21.english_learning_app.features.profile.ProfileRoute
+import com.nhom21.english_learning_app.features.profile.ProfileItem
+import com.nhom21.english_learning_app.features.profile.ProfilePlaceholder
 import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryRoute
 import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryViewModel
 import com.nhom21.english_learning_app.features.flashcard.FlashcardReviewRoute
@@ -55,23 +65,26 @@ import com.nhom21.english_learning_app.features.progress.ProgressRoute
 /**
  * Root Navigation Host for the application (Sprint 3).
  *
- * Auth and Main are separate nested graphs on one NavController. Login remains the
- * start destination until the separate Splash/session-validation task is implemented.
- * No token-only shortcut bypasses the server-confirmed selected-level decision.
+ * Splash confirms the initial destination. Auth and Main then share one NavController.
  */
 @Composable
 fun AppNavHost(
     navController: NavHostController = rememberNavController(),
-    startDestination: Any = Login, // temporary until Splash exists
+    startDestination: Any = Login,
     modifier: Modifier = Modifier,
-    sessionEvents: SessionEvents? = null
+    sessionEvents: SessionEvents? = null,
+    notificationLinks: NotificationLinks? = null,
+    tokens: TokenManager? = null
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
 
     if (sessionEvents != null) {
         LaunchedEffect(sessionEvents, navController, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                sessionEvents.sessionExpired.collect {
+                sessionEvents.sessionExpired.onSubscription {
+                    if (sessionEvents.isSessionExpired) emit(Unit)
+                }.collect {
+                    notificationLinks?.clear()
                     val isOnLogin = navController.currentBackStackEntry
                         ?.destination
                         ?.hasRoute<Login>() == true
@@ -83,6 +96,30 @@ fun AppNavHost(
 
     val currentEntry by navController.currentBackStackEntryAsState()
     val isInMain = currentEntry?.destination?.hierarchy?.any { it.hasRoute<MainGraph>() } == true
+    if (notificationLinks != null && tokens != null) {
+        val link by notificationLinks.pending.collectAsStateWithLifecycle()
+        val pending = link
+        val destinationEntry = currentEntry
+        LaunchedEffect(pending, destinationEntry) {
+            if (pending == null || destinationEntry == null) return@LaunchedEffect
+            // A cold-start graph can emit Home before NavHost has completed the initial transition.
+            destinationEntry.lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+            if (navController.currentBackStackEntry != destinationEntry) return@LaunchedEffect
+            if (isInMain) {
+                try {
+                    tokens.withCurrentSession { session ->
+                        if (pending.belongsTo(session.generation) &&
+                            navController.currentDestination?.hierarchy?.any { it.hasRoute<MainGraph>() } == true &&
+                            notificationLinks.consume(pending)
+                        ) navController.openNotificationTarget(pending.target)
+                    }
+                } catch (_: IOException) {
+                    // The request cannot be attributed to an authenticated session.
+                }
+            }
+            notificationLinks.consume(pending)
+        }
+    }
     // Share Home's existing review badge/state across all tabs, scoped to this login session.
     val mainEntry = if (isInMain) {
         remember(currentEntry) { navController.getBackStackEntry(MainGraph) }
@@ -113,6 +150,7 @@ fun AppNavHost(
                 login = {
                     LoginRoute(
                         onLoginSuccess = { selectedLevelId ->
+                            notificationLinks?.clear()
                             sessionEvents?.resetSession()
                             navController.applyCommand(AppNavTransitions.onLoginSuccess(selectedLevelId))
                         },
@@ -129,6 +167,7 @@ fun AppNavHost(
                 signup = {
                     SignupRoute(
                         onSignupSuccess = {
+                            notificationLinks?.clear()
                             sessionEvents?.resetSession()
                             navController.applyCommand(AppNavTransitions.onSignupSuccess())
                         },
@@ -161,6 +200,32 @@ fun AppNavHost(
             mainGraph(
                 startDestination = MainTab.entries.firstOrNull { it.destination == startDestination }
                     ?.destination ?: Home,
+                profileEdit = {
+                    val parent = remember { navController.getBackStackEntry(MainGraph) }
+                    val entry = remember { navController.getBackStackEntry(ProfileEdit) }
+                    EditProfileScreen(
+                        viewModel = hiltViewModel(parent),
+                        onBack = {
+                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                        },
+                        onSaved = {
+                            if (navController.currentBackStackEntry == entry) {
+                                homeViewModel?.markRoundProgressDirty()
+                                navController.popBackStack()
+                            }
+                        },
+                    )
+                },
+                profileChangePassword = {
+                    val parent = remember { navController.getBackStackEntry(MainGraph) }
+                    val entry = remember { navController.getBackStackEntry(ProfileChangePassword) }
+                    ChangePasswordScreen(viewModel = hiltViewModel(parent)) {
+                        if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                    }
+                },
+                profileNotifications = { ProfilePlaceholder(ProfileItem.Notifications) { navController.popBackStack() } },
+                profileAppearance = { ProfilePlaceholder(ProfileItem.Appearance) { navController.popBackStack() } },
+                profileContact = { ProfilePlaceholder(ProfileItem.Contact) { navController.popBackStack() } },
                 statistics = {
                     ProgressRoute(
                         home = homeViewModel,
@@ -190,8 +255,10 @@ fun AppNavHost(
                             navController.popBackStack(FlashcardLibrary, inclusive = true)
                             navController.selectMainTab(MainTab.LESSON)
                         },
-                        onChanged = { owner ->
-                            homeViewModel?.invalidateFlashcards(owner)
+                        onChanged = { owner, confirmed ->
+                            if (homeViewModel?.invalidateFlashcards(owner) == true && confirmed) {
+                                mainEntry?.savedStateHandle?.set(PROFILE_DIRTY_OWNER, owner)
+                            }
                         })
                 },
                 vocabularyQuizSetup = {
@@ -204,7 +271,7 @@ fun AppNavHost(
                         onSubmitted = { owner ->
                             if (homeViewModel?.invalidateQuiz(owner) == true) {
                                 // Store on MainGraph: Profile can be parked in a saved tab back stack.
-                                mainEntry?.savedStateHandle?.set("quizProfileDirty", owner)
+                                mainEntry?.savedStateHandle?.set(PROFILE_DIRTY_OWNER, owner)
                             }
                         },
                     )
@@ -277,7 +344,7 @@ fun AppNavHost(
                         onSubmitted = { owner ->
                             catalogViewModel?.markQuizDirty(owner)
                             if (homeViewModel?.invalidateQuiz(owner) == true) {
-                                mainEntry?.savedStateHandle?.set("quizProfileDirty", owner)
+                                mainEntry?.savedStateHandle?.set(PROFILE_DIRTY_OWNER, owner)
                             }
                         },
                     )
@@ -288,7 +355,12 @@ fun AppNavHost(
                         onExit = { navController.popBackStack() },
                         onSubmitted = {
                             navController.previousBackStackEntry?.savedStateHandle?.set("submittedRound", route.roundId)
-                            homeViewModel?.markRoundProgressDirty()
+                            homeViewModel?.let { home ->
+                                home.markRoundProgressDirty()
+                                home.uiState.value.ownerGeneration?.let { owner ->
+                                    mainEntry?.savedStateHandle?.set(PROFILE_DIRTY_OWNER, owner)
+                                }
+                            }
                         },
                         onFlashcardsChanged = { homeViewModel?.markRoundProgressDirty() },
                         onProgressChanged = { progress ->
@@ -300,7 +372,6 @@ fun AppNavHost(
                         onOpenLesson = { target ->
                             val lessonEntry = navController.getBackStackEntry(Lesson)
                             lessonEntry.savedStateHandle[LessonFocusTarget.KEY] = target.encode()
-                            homeViewModel?.markRoundProgressDirty()
                             // Pop the completed Round instead of stacking another Lesson/Result route.
                             navController.popBackStack(Lesson, inclusive = false)
                         },
@@ -317,17 +388,25 @@ fun AppNavHost(
                         val parent = remember(entry) { navController.getBackStackEntry(MainGraph) }
                         HomeRoute(
                             viewModel = hiltViewModel(parent),
-                            onNavigateToLesson = { navController.selectMainTab(MainTab.LESSON) },
-                            onNavigateToPractice = { navController.selectMainTab(MainTab.PRACTICE) },
-                            onNavigateToProgress = { navController.navigate(Statistics) { launchSingleTop = true } },
-                            onNavigateToFlashcards = { navController.navigate(FlashcardLibrary) { launchSingleTop = true } },
+                            onNavigateToLesson = { target ->
+                                if (navController.currentDestination?.hasRoute<Home>() == true) {
+                                    parent.savedStateHandle[LessonFocusTarget.KEY] = target?.let {
+                                        LessonFocusTarget(it.levelId, it.topicId).encode()
+                                    }
+                                    navController.selectMainTab(MainTab.LESSON)
+                                }
+                            },
+                            onNavigateToFlashcards = { navController.openFromHome(FlashcardLibrary) },
+                            onNavigateToReview = { navController.openFromHome(FlashcardReview) },
                         )
                     }
                     MainTab.LESSON -> {
                         val lesson = hiltViewModel<LessonViewModel>(entry)
+                        val parent = remember(entry) { navController.getBackStackEntry(MainGraph) }
                         LifecycleResumeEffect(Unit, lifecycleOwner = entry) {
                             val refresh = RoundProgressRefresh.consume(entry.savedStateHandle)
-                            val target = LessonFocusTarget.consume(entry.savedStateHandle)
+                            val target = LessonFocusTarget.consume(parent.savedStateHandle)
+                                ?: LessonFocusTarget.consume(entry.savedStateHandle)
                             if (target != null) lesson.openCompletionTarget(target, refresh)
                             else refresh?.let(lesson::refreshProgress)
                             onPauseOrDispose {}
@@ -360,17 +439,56 @@ fun AppNavHost(
                         )
                     }
                     MainTab.PROFILE -> {
-                        val profile = hiltViewModel<ProfileViewModel>(entry)
+                        val parent = remember(entry) { navController.getBackStackEntry(MainGraph) }
+                        val profile = hiltViewModel<ProfileViewModel>(parent)
                         LifecycleResumeEffect(Unit, lifecycleOwner = entry) {
-                            if (mainEntry?.savedStateHandle?.remove<String>("quizProfileDirty") != null) profile.loadProfile()
+                            val handle = parent.savedStateHandle
+                            val owner = handle.remove<String>(PROFILE_DIRTY_OWNER)
+                            profile.onResume(
+                                isDirty = owner != null && owner == homeViewModel?.uiState?.value?.ownerGeneration,
+                            )
                             onPauseOrDispose {}
                         }
-                        ProfileRoute(viewModel = profile,
-                            onLoggedOut = { navController.applyCommand(AppNavTransitions.onLogout()) })
+                        ProfileRoute(
+                            viewModel = profile,
+                            onOpenDestination = { destination ->
+                                if (navController.currentBackStackEntry == entry) {
+                                    navController.navigate(destination) { launchSingleTop = true }
+                                }
+                            },
+                            onLoggedOut = {
+                                val isCurrentSession = navController.currentDestination?.hierarchy
+                                    ?.any { it.hasRoute<MainGraph>() } == true &&
+                                    navController.getBackStackEntry(MainGraph) == parent
+                                if (isCurrentSession) navController.applyCommand(AppNavTransitions.onLogout())
+                            },
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+internal const val PROFILE_DIRTY_OWNER = "learningProfileDirtyOwner"
+
+private fun NavHostController.openNotificationTarget(target: NotificationTarget) {
+    if (target == NotificationTarget.REVIEW &&
+        currentDestination?.hasRoute<FlashcardReview>() == true &&
+        previousBackStackEntry?.destination?.hasRoute<Home>() == true
+    ) return
+    if (currentDestination?.hasRoute<Home>() != true && !popBackStack(Home, inclusive = false)) {
+        navigate(Home) {
+            popUpTo<MainGraph>()
+            launchSingleTop = true
+        }
+    }
+    if (target == NotificationTarget.REVIEW) openFromHome(FlashcardReview)
+}
+
+private fun NavHostController.openFromHome(destination: Any) {
+    if (currentDestination?.hasRoute<Home>() == true) {
+        navigate(destination) { launchSingleTop = true }
     }
 }
 

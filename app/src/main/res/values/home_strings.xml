@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_greeting">Hello %1$s</string>
+    <string name="home_greeting_generic">Hello!</string>
+    <string name="home_learning_ready">New lesson</string>
+    <string name="home_learning_in_progress">In progress</string>
+    <string name="home_learning_title">Learning path</string>
+    <string name="home_learning_empty">Browse lessons to keep learning.</string>
+    <string name="home_round_position">Round %1$d/%2$d</string>
+    <string name="home_start">Start</string>
+    <string name="home_continue">Continue</string>
+    <string name="home_view_lesson">View lessons</string>
+    <string name="home_flashcards">Flashcards</string>
+    <string name="home_review_today">Review today</string>
+    <string name="home_review_now">Review now</string>
+    <string name="home_no_review">No words due</string>
+    <string name="home_level_progress">Level progress</string>
+    <string name="home_level_unavailable">No level selected</string>
+    <string name="home_progress_details">View progress</string>
+    <string name="home_level_stars">%1$d/%2$d stars</string>
+    <string name="home_loading">Loading Home</string>
+    <string name="home_load_failed">Could not load Home.</string>
+    <string name="home_retry">Try again</string>
+    <string name="streak_badge_empty">No learning streak · 0 days</string>
+    <plurals name="streak_badge_days">
+        <item quantity="one">Learning streak · %1$d day in a row</item>
+        <item quantity="other">Learning streak · %1$d days in a row</item>
+    </plurals>
+    <plurals name="streak_badge_today">
+        <item quantity="one">Learning streak · %1$d day in a row · Studied today</item>
+        <item quantity="other">Learning streak · %1$d days in a row · Studied today</item>
+    </plurals>
+    <plurals name="home_review_due">
+        <item quantity="one">%1$d word due</item>
+        <item quantity="other">%1$d words due</item>
+    </plurals>
+</resources>

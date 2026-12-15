@@ -55,12 +55,14 @@ internal class ProgressViewModel(
     val uiState = state.asStateFlow()
     private var owner: SessionSnapshot? = null
     private var request: Job? = null
+    private var reviewRefreshPending = false
 
     init {
         viewModelScope.launch {
             sessions.distinctUntilChangedBy { it?.generation to it?.accessToken }.collect { session ->
                 request?.cancel()
                 request = null
+                reviewRefreshPending = false
                 owner = session
                 state.value = ProgressUiState(ownerGeneration = session?.generation)
                 if (session != null) refresh()
@@ -73,15 +75,28 @@ internal class ProgressViewModel(
         if (request?.isActive == true) return
         state.update { it.copy(isLoading = true, error = null) }
         request = viewModelScope.launch {
-            val result = getProgress(session)
-            currentCoroutineContext().ensureActive()
-            if (owner !== session || !isCurrent(session)) return@launch
-            state.update {
-                when (result) {
-                    is ApiResult.Success -> it.copy(progress = result.data, isLoading = false)
-                    is ApiResult.Failure -> it.copy(error = result.error.type, isLoading = false)
+            do {
+                reviewRefreshPending = false
+                val result = getProgress(session)
+                currentCoroutineContext().ensureActive()
+                if (owner !== session || !isCurrent(session)) return@launch
+                if (!reviewRefreshPending) {
+                    state.update {
+                        when (result) {
+                            is ApiResult.Success -> it.copy(progress = result.data, isLoading = false)
+                            is ApiResult.Failure -> it.copy(error = result.error.type, isLoading = false)
+                        }
+                    }
                 }
-            }
+            } while (reviewRefreshPending)
+        }
+    }
+
+    fun refreshAfterReview() {
+        if (request?.isActive == true) {
+            reviewRefreshPending = true
+        } else {
+            refresh()
         }
     }
 

@@ -1,563 +1,383 @@
 package com.nhom21.english_learning_app.features.home
 
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalResources
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import com.nhom21.english_learning_app.core.network.ApiErrorType
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.navigation.LessonFocusTarget
+import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
+import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaHeaderLogo
-import com.nhom21.english_learning_app.ui.theme.Baloo2
+import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
+import com.nhom21.english_learning_app.core.ui.components.ProgressPill
+import com.nhom21.english_learning_app.core.ui.components.ProgressPillTone
+import com.nhom21.english_learning_app.core.ui.components.StreakBadge
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
-import com.nhom21.english_learning_app.ui.theme.Quicksand
+import com.nhom21.english_learning_app.ui.theme.OwlaType
+import com.nhom21.english_learning_app.ui.theme.roundColors
 
-/**
- * Giao diện Home (HomeScreen) của ứng dụng Owla English bám sát thiết kế 3D Cartoon.
- */
 @Composable
 fun HomeScreen(
+    uiState: HomeUiState,
     modifier: Modifier = Modifier,
-    uiState: HomeUiState = HomeUiState(),
     onContinueClick: () -> Unit = {},
     onReviewClick: () -> Unit = {},
     onFlashcardClick: () -> Unit = {},
-    onStarsClick: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
-    val isDark = isSystemInDarkTheme()
-
-    val backgroundColor = if (isDark) OwlaColors.DarkBackground else OwlaColors.LightBackground
-    val surfaceColor = if (isDark) OwlaColors.DarkSurface else OwlaColors.LightSurface
-    val textPrimary = if (isDark) OwlaColors.DarkTextPrimary else OwlaColors.LightTextPrimary
-    val textSecondary = if (isDark) OwlaColors.DarkTextSecondary else OwlaColors.LightTextSecondary
-    val borderColor = if (isDark) OwlaColors.DarkBorder else OwlaColors.LightBorder
-
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = backgroundColor
+    val colors = roundColors()
+    Box(
+        modifier.fillMaxSize().background(colors.background),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            // 1. Header (Mascot Avatar, "Hello {username}", Streak Badge)
-            HomeHeader(
-                username = uiState.username,
-                subtitle = uiState.greetingSubtitle,
-                currentStreak = uiState.currentStreak,
-                isDark = isDark
+        when {
+            uiState.hasLoadedData -> Column(
+                Modifier.widthIn(max = 600.dp).fillMaxSize()
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                HomeHeader(uiState)
+                LearningCard(uiState, onContinueClick)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val sideBySide = maxWidth >= 328.dp && LocalDensity.current.fontScale <= 1.15f
+                    if (sideBySide) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            FlashcardsCard(uiState.flashcardCount, onFlashcardClick, Modifier.weight(1f))
+                            ReviewCard(uiState, onReviewClick, Modifier.weight(1f))
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            FlashcardsCard(uiState.flashcardCount, onFlashcardClick)
+                            ReviewCard(uiState, onReviewClick)
+                        }
+                    }
+                }
+                LevelProgressCard(uiState.level)
+            }
+            uiState.refreshError != null -> HomeError(uiState.refreshError, onRetry)
+            else -> HomeLoading()
+        }
+        if (uiState.hasLoadedData && uiState.isLoading) {
+            LinearProgressIndicator(
+                Modifier.fillMaxWidth().height(2.dp).align(Alignment.TopCenter),
+                color = colors.primaryFace,
+                trackColor = colors.border,
             )
-
-            // 2. Thẻ bài học chính (Current Learning Topic 3D Card)
-            CurrentTopicCard(
-                uiState = uiState,
-                surfaceColor = surfaceColor,
-                borderColor = borderColor,
-                textPrimary = textPrimary,
-                textSecondary = textSecondary,
-                onContinueClick = onContinueClick
-            )
-
-            // 3. Thẻ thống kê giữa (Flashcards & Total Stars)
-            HomeMiddleStatTiles(
-                uiState = uiState,
-                surfaceColor = surfaceColor,
-                borderColor = borderColor,
-                textPrimary = textPrimary,
-                textSecondary = textSecondary,
-                onFlashcardClick = onFlashcardClick,
-                onStarsClick = onStarsClick
-            )
-
-            // 4. Thẻ Ôn tập hôm nay (Review Today 3D Card)
-            ReviewTodayCard(
-                reviewCount = uiState.reviewCount,
-                surfaceColor = surfaceColor,
-                borderColor = borderColor,
-                textPrimary = textPrimary,
-                textSecondary = textSecondary,
-                onReviewClick = onReviewClick
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
-/**
- * Component Header gồm Logo Owla, lời chào tên người dùng và Badge Streak.
- */
 @Composable
-private fun HomeHeader(
-    username: String,
-    subtitle: String,
-    currentStreak: Int,
-    isDark: Boolean
-) {
+private fun HomeHeader(state: HomeUiState) {
+    val colors = roundColors()
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Cụm Avatar + Tên người dùng
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Circle Avatar chứa Mascot Owla
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFE8F6F4)),
-                contentAlignment = Alignment.Center
-            ) {
-                OwlaHeaderLogo(
-                    contentDescription = null,
-                    modifier = Modifier.size(44.dp)
-                )
-            }
-
-            Column {
-                Text(
-                    text = "Hello $username",
-                    fontFamily = Baloo2,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    color = if (isDark) OwlaColors.DarkTextPrimary else OwlaColors.LightTextPrimary,
-                    lineHeight = 26.sp
-                )
-                Text(
-                    text = subtitle,
-                    fontFamily = Quicksand,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
-                    color = if (isDark) OwlaColors.DarkTextSecondary else OwlaColors.LightTextSecondary
-                )
-            }
-        }
-
-        // Badge Streak 🔥
-        Surface(
-            shape = RoundedCornerShape(9999.dp),
-            color = if (isDark) OwlaColors.DarkSurface else Color(0xFFFFF5F2),
-            border = BorderStroke(1.5.dp, OwlaColors.AccentBase.copy(alpha = 0.5f))
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_streak),
-                    contentDescription = "Streak Flame Icon",
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = "$currentStreak",
-                    fontFamily = Baloo2,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = if (isDark) OwlaColors.DarkTextPrimary else Color(0xFF1F2933)
-                )
-            }
+        OwlaHeaderLogo(contentDescription = null, modifier = Modifier.size(44.dp))
+        Text(
+            text = if (state.username.isBlank()) stringResource(R.string.home_greeting_generic)
+                else stringResource(R.string.home_greeting, state.username),
+            modifier = Modifier.weight(1f).semantics { heading() },
+            style = OwlaType.h1,
+            color = colors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        key(state.ownerGeneration) {
+            StreakBadge(streak = state.currentStreak, learnedToday = state.learnedToday)
         }
     }
 }
 
-/**
- * Component Thẻ Bài học chính (Main Learning Topic Card 3D).
- */
 @Composable
-private fun CurrentTopicCard(
-    uiState: HomeUiState,
-    surfaceColor: Color,
-    borderColor: Color,
-    textPrimary: Color,
-    textSecondary: Color,
-    onContinueClick: () -> Unit
-) {
+private fun LearningCard(state: HomeUiState, onClick: () -> Unit) {
+    val colors = roundColors()
+    val topicName = state.currentTopicName
+    val action = when {
+        state.currentRound <= 0 -> R.string.home_view_lesson
+        state.isNewTopic == true -> R.string.home_start
+        state.isNewTopic == false -> R.string.home_continue
+        else -> R.string.home_view_lesson
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = surfaceColor,
-        border = BorderStroke(1.5.dp, borderColor),
-        shadowElevation = 2.dp
+        color = lerp(colors.surface, colors.primaryFace, 0.08f),
+        border = BorderStroke(2.dp, colors.border),
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    // Pill Badge: "Đang học · Level 1"
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                color = OwlaColors.PrimaryBase.copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(9999.dp)
-                            )
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = "${uiState.learningStatus} · ${uiState.levelName}",
-                            fontFamily = Baloo2,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = OwlaColors.PrimaryBase
-                        )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val eyebrow = when (state.isNewTopic) {
+                        true -> R.string.home_learning_ready
+                        false -> R.string.home_learning_in_progress
+                        null -> null
                     }
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    // Tên Topic: "Food and drinks"
+                    if (topicName != null && eyebrow != null) {
+                        Text(stringResource(eyebrow), style = OwlaType.caption.copy(fontSize = 14.sp), color = colors.accentInk)
+                    }
                     Text(
-                        text = uiState.currentTopicName,
-                        fontFamily = Baloo2,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp,
-                        color = textPrimary,
-                        lineHeight = 28.sp
+                        text = topicName ?: stringResource(R.string.home_learning_title),
+                        modifier = Modifier.semantics { heading() },
+                        style = OwlaType.h1,
+                        color = colors.ink,
                     )
-
-                    // Subtitle: "Topic 2 · Round 3/5"
-                    Text(
-                        text = "Topic ${uiState.topicOrder} · Round ${uiState.currentRound}/${uiState.totalRounds}",
-                        fontFamily = Quicksand,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        color = textSecondary
-                    )
+                    val levelName = state.level?.name
+                    if (!levelName.isNullOrBlank()) Text(levelName, style = OwlaType.body, color = colors.ink)
+                    if (state.currentRound > 0) {
+                        Text(stringResource(R.string.home_round_position, state.currentRound, state.totalRounds),
+                            style = OwlaType.caption.copy(fontSize = 14.sp), color = colors.accentInk)
+                    } else if (topicName == null) {
+                        Text(stringResource(R.string.home_learning_empty), style = OwlaType.body, color = colors.ink)
+                    }
                 }
-
-                // Hình minh họa Mascot Owla
-                Image(
-                    painter = painterResource(id = R.drawable.ic_owla),
-                    contentDescription = "Mascot Owla Learning",
-                    modifier = Modifier
-                        .size(80.dp)
-                        .padding(start = 8.dp)
+                OwlaMascot(modifier = Modifier.size(80.dp), animationsEnabled = false)
+            }
+            if (state.currentRound > 0) {
+                LinearProgressIndicator(
+                    progress = { state.progressPercent.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(8.dp),
+                    color = colors.primaryFace,
+                    trackColor = colors.border,
                 )
             }
-
-            // Thanh tiến độ Progress Bar
-            LinearProgressIndicator(
-                progress = { uiState.progressPercent.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(9999.dp)),
-                color = OwlaColors.PrimaryBase,
-                trackColor = Color(0xFFE5E9EC),
-                strokeCap = StrokeCap.Round
-            )
-
-            // Nút 3D "Tiếp tục"
-            Owla3DButton(
-                text = if (uiState.currentRound == 1) "Bắt đầu" else "Tiếp tục",
-                onClick = onContinueClick,
-                baseColor = OwlaColors.PrimaryBase,
-                shadowColor = OwlaColors.PrimaryShadow,
-                height = 50.dp
-            )
+            HomePrimaryButton(stringResource(action), onClick)
         }
     }
 }
 
-/**
- * Component 2 Thẻ thống kê nhỏ ở giữa (Flashcards & Tổng số sao).
- */
 @Composable
-private fun HomeMiddleStatTiles(
-    uiState: HomeUiState,
-    surfaceColor: Color,
-    borderColor: Color,
-    textPrimary: Color,
-    textSecondary: Color,
-    onFlashcardClick: () -> Unit,
-    onStarsClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Tile trái: Flashcard
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .clickable { onFlashcardClick() },
-            shape = RoundedCornerShape(20.dp),
-            color = surfaceColor,
-            border = BorderStroke(1.5.dp, borderColor),
-            shadowElevation = 1.dp
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .background(
-                            color = OwlaColors.PrimaryBase.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(12.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_flashcard),
-                        contentDescription = "Flashcard Icon",
-                        tint = OwlaColors.PrimaryBase,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+private fun FlashcardsCard(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = roundColors()
+    HomeActionCard(onClick, modifier) {
+        TileIcon(R.drawable.ic_flashcard, colors.primaryFace)
+        Text(count.toString(), style = OwlaType.h1, color = colors.ink)
+        Text(stringResource(R.string.home_flashcards), style = OwlaType.body, color = colors.ink)
+    }
+}
 
-                Column {
-                    Text(
-                        text = uiState.flashcardCount.toString(),
-                        fontFamily = Baloo2,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        color = textPrimary,
-                        lineHeight = 24.sp
-                    )
-                    Text(
-                        text = "từ Flashcard",
-                        fontFamily = Quicksand,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
-                        color = textSecondary
-                    )
-                }
-            }
+@Composable
+private fun ReviewCard(state: HomeUiState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = roundColors()
+    val reviewTitle = stringResource(R.string.home_review_today)
+    if (state.canOpenReview) {
+        HomeActionCard(onClick, modifier, accent = true, actionLabel = stringResource(R.string.home_review_now)) {
+            TileIcon(R.drawable.ic_clock, OwlaColors.AccentBase)
+            Text(reviewTitle, style = OwlaType.h2, color = colors.ink)
+            Text(pluralStringResource(R.plurals.home_review_due, state.reviewCount, state.reviewCount),
+                style = OwlaType.body, color = colors.ink)
         }
-
-        // Tile phải: Tổng số sao
+    } else {
         Surface(
-            modifier = Modifier
-                .weight(1f)
-                .clickable { onStarsClick() },
-            shape = RoundedCornerShape(20.dp),
-            color = surfaceColor,
-            border = BorderStroke(1.5.dp, borderColor),
-            shadowElevation = 1.dp
+            modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = colors.surface,
+            border = BorderStroke(2.dp, colors.border),
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_star),
-                    contentDescription = "Star Icon",
-                    tint = Color(0xFFFFC93C),
-                    modifier = Modifier.size(38.dp)
-                )
-
-                Column {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = "${uiState.totalStars}",
-                            fontFamily = Baloo2,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                            color = textPrimary,
-                            lineHeight = 24.sp
-                        )
-                        Text(
-                            text = "/${uiState.maxStars}",
-                            fontFamily = Baloo2,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            color = textSecondary
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.progress_title),
-                        fontFamily = Quicksand,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
-                        color = textSecondary
-                    )
-                }
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                OwlaMascot(OwlaExpression.Sleepy, Modifier.size(32.dp), animationsEnabled = false)
+                Text(reviewTitle, style = OwlaType.h2, color = colors.ink)
+                Text(stringResource(R.string.home_no_review), style = OwlaType.body, color = colors.ink)
             }
         }
     }
 }
 
-/**
- * Component Thẻ Ôn tập hôm nay (Review Today 3D Card).
- */
 @Composable
-private fun ReviewTodayCard(
-    reviewCount: Int,
-    surfaceColor: Color,
-    borderColor: Color,
-    textPrimary: Color,
-    textSecondary: Color,
-    onReviewClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = surfaceColor,
-        border = BorderStroke(1.5.dp, borderColor),
-        shadowElevation = 1.dp
-    ) {
+private fun LevelProgressCard(level: HomeLevelProgress?) {
+    val colors = roundColors()
+    HomeActionCard {
         Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Icon Đồng hồ cam
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .background(
-                        color = Color(0xFFFFF5F2),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_clock),
-                    contentDescription = "Clock Review Icon",
-                    tint = OwlaColors.AccentBase,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
+            TileIcon(R.drawable.ic_star, OwlaColors.SecondaryBase)
+            Text(stringResource(R.string.home_level_progress), style = OwlaType.h2, color = colors.ink,
+                modifier = Modifier.weight(1f).semantics { heading() })
+        }
+        if (level == null) {
+            Text(stringResource(R.string.home_level_unavailable), style = OwlaType.body, color = colors.ink)
+        } else {
+            Text(level.name, style = OwlaType.body, color = colors.ink)
+            Text(stringResource(R.string.home_level_stars, level.stars, level.maxStars), style = OwlaType.h1, color = colors.ink)
+            ProgressPill(level.stars, level.maxStars, caption = null, stars = null, tone = ProgressPillTone.Secondary)
+        }
+    }
+}
 
-            // Tiêu đề & phụ đề
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Ôn tập hôm nay",
-                    fontFamily = Baloo2,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = textPrimary,
-                    lineHeight = 22.sp
-                )
-                Text(
-                    text = "$reviewCount từ cần ôn",
-                    fontFamily = Quicksand,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
-                    color = textSecondary
-                )
-            }
-
-            // Nút 3D Accent "Ôn ngay"
-            Owla3DButton(
-                text = "Ôn ngay",
-                onClick = onReviewClick,
-                baseColor = OwlaColors.AccentBase,
-                shadowColor = OwlaColors.AccentShadow,
-                modifier = Modifier.width(105.dp),
-                height = 44.dp
+@Composable
+private fun HomeActionCard(
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    accent: Boolean = false,
+    actionLabel: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = roundColors()
+    val shape = RoundedCornerShape(28.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val depth = 4.dp
+    val offset by animateDpAsState(if (pressed) depth else 0.dp, tween(if (pressed) 80 else 120), label = "Home card press")
+    val face = if (accent) lerp(colors.surface, OwlaColors.AccentBase, 0.10f) else colors.surface
+    val clickModifier = if (onClick == null) Modifier else Modifier.clickable(
+        interactionSource = interaction, indication = null, role = Role.Button,
+        onClickLabel = actionLabel, onClick = onClick,
+    )
+    Box(modifier.fillMaxWidth().then(clickModifier).padding(bottom = depth)) {
+        Box(Modifier.matchParentSize().offset(y = depth).background(colors.border, shape))
+        Column(
+            Modifier.fillMaxWidth().offset(y = offset).background(face, shape)
+                .border(2.dp, colors.border, shape).heightIn(min = 48.dp).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            content = content,
+        )
+        if (onClick != null) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = colors.accentInk,
+                modifier = Modifier.align(Alignment.TopEnd).offset(y = offset).padding(12.dp).size(18.dp),
             )
         }
     }
 }
 
-// ---------------------------------------------------------------------------
-// PREVIEWS
-// ---------------------------------------------------------------------------
-
-@Preview(name = "1. Home Screen (Light)", showBackground = true)
 @Composable
-fun HomeScreenPreview() {
-    HomeScreen()
+private fun TileIcon(@DrawableRes icon: Int, tint: Color) {
+    Box(
+        Modifier.size(32.dp).background(tint.copy(alpha = 0.15f), RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp))
+    }
 }
 
-@Preview(
-    name = "2. Home Screen (Dark Mode)",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
 @Composable
-fun HomeScreenDarkModePreview() {
-    HomeScreen(uiState = HomeUiState(username = "User", currentStreak = 5))
+private fun HomeLoading() {
+    val colors = roundColors()
+    val label = stringResource(R.string.home_loading)
+    Column(
+        Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(label, style = OwlaType.body, color = colors.ink)
+        for (height in listOf(48.dp, 192.dp, 100.dp, 128.dp)) {
+            Box(Modifier.fillMaxWidth().height(height).background(colors.border, RoundedCornerShape(28.dp)))
+        }
+    }
 }
 
-/**
- * Stateful Route cho HomeScreen kết nối ViewModel.
- */
+@Composable
+private fun HomeError(error: ApiErrorType, onRetry: () -> Unit) {
+    val colors = roundColors()
+    Column(
+        Modifier.widthIn(max = 420.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    ) {
+        OwlaMascot(OwlaExpression.Offline, Modifier.size(128.dp), animationsEnabled = false)
+        Text(
+            stringResource(if (error == ApiErrorType.NETWORK) R.string.lesson_error_network else R.string.home_load_failed),
+            style = OwlaType.body,
+            color = colors.ink,
+        )
+        HomePrimaryButton(stringResource(R.string.home_retry), onRetry)
+    }
+}
+
+@Composable
+private fun HomePrimaryButton(title: String, onClick: () -> Unit) {
+    Owla3DButton(
+        text = title, onClick = onClick, height = 56.dp, pressDepth = 6.dp,
+        textColor = OwlaColors.LightTextPrimary, labelStyle = OwlaType.button.copy(fontSize = 18.sp),
+    )
+}
+
 @Composable
 fun HomeRoute(
+    viewModel: HomeViewModel,
+    onNavigateToLesson: (LessonFocusTarget?) -> Unit,
+    onNavigateToFlashcards: () -> Unit,
+    onNavigateToReview: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: HomeViewModel = hiltViewModel(),
-    onNavigateToLesson: () -> Unit = {},
-    onNavigateToPractice: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {},
-    onNavigateToFlashcards: () -> Unit = onNavigateToPractice,
-    onNavigateToProgress: () -> Unit = onNavigateToProfile,
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
     val resources = LocalResources.current
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()
         onPauseOrDispose { viewModel.onPause() }
     }
-    LaunchedEffect(uiState.refreshErrorId, uiState.refreshError) {
-        uiState.refreshError?.let {
-            val message = if (it == ApiErrorType.NETWORK) R.string.home_refresh_network else R.string.home_refresh_failed
-            if (snackbars.showSnackbar(resources.getString(message), resources.getString(R.string.lesson_try_again)) == SnackbarResult.ActionPerformed) {
+    LaunchedEffect(state.refreshErrorId, state.refreshError, state.hasLoadedData) {
+        val error = state.refreshError
+        if (state.hasLoadedData && error != null) {
+            val message = if (error == ApiErrorType.NETWORK) R.string.home_refresh_network else R.string.home_refresh_failed
+            if (snackbars.showSnackbar(resources.getString(message), resources.getString(R.string.home_retry)) == SnackbarResult.ActionPerformed) {
                 viewModel.refresh()
             }
         }
@@ -565,12 +385,44 @@ fun HomeRoute(
 
     Box(modifier.fillMaxSize()) {
         HomeScreen(
-            uiState = uiState,
-            onContinueClick = onNavigateToLesson,
-            onReviewClick = onNavigateToPractice,
+            uiState = state,
+            onContinueClick = { onNavigateToLesson(state.lessonTarget) },
             onFlashcardClick = onNavigateToFlashcards,
-            onStarsClick = onNavigateToProgress
+            onReviewClick = { if (viewModel.uiState.value.canOpenReview) onNavigateToReview() },
+            onRetry = viewModel::refresh,
         )
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
 }
+
+@Preview(name = "Home — new learner", showBackground = true, widthDp = 360)
+@Composable
+fun HomeScreenPreview() {
+    HomeScreen(previewState())
+}
+
+@Preview(name = "Home — learned today, dark, font 130%", showBackground = true,
+    widthDp = 320, fontScale = 1.3f, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun HomeScreenDarkModePreview() {
+    HomeScreen(previewState().copy(
+        username = "nguyen_hoang_long_username",
+        currentStreak = 12,
+        learnedToday = true,
+        isNewTopic = false,
+        currentRound = 3,
+        flashcardCount = 24,
+        reviewCount = 8,
+    ))
+}
+
+private fun previewState() = HomeUiState(
+    hasLoadedData = true,
+    isLoading = false,
+    username = "Owla",
+    isNewTopic = true,
+    currentTopicName = "Self & Family",
+    level = HomeLevelProgress("Beginner (A1)", 0, 45),
+    currentRound = 1,
+    totalRounds = 5,
+)
