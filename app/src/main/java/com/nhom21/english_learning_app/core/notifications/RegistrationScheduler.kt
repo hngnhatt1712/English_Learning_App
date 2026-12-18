@@ -27,9 +27,7 @@ class RegistrationScheduler @Inject constructor(
     fun start() {
         scope.launch {
             tokens.registration.map { state ->
-                if (state.session != null && (state.requestId == null ||
-                        state.status == "synced" && state.notificationReadyAt == null)
-                ) tokens.resumeRegistration()
+                if (state.session != null && state.requestId == null) tokens.resumeRegistration()
                 state.requestId?.takeIf { state.session != null && state.status == "pending" }
             }.distinctUntilChanged().onEach { request ->
                 if (request != null) {

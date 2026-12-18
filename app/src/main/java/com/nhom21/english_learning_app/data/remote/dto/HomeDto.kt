@@ -18,9 +18,9 @@ data class StreakDto(
 @Serializable
 data class HomeLevelDto(
     val id: String = "",
-    val name: String = "",
+    val name: String = "Level 1",
     val stars: Int = 0,
-    val maxStars: Int = 0
+    val maxStars: Int = 135
 )
 
 /**
@@ -29,12 +29,12 @@ data class HomeLevelDto(
 @Serializable
 data class CurrentTopicDto(
     val id: String = "",
-    val name: String = "",
+    val name: String = "Food and drinks",
+    val topicOrder: Int = 1,
     val lessonId: String? = null,
     val round: HomeRoundDto? = null,
     val roundsTotal: Int = 5,
-    val progressPercent: Float? = null,
-    val isNew: Boolean? = null,
+    val progressPercent: Float? = null
 )
 
 @Serializable
@@ -49,11 +49,11 @@ data class HomeRoundDto(
  */
 @Serializable
 data class HomeDataDto(
-    val username: String = "",
+    val username: String = "User",
     val level: HomeLevelDto? = null,
     val streak: StreakDto? = null,
     val totalStars: Int = 0,
-    val maxStars: Int = 0,
+    val maxStars: Int = 135,
     val currentTopic: CurrentTopicDto? = null,
     val flashcardCount: Int = 0,
     val reviewCount: Int = 0

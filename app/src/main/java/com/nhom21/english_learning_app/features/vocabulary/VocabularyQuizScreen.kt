@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.R
-import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.ui.components.FeedbackSheet
 import com.nhom21.english_learning_app.core.ui.components.ProgressPill
 import com.nhom21.english_learning_app.core.ui.components.VocabularyAudioState
@@ -46,7 +45,7 @@ internal fun VocabularyQuizRoute(
     val playing = state.phase in listOf(QuizPhase.PLAYING, QuizPhase.SUBMITTING, QuizPhase.SUBMIT_FAILED)
     BackHandler(enabled = playing) { confirmingExit = true }
     LaunchedEffect(state.result?.quizAttemptId) {
-        viewModel.consumeSubmissionNotification()?.let(onSubmitted)
+        if (state.phase == QuizPhase.RESULT) state.ownerGeneration?.let(onSubmitted)
     }
     when (state.phase) {
         QuizPhase.SETUP -> VocabularyQuizSetupScreen(state, onBack, viewModel::selectTopic,
@@ -67,14 +66,7 @@ internal fun VocabularyQuizRoute(
                 } else {
                     Text(stringResource(R.string.quiz_submit_failed), style = OwlaType.h1, color = roundColors().ink)
                     QuizError(state.error, state.invalidContent)
-                    val failure = state.error
-                    val rejected = when (failure?.httpStatus) {
-                        401 -> failure.type == ApiErrorType.UNAUTHORIZED
-                        403 -> failure.type == ApiErrorType.TOPIC_LOCKED || failure.type == ApiErrorType.FORBIDDEN
-                        404 -> failure.type == ApiErrorType.NOT_FOUND
-                        422 -> failure.type == ApiErrorType.VALIDATION_ERROR
-                        else -> false
-                    }
+                    val rejected = state.error?.httpStatus?.let { it in 400..499 } == true
                     Text(stringResource(if (rejected) R.string.quiz_submit_rejected else R.string.quiz_submit_uncertain),
                         style = OwlaType.body, color = roundColors().ink)
                 }

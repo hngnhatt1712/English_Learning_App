@@ -1,12 +1,11 @@
 package com.nhom21.english_learning_app.core.navigation
 
 import com.nhom21.english_learning_app.features.grammar.list.GrammarListMode
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
  * Centralized type-safe route definitions for Navigation Compose.
- * Splash validates the session before this navigation graph is shown.
+ * Splash route is intentionally deferred to a subsequent task.
  */
 @Serializable
 data object AuthGraph
@@ -73,26 +72,6 @@ internal data class GrammarQuizGame(val lessonId: String)
 data object Profile
 
 @Serializable
-@SerialName("profile/edit")
-internal data object ProfileEdit
-
-@Serializable
-@SerialName("profile/change-password")
-internal data object ProfileChangePassword
-
-@Serializable
-@SerialName("profile/notifications")
-internal data object ProfileNotifications
-
-@Serializable
-@SerialName("profile/appearance")
-internal data object ProfileAppearance
-
-@Serializable
-@SerialName("profile/contact")
-internal data object ProfileContact
-
-@Serializable
 data object ForgotPassword
 
 /**
@@ -111,7 +90,8 @@ enum class AuthDestination {
  * - `null` (or blank defensively) -> [AuthDestination.SelectLevel]
  * - Non-blank level UUID -> [AuthDestination.Home]
  *
- * Login and session restoration use the same decision. Signup enters [SelectLevel].
+ * Note: This function is used **exclusively** for the Login flow.
+ * The Signup flow always navigates directly to [SelectLevel].
  */
 fun routeAfterAuth(selectedLevelId: String?): AuthDestination {
     return if (selectedLevelId.isNullOrBlank()) {

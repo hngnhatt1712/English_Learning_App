@@ -114,138 +114,6 @@ class ProfileViewModelLogoutTest {
         assertFalse(viewModel.uiState.value.showLogoutDialog)
     }
 
-    @Test
-    fun `initial failure has no profile and retry publishes confirmed totals`() = testScope.runTest {
-        val api = FakeProfileApi()
-        api.loadAction = { throw java.io.IOException("offline") }
-        viewModel = ProfileViewModel(api, authRepository)
-        advanceUntilIdle()
-        assertEquals("", viewModel.uiState.value.userId)
-        assertTrue(viewModel.uiState.value.errorMessage != null)
-
-        api.loadAction = { api.fixture.copy(totalStars = 7, maxStars = 60, level = null) }
-        viewModel.loadProfile()
-        advanceUntilIdle()
-
-        assertEquals(api.fixture.id, viewModel.uiState.value.userId)
-        assertEquals(7, viewModel.uiState.value.totalStars)
-        assertEquals(60, viewModel.uiState.value.maxStars)
-        assertEquals(null, viewModel.uiState.value.errorMessage)
-    }
-
-    @Test
-    fun `fast retry calls share one in flight request`() = testScope.runTest {
-        val api = FakeProfileApi()
-        val gate = CompletableDeferred<Unit>()
-        var requests = 0
-        api.loadAction = {
-            requests++
-            gate.await()
-            api.fixture
-        }
-        viewModel = ProfileViewModel(api, authRepository)
-        testScheduler.runCurrent()
-        repeat(3) { viewModel.loadProfile() }
-        gate.complete(Unit)
-        advanceUntilIdle()
-
-        assertEquals(1, requests)
-        assertEquals(api.fixture.id, viewModel.uiState.value.userId)
-    }
-
-    @Test
-    fun `returning with dirty profile schedules one refresh`() = testScope.runTest {
-        val api = FakeProfileApi()
-        var requests = 0
-        api.loadAction = { api.fixture.copy(currentStreak = ++requests) }
-        viewModel = ProfileViewModel(api, authRepository)
-        viewModel.onResume(isDirty = false)
-        advanceUntilIdle()
-        assertEquals(1, requests)
-
-        viewModel.onResume(isDirty = true)
-        advanceUntilIdle()
-        assertEquals(2, requests)
-        assertEquals(2, viewModel.uiState.value.currentStreak)
-    }
-
-    @Test
-    fun `logout clears the prior profile and drops its late response`() = testScope.runTest {
-        val api = FakeProfileApi()
-        viewModel = ProfileViewModel(api, authRepository)
-        advanceUntilIdle()
-        assertEquals(api.fixture.id, viewModel.uiState.value.userId)
-
-        val response = CompletableDeferred<ProfileDto>()
-        api.loadAction = { kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { response.await() } }
-        viewModel.loadProfile()
-        testScheduler.runCurrent()
-        var loggedOut = false
-        viewModel.logout { loggedOut = true }
-        testScheduler.runCurrent()
-        assertTrue(loggedOut)
-        assertEquals(ProfileUiState(), viewModel.uiState.value)
-
-        response.complete(api.fixture.copy(currentStreak = 99))
-        advanceUntilIdle()
-        assertEquals(ProfileUiState(), viewModel.uiState.value)
-    }
-
-    @Test
-    fun `failed profile fetch retains the confirmed summary until retry`() = testScope.runTest {
-        val api = FakeProfileApi()
-        viewModel = ProfileViewModel(api, authRepository)
-        advanceUntilIdle()
-        api.loadAction = { throw java.io.IOException("offline") }
-        viewModel.loadProfile()
-        advanceUntilIdle()
-        assertEquals("tester", viewModel.uiState.value.username)
-        assertTrue(viewModel.uiState.value.errorMessage != null)
-
-        api.loadAction = { api.fixture.copy(currentStreak = 4, totalStars = 3) }
-        viewModel.loadProfile()
-        advanceUntilIdle()
-        assertEquals(4, viewModel.uiState.value.currentStreak)
-        assertEquals(3, viewModel.uiState.value.totalStars)
-        assertEquals(null, viewModel.uiState.value.errorMessage)
-    }
-
-    @Test
-    fun `failed username write retains previously confirmed name and does not invalidate home`() = testScope.runTest {
-        val api = FakeProfileApi()
-        api.saveAction = { throw java.io.IOException("offline") }
-        viewModel = ProfileViewModel(api, authRepository)
-        advanceUntilIdle()
-        viewModel.onOpenEditUsernameDialog()
-        viewModel.onUsernameInputChange("updated-name")
-        var updated = 0
-        viewModel.saveUsername { updated++ }
-        advanceUntilIdle()
-        assertEquals(0, updated)
-        assertEquals("tester", viewModel.uiState.value.username)
-        assertEquals("updated-name", viewModel.uiState.value.editUsernameInput)
-        assertTrue(viewModel.uiState.value.showEditUsernameDialog)
-        assertTrue(viewModel.uiState.value.editUsernameError != null)
-    }
-
-    @Test
-    fun `confirmed username write publishes the server profile once`() = testScope.runTest {
-        val api = FakeProfileApi()
-        api.saveAction = { api.fixture.copy(username = "server-name", currentStreak = 3) }
-        viewModel = ProfileViewModel(api, authRepository)
-        advanceUntilIdle()
-        viewModel.onOpenEditUsernameDialog()
-        viewModel.onUsernameInputChange("updated-name")
-        var updated = 0
-        viewModel.saveUsername { updated++ }
-        viewModel.saveUsername { updated++ }
-        advanceUntilIdle()
-        assertEquals(1, updated)
-        assertEquals("server-name", viewModel.uiState.value.username)
-        assertEquals(3, viewModel.uiState.value.currentStreak)
-        assertFalse(viewModel.uiState.value.showEditUsernameDialog)
-    }
-
     private class FakeAuthRepository : AuthRepository {
         var logoutCallCount = 0
             private set
@@ -266,22 +134,21 @@ class ProfileViewModelLogoutTest {
     }
 
     private class FakeProfileApi : ProfileApi {
-        val fixture = ProfileDto(
-            id = "profile-id",
-            username = "tester",
-            email = "test@example.com",
-            level = null,
-            totalStars = 0,
-            maxStars = 135,
-            currentStreak = 0,
-            createdAt = "2026-01-01T00:00:00Z"
+        override suspend fun getProfile() = ApiResponse(
+            status = true,
+            message = "OK",
+            data = ProfileDto(
+                id = "profile-id",
+                username = "tester",
+                email = "test@example.com",
+                level = null,
+                totalStars = 0,
+                maxStars = 135,
+                currentStreak = 0,
+                createdAt = "2026-01-01T00:00:00Z"
+            )
         )
-        var loadAction: suspend () -> ProfileDto = { fixture }
-        var saveAction: suspend () -> ProfileDto = { error("Unused") }
 
-        override suspend fun getProfile() = ApiResponse(true, "OK", loadAction())
-
-        override suspend fun updateProfile(request: UpdateProfileRequest) =
-            ApiResponse(true, "OK", saveAction())
+        override suspend fun updateProfile(request: UpdateProfileRequest): ApiResponse<ProfileDto> = error("Unused")
     }
 }

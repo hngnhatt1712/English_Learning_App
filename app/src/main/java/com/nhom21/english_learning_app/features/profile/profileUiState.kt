@@ -8,6 +8,7 @@ import com.nhom21.english_learning_app.features.home.HomeTab
  */
 object ProfileConstants {
     const val ADMIN_EMAIL = "daonhat1712@gmail.com"
+    const val DEFAULT_MAX_STARS = 135
 }
 
 /**
@@ -37,9 +38,9 @@ data class ProfileUiState(
     val userId: String = "",
     val username: String = "",
     val email: String = "",
-    val levelName: String = "",
+    val levelName: String = "Level 1",
     val totalStars: Int = 0,
-    val maxStars: Int = 0,
+    val maxStars: Int = ProfileConstants.DEFAULT_MAX_STARS,
     val currentStreak: Int = 0,
     val adminEmail: String = ProfileConstants.ADMIN_EMAIL,
 

@@ -1,8 +1,6 @@
 package com.nhom21.english_learning_app.core.navigation
 
 import com.nhom21.english_learning_app.core.network.SessionEvents
-import com.nhom21.english_learning_app.features.profile.ProfileItem
-import com.nhom21.english_learning_app.features.profile.profileMenuGroups
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -211,19 +209,6 @@ class AppNavigationTest {
         )
         assertEquals(listOf<Any>(MainGraph), stack)
         assertTrue(AppNavTransitions.applyToBackStack(stack, NavCommand.PopBackStack).isEmpty())
-    }
-
-    @Test
-    fun `profile groups expose every item with the intended destination`() {
-        val items = profileMenuGroups.flatMap { it.second } + ProfileItem.Logout
-        assertEquals(ProfileItem.entries, items)
-        assertEquals(
-            listOf(
-                Statistics, ProfileEdit, ProfileChangePassword, ProfileNotifications,
-                ProfileAppearance, ProfileAppearance, ProfileAppearance, ProfileContact, null,
-            ),
-            items.map { it.destination },
-        )
     }
 
     @Test
