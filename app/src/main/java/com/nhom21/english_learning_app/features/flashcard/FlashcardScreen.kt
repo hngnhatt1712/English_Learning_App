@@ -43,19 +43,12 @@ internal fun FlashcardReviewRoute(
     viewModel: FlashcardViewModel,
     onBack: () -> Unit,
     onLesson: () -> Unit,
-    onChanged: (String) -> Unit,
+    onChanged: (String, Boolean) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val changes by viewModel.changes.collectAsStateWithLifecycle()
-    var notified by remember(viewModel) { mutableLongStateOf(0L) }
-    var notifiedOwner by remember(viewModel) { mutableStateOf<String?>(null) }
     val notify = {
-        val owner = viewModel.uiState.value.ownerGeneration
-        if (notifiedOwner != owner) { notifiedOwner = owner; notified = 0 }
-        if (owner != null && viewModel.changes.value > notified) {
-            notified = viewModel.changes.value
-            onChanged(owner)
-        }
+        viewModel.consumeChange()?.let { (owner, confirmed) -> onChanged(owner, confirmed) }
     }
     LaunchedEffect(changes, state.ownerGeneration) { notify() }
     FlashcardScreen(state, viewModel::flip, viewModel::rate, viewModel::load,

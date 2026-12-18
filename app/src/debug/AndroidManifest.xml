@@ -29,6 +29,12 @@
             android:label="@string/round5_intro"
             android:taskAffinity="${applicationId}.round5demo"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".features.grammar.GrammarQuestionShowcaseActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:taskAffinity="${applicationId}.grammarshowcase"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

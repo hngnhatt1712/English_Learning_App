@@ -99,6 +99,8 @@ class RoundViewModel internal constructor(
     val progressRefresh = mutableProgressRefresh.asStateFlow()
     private val mutableFlashcardChanges = MutableStateFlow(0L)
     val flashcardChanges = mutableFlashcardChanges.asStateFlow()
+    private var notifiedProgressId: String? = null
+    private var notifiedFlashcardVersion = 0L
     private val completionController = completionSource?.let { RoundCompletionController(viewModelScope, it) }
     internal val completionState = completionController?.state ?: MutableStateFlow(RoundCompletionState()).asStateFlow()
     private var reviewLessonId: String? = null
@@ -110,6 +112,20 @@ class RoundViewModel internal constructor(
     internal fun openCompletionTopic(id: Long) = completionController?.openNextTopic(id)
     internal fun openCompletionLevel(id: Long) = completionController?.openNextLevel(id)
     internal fun claimCompletionNavigation(eventId: String) = completionController?.claimNavigation(eventId) == true
+
+    internal fun consumeProgressRefresh(): RoundProgressRefresh? {
+        val latest = mutableProgressRefresh.value ?: return null
+        if (notifiedProgressId == latest.eventId) return null
+        notifiedProgressId = latest.eventId
+        return latest
+    }
+
+    internal fun consumeFlashcardChanges(): Boolean {
+        val latest = mutableFlashcardChanges.value
+        if (latest == notifiedFlashcardVersion) return false
+        notifiedFlashcardVersion = latest
+        return true
+    }
 
     private fun recordProgressRefresh(result: RoundResult) {
         val next = RoundProgressRefresh.from(result)

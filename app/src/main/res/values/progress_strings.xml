@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="progress_back">Back</string>
+    <string name="progress_title">Learning progress</string>
+    <string name="progress_loading">Loading your progress</string>
+    <string name="progress_network">Check your connection and try again.</string>
+    <string name="progress_load_error">We couldn’t load your progress.</string>
+    <string name="progress_retry">Try again</string>
+    <string name="progress_refresh_error">Couldn’t refresh. Your latest loaded progress is still shown.</string>
+    <string name="progress_refresh">Refresh</string>
+    <string name="progress_overview_tab">Overview</string>
+    <string name="progress_practice_tab">Practice</string>
+    <string name="progress_history_tab">History</string>
+    <string name="progress_levels">Progress by level</string>
+    <string name="progress_history_title">Recent quizzes</string>
+    <string name="progress_history_empty">You haven’t taken any quizzes yet.</string>
+    <string name="progress_total_stars">Total stars</string>
+    <string name="progress_streak">Learning streak</string>
+    <string name="progress_streak_unavailable">Streak unavailable right now.</string>
+    <string name="progress_streak_start">Start your streak with a short lesson!</string>
+    <string name="progress_expanded">Expanded</string>
+    <string name="progress_collapsed">Collapsed</string>
+    <string name="progress_no_topics">No topics available yet.</string>
+    <string name="progress_topic_summary">%1$d / %2$d stars · %3$s</string>
+    <string name="progress_rounds">%1$d / %2$d rounds complete</string>
+    <string name="progress_vocabulary">Vocabulary</string>
+    <string name="progress_words_learned">Words learned</string>
+    <string name="progress_words_saved">In Flashcards</string>
+    <string name="progress_due">Due for review</string>
+    <string name="progress_review_now">Review now</string>
+    <string name="progress_nothing_due">No words due right now.</string>
+    <string name="progress_learning">Learning</string>
+    <string name="progress_reviewing">Reviewing</string>
+    <string name="progress_mastered">Mastered</string>
+    <string name="progress_skipped">Skipped</string>
+    <string name="progress_grammar">Grammar</string>
+    <string name="progress_grammar_attempted">Quizzes attempted</string>
+    <string name="progress_grammar_average">Average best score</string>
+    <string name="progress_no_result">No results yet</string>
+    <string name="progress_grammar_quiz">Grammar Quiz</string>
+    <string name="progress_vocabulary_quiz">Vocabulary Quiz</string>
+    <string name="progress_unknown_quiz">Quiz</string>
+    <string name="progress_correct">%1$d / %2$d correct</string>
+    <string name="progress_date_unavailable">Date unavailable</string>
+    <string name="progress_status_completed">Completed</string>
+    <string name="progress_status_unlocked">Unlocked</string>
+    <string name="progress_status_locked">Locked</string>
+    <string name="progress_status_unknown">Status unavailable</string>
+    <string name="progress_pair">%1$d / %2$d</string>
+    <string name="progress_date_time">%1$s · %2$s</string>
+    <plurals name="progress_streak_days">
+        <item quantity="one">%d day in a row</item>
+        <item quantity="other">%d days in a row</item>
+    </plurals>
+</resources>

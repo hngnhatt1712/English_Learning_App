@@ -67,4 +67,6 @@ service-account-key.json
 owla-backend.json
 /docs/
 /app/src/androidTest/
-/app/src/test/
+/app/src/test//app/google-services (2).json
+app/src/androidTest/
+app/src/testDebug/

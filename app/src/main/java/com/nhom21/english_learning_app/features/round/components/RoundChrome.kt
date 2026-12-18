@@ -55,11 +55,12 @@ internal fun RoundHeading(
     title: String,
     subtitle: String?,
     onExit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    closeDescription: String? = null,
 ) {
     val colors = roundColors()
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        RoundCloseButton(onExit)
+        RoundCloseButton(onExit, description = closeDescription)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, color = colors.accentInk, style = OwlaType.h1, textAlign = TextAlign.Center)
             if (subtitle != null) {

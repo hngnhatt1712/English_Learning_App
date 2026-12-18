@@ -233,7 +233,6 @@ class Round5ViewModelTest {
         model.selectPair(MatchingPair("l1", "r1"))
         runCurrent()
         model.nextMatchingQuestion("matching")
-        model.retry()
         runCurrent()
         val state = model.uiState.value as Round5UiState.Completed
         assertEquals(dto.toDomain(), state.result)
@@ -247,6 +246,12 @@ class Round5ViewModelTest {
         assertEquals("next-topic", state.result.unlocks.nextTopicId)
         assertEquals(5, result.streakDays)
         assertEquals(RepairedItems(1, 1), result.repaired)
+        assertEquals(2, repo.submissions.size)
+
+        model.retry()
+        runCurrent()
+        val retried = model.uiState.value as Round2UiState.Question
+        assertEquals("choice", retried.question.id)
         assertEquals(2, repo.submissions.size)
     }
 

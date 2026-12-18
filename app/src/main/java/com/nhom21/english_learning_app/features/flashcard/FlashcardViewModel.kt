@@ -63,12 +63,16 @@ internal class FlashcardViewModel internal constructor(
     val changes = changed.asStateFlow()
     private var request: Job? = null
     private var queueGeneration = 0L
+    private var notifiedChange = 0L
+    private var confirmedChange = 0L
 
     init {
         observeSession(reset = {
             request?.cancel()
             mutable.value = FlashcardUiState(loading = session != null, ownerGeneration = session?.generation)
             changed.value = 0
+            notifiedChange = 0
+            confirmedChange = 0
         }, load = ::load)
     }
 
@@ -104,6 +108,15 @@ internal class FlashcardViewModel internal constructor(
         }
     }
 
+    fun consumeChange(): Pair<String, Boolean>? {
+        val owner = mutable.value.ownerGeneration ?: return null
+        val latest = changed.value
+        if (latest == notifiedChange) return null
+        val confirmed = confirmedChange > notifiedChange
+        notifiedChange = latest
+        return owner to confirmed
+    }
+
     private fun failLoad(page: Int, error: ApiErrorType) {
         mutable.update { it.copy(loading = false, error = error, failedPage = page,
             loadingPage = null, paginationLoading = false, paginationError = error.takeIf { page > 1 }) }
@@ -136,7 +149,8 @@ internal class FlashcardViewModel internal constructor(
                         val done = state.reviewed + 1
                         mutable.value = state.copy(reviewed = done, back = false, submitting = false,
                             selected = null, error = null, complete = done == state.cards.size, lastReceipt = result.data)
-                        changed.value++
+                        confirmedChange = changed.value + 1
+                        changed.value = confirmedChange
                     }
                 }
                 is ApiResult.Failure -> {
