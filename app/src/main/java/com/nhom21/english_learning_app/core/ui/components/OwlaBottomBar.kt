@@ -3,7 +3,7 @@ package com.nhom21.english_learning_app.core.ui.components
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,7 +56,7 @@ fun OwlaBottomBar(
     modifier: Modifier = Modifier,
     hasPracticeNotification: Boolean = false
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isOwlaDarkTheme()
     val surface = if (isDark) OwlaColors.DarkSurface else OwlaColors.LightSurface
     val border = if (isDark) OwlaColors.DarkBorder else OwlaColors.LightBorder
     val active = if (isDark) OwlaBottomBarDefaults.DarkSelectedColor else OwlaBottomBarDefaults.SelectedColor

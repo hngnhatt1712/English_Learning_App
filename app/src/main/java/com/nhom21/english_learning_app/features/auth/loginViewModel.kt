@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.data.repository.AuthRepository
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiResult
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.startRetryCountdown
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,7 +90,7 @@ class LoginViewModel @Inject constructor(
         val current = _uiState.value
 
         // Step 1: Guard — D-B4
-        if (current.isLoading) return
+        if (current.isLoading || current.retrySeconds > 0) return
 
         // Step 2: Client-side validation — D-B3
         val trimmedIdentifier = current.identifier.trim()
@@ -124,6 +126,7 @@ class LoginViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isLoading = true,
+                responseError = null,
                 identifierError = null,
                 passwordError = null,
                 generalError = null,
@@ -150,6 +153,11 @@ class LoginViewModel @Inject constructor(
 
                 is ApiResult.Failure -> {
                     val failure = result.error
+                    val mapped = ErrorMapper.map(failure)
+                    _uiState.update { it.copy(responseError = mapped) }
+                    viewModelScope.startRetryCountdown(mapped) { seconds ->
+                        _uiState.update { it.copy(retrySeconds = seconds) }
+                    }
                     when (failure.type) {
                         // Contract 3.3, mục 401 invalid-credentials:
                         // Show generic message — do NOT reveal whether identifier or password is wrong
@@ -173,8 +181,10 @@ class LoginViewModel @Inject constructor(
 
                             for (fe in failure.fieldErrors) {
                                 when (fe.field) {
-                                    "identifier" -> idErr = fe.message.ifBlank { ERROR_INVALID_CREDENTIALS }
-                                    "password" -> pwErr = fe.message.ifBlank { ERROR_INVALID_CREDENTIALS }
+                                    "identifier" -> idErr = if (fe.code == "REQUIRED") ERROR_IDENTIFIER_REQUIRED
+                                        else "Email hoặc tên đăng nhập chưa hợp lệ."
+                                    "password" -> pwErr = if (fe.code == "REQUIRED") ERROR_PASSWORD_REQUIRED
+                                        else "Mật khẩu chưa hợp lệ."
                                     else -> generalErr = ERROR_GENERAL
                                 }
                             }

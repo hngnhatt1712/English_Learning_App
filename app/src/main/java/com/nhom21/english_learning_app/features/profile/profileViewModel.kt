@@ -3,6 +3,7 @@ package com.nhom21.english_learning_app.features.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiErrorParser
+import com.nhom21.english_learning_app.core.network.transportFailure
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiResult
 import com.nhom21.english_learning_app.core.network.ApiFailure
@@ -91,11 +92,11 @@ class ProfileViewModel @Inject constructor(
                 ApiResult.Failure(ApiFailure(ApiErrorType.fromWire(response.error?.type), "Invalid profile response"))
             }
         } catch (error: HttpException) {
-            ApiResult.Failure(errors.parse(error.response()?.errorBody()?.string(), error.code()))
-        } catch (_: IOException) {
-            ApiResult.Failure(ApiFailure(ApiErrorType.NETWORK, "Network error"))
-        } catch (_: SerializationException) {
-            ApiResult.Failure(ApiFailure(ApiErrorType.UNKNOWN, "Invalid profile response"))
+            ApiResult.Failure(errors.parse(error))
+        } catch (error: IOException) {
+            ApiResult.Failure(transportFailure(error))
+        } catch (error: SerializationException) {
+            ApiResult.Failure(transportFailure(error))
         }
     }
 
@@ -123,14 +124,18 @@ class ProfileViewModel @Inject constructor(
             it.copy(
                 showEditUsernameDialog = true,
                 editUsernameInput = it.username,
-                editUsernameError = null
+                editUsernameError = null,
+                editProfileError = null,
             )
         }
     }
 
     fun onCloseEditUsernameDialog() {
         _uiState.update {
-            it.copy(showEditUsernameDialog = false, editUsernameInput = "", editUsernameError = null)
+            it.copy(
+                showEditUsernameDialog = false, editUsernameInput = "",
+                editUsernameError = null, editProfileError = null,
+            )
         }
     }
 
@@ -203,27 +208,20 @@ class ProfileViewModel @Inject constructor(
     // --- ACTIONS ---
 
     fun onUsernameInputChange(input: String) {
-        _uiState.update { it.copy(editUsernameInput = input, editUsernameError = null) }
+        _uiState.update {
+            it.copy(editUsernameInput = input, editUsernameError = null, editProfileError = null)
+        }
     }
 
     /**
      * Cập nhật username qua PUT /api/v1/profile
      */
     fun saveUsername(onUpdated: () -> Unit = {}) {
-        val newName = _uiState.value.editUsernameInput.trim()
+        val state = _uiState.value
+        if (!state.canSaveUsername) return
 
-        // Client-side validation: 3–30 ký tự, không chứa '@'
-        if (newName.length < 3 || newName.length > 30) {
-            _uiState.update { it.copy(editUsernameError = "Tên người dùng phải từ 3 đến 30 ký tự") }
-            return
-        }
-        if (newName.contains("@")) {
-            _uiState.update { it.copy(editUsernameError = "Tên người dùng không được chứa ký tự '@'") }
-            return
-        }
-
-        if (_uiState.value.isSaving) return
-        _uiState.update { it.copy(isSaving = true, editUsernameError = null) }
+        val newName = state.editUsernameInput.trim()
+        _uiState.update { it.copy(isSaving = true, editUsernameError = null, editProfileError = null) }
 
         viewModelScope.launch {
             val result = requestProfile { profileApi.updateProfile(UpdateProfileRequest(username = newName)) }
@@ -242,12 +240,22 @@ class ProfileViewModel @Inject constructor(
                     onUpdated()
                 }
                 is ApiResult.Failure -> _uiState.update {
-                    val message = when (result.error.type) {
-                        ApiErrorType.USERNAME_TAKEN -> "Tên người dùng đã được sử dụng."
-                        ApiErrorType.NETWORK -> "Không có kết nối. Kiểm tra mạng rồi thử lại."
-                        else -> "Chưa xác nhận được cập nhật. Thử tải lại hồ sơ."
+                    val failure = result.error
+                    val usernameError = when {
+                        failure.type == ApiErrorType.USERNAME_TAKEN -> "Tên người dùng đã được sử dụng."
+                        failure.type == ApiErrorType.VALIDATION_ERROR &&
+                            failure.fieldErrors.any { field -> field.field == "username" } ->
+                            USERNAME_REQUIREMENTS
+                        else -> null
                     }
-                    it.copy(isSaving = false, editUsernameError = message)
+                    val formError = when {
+                        usernameError != null || failure.type == ApiErrorType.UNAUTHORIZED -> null
+                        failure.type == ApiErrorType.NETWORK -> profileError(failure.type)
+                        failure.type == ApiErrorType.VALIDATION_ERROR ->
+                            "Thông tin chưa hợp lệ. Kiểm tra rồi thử lại."
+                        else -> "Chưa lưu được thay đổi. Thử lại sau."
+                    }
+                    it.copy(isSaving = false, editUsernameError = usernameError, editProfileError = formError)
                 }
             }
         }
@@ -288,7 +296,7 @@ class ProfileViewModel @Inject constructor(
      */
     fun submitChangePassword() {
         val state = _uiState.value
-        if (state.isSaving) return
+        if (state.isSaving || !state.showChangePasswordDialog) return
 
         val current = state.currentPasswordInput
         val newPass = state.newPasswordInput

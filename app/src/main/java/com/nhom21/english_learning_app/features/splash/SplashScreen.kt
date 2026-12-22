@@ -2,7 +2,7 @@ package com.nhom21.english_learning_app.features.splash
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,7 +43,7 @@ internal fun SplashScreen(
                 contentDescription = null,
                 modifier = Modifier.size(80.dp)
                     .background(
-                        if (isSystemInDarkTheme()) OwlaColors.DarkSurface else OwlaColors.LightSurface,
+                        if (isOwlaDarkTheme()) OwlaColors.DarkSurface else OwlaColors.LightSurface,
                         CircleShape
                     )
                     .padding(8.dp)

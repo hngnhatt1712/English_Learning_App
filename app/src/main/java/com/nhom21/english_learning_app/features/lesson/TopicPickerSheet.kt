@@ -1,7 +1,7 @@
 package com.nhom21.english_learning_app.features.lesson
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -108,7 +108,7 @@ private fun PickerRow(
     onClick: () -> Unit,
 ) {
     val colors = roundColors()
-    val dark = isSystemInDarkTheme()
+    val dark = isOwlaDarkTheme()
     Surface(
         color = colors.background,
         shape = RoundedCornerShape(12.dp),

@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiFailure
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
@@ -64,8 +66,13 @@ internal fun QuizError(error: ApiFailure?, invalidContent: Boolean = false) {
         error?.type == ApiErrorType.VALIDATION_ERROR && error.fieldErrors.any { it.field == "count" && it.code == "INVALID_VALUE" } -> R.string.quiz_count_error
         error?.type == ApiErrorType.VALIDATION_ERROR -> R.string.quiz_validation_error
         error?.type == ApiErrorType.INTERNAL_ERROR -> R.string.quiz_server_error
-        else -> R.string.quiz_generic_error
+        else -> error?.let { ErrorMapper.map(it).message } ?: R.string.quiz_generic_error
     }
-    Text(stringResource(label), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        color = roundColors().dangerInk, style = OwlaType.body)
+    val uiError = error?.let(ErrorMapper::map)
+    if (uiError?.traceId != null) {
+        ErrorState(uiError, inline = true)
+    } else {
+        Text(stringResource(label), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            color = roundColors().dangerInk, style = OwlaType.body)
+    }
 }

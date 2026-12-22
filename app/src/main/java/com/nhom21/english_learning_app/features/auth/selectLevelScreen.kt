@@ -9,7 +9,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +58,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.res.stringResource
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.domain.model.Level
 import com.nhom21.english_learning_app.ui.theme.Baloo2
@@ -78,7 +84,7 @@ fun SelectLevelScreen(
     onContinueClick: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isOwlaDarkTheme()
 
     val backgroundColor = if (isDark) OwlaColors.DarkBackground else Color(0xFFEFF8F6)
     val textPrimary = if (isDark) OwlaColors.DarkTextPrimary else OwlaColors.LightTextPrimary
@@ -127,20 +133,19 @@ fun SelectLevelScreen(
                     .selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                if (uiState.isLoading) {
-                    CircularProgressIndicator(
-                        color = OwlaColors.PrimaryBase,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
-                    Text("Đang tải trình độ…", fontFamily = Quicksand, color = textPrimary)
+                if (uiState.isLoading && uiState.levels.isEmpty()) {
+                    LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
+                        repeat(3) { SkeletonBlock(104.dp, Modifier.fillMaxWidth()) }
+                    }
                 } else if (uiState.levels.isEmpty()) {
-                    Text(
-                        text = uiState.errorMessage ?: "Chưa có trình độ nào. Vui lòng thử lại.",
-                        fontFamily = Quicksand,
-                        color = textPrimary,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
-                    Owla3DButton(text = "Thử lại", onClick = onRetry)
+                    val error = uiState.responseError
+                    if (error != null) {
+                        ErrorState(error, onRetry = onRetry)
+                    } else {
+                        EmptyState(
+                            "Chưa có trình độ nào.", actionLabel = stringResource(R.string.state_retry), onAction = onRetry,
+                        )
+                    }
                 } else uiState.levels.forEach { option ->
                     val presentation = levelCardPresentation(option)
                     val isSelected = uiState.selectedLevelId == option.id
@@ -229,12 +234,14 @@ fun SelectLevelScreen(
 
             if (!uiState.isLoading && uiState.levels.isNotEmpty() && uiState.errorMessage != null) {
                 Text(
-                    text = uiState.errorMessage,
+                    text = uiState.responseError?.let { stringResource(it.message) } ?: uiState.errorMessage,
                     fontFamily = Quicksand,
                     color = textPrimary,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
-                Owla3DButton(text = "Thử lại", onClick = onRetry)
+                val retryText = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
+                    else stringResource(R.string.state_retry)
+                Owla3DButton(text = retryText, onClick = onRetry, enabled = uiState.retrySeconds == 0L && !uiState.isSubmitting)
                 Spacer(modifier = Modifier.height(16.dp))
             }
 

@@ -2,7 +2,9 @@ package com.nhom21.english_learning_app.features.round
 
 import android.content.Context
 import android.os.Bundle
+import android.graphics.Color
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -46,7 +48,9 @@ class Round4DemoActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The standalone demo uses Round 4's fixed light palette behind system bars.
+        val lightBars = SystemBarStyle.light(Color.TRANSPARENT, Color.DKGRAY)
+        enableEdgeToEdge(statusBarStyle = lightBars, navigationBarStyle = lightBars)
         setContent {
             English_Learning_AppTheme {
                 val artwork = rememberRound3DemoArtwork()

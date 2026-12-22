@@ -10,7 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.ui.theme.Baloo2
@@ -90,7 +92,7 @@ fun SignUpScreen(
     onRegisterClick: () -> Unit = {},
     onLoginClick: () -> Unit = {}
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isOwlaDarkTheme()
     val focusManager = LocalFocusManager.current
 
     val backgroundColor = if (isDark) OwlaColors.DarkBackground else OwlaColors.LightBackground
@@ -106,6 +108,7 @@ fun SignUpScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 36.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -190,7 +193,8 @@ fun SignUpScreen(
                 supportingText = if (uiState.usernameError != null) {
                     {
                         Text(
-                            text = uiState.usernameError,
+                            text = uiState.responseError?.fieldMessages?.get("username")?.let { stringResource(it) }
+                                ?: uiState.usernameError,
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -233,7 +237,8 @@ fun SignUpScreen(
                 supportingText = if (uiState.emailError != null) {
                     {
                         Text(
-                            text = uiState.emailError,
+                            text = uiState.responseError?.fieldMessages?.get("email")?.let { stringResource(it) }
+                                ?: uiState.emailError,
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -288,7 +293,8 @@ fun SignUpScreen(
                 supportingText = if (uiState.passwordError != null) {
                     {
                         Text(
-                            text = uiState.passwordError,
+                            text = uiState.responseError?.fieldMessages?.get("password")?.let { stringResource(it) }
+                                ?: uiState.passwordError,
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -400,7 +406,9 @@ fun SignUpScreen(
             }
 
             // 9. Thông báo lỗi
-            val displayError = uiState.generalError ?: uiState.errorMessage
+            val displayError = uiState.generalError?.let { original ->
+                uiState.responseError?.let { stringResource(it.message) } ?: original
+            } ?: uiState.errorMessage
             AnimatedVisibility(
                 visible = displayError != null,
                 enter = fadeIn(),
@@ -423,13 +431,14 @@ fun SignUpScreen(
 
             // 10. Nút Đăng ký 3D
             Owla3DButton(
-                text = "Đăng ký →",
+                text = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
+                    else "Đăng ký →",
                 onClick = {
                     focusManager.clearFocus()
                     onRegisterClick()
                 },
                 isLoading = uiState.isLoading,
-                enabled = !uiState.isLoading,
+                enabled = !uiState.isLoading && uiState.retrySeconds == 0L,
                 baseColor = OwlaColors.PrimaryBase,
                 shadowColor = OwlaColors.PrimaryShadow
             )

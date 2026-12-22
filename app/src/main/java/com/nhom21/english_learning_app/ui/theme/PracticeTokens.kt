@@ -1,6 +1,5 @@
 package com.nhom21.english_learning_app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -41,7 +40,7 @@ internal object PracticeDimens {
 }
 
 @Composable
-internal fun practiceColors(): PracticeColors = if (isSystemInDarkTheme()) {
+internal fun practiceColors(): PracticeColors = if (isOwlaDarkTheme()) {
     PracticeColors(
         OwlaColors.DarkBackground, OwlaColors.DarkSurface, PracticePalette.DarkInk,
         Color(0xFF9FB0BD), Color(0xFF37464F), Color(0xFF37464F),

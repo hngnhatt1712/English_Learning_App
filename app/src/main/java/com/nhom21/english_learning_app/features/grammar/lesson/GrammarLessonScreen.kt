@@ -2,7 +2,7 @@ package com.nhom21.english_learning_app.features.grammar.lesson
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +42,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
@@ -102,20 +106,18 @@ internal fun GrammarLessonScreen(
             }
 
             when (content) {
-                GrammarLessonContent.Loading -> LessonStatus(
-                    stringResource(R.string.grammar_detail_loading), Modifier.weight(1f),
+                GrammarLessonContent.Loading -> LoadingSkeleton(
+                    Modifier.fillMaxWidth().weight(1f).padding(PracticeDimens.gutter), shimmer = true,
                 ) {
-                    CircularProgressIndicator(Modifier.size(28.dp), color = PracticePalette.PrimaryFace)
+                    SkeletonBlock(48.dp, Modifier.fillMaxWidth())
+                    SkeletonBlock(220.dp, Modifier.fillMaxWidth(), 24.dp)
+                    SkeletonBlock(64.dp, Modifier.fillMaxWidth())
                 }
-                is GrammarLessonContent.Error -> LessonStatus(
-                    stringResource(detailErrorMessage(content.type)), Modifier.weight(1f),
-                ) {
-                    LessonMascot(
-                        if (content.type == ApiErrorType.NETWORK) OwlaExpression.Offline else OwlaExpression.Encourage,
-                        88.dp,
-                    )
-                    LessonButton(stringResource(R.string.grammar_retry), onRetry)
-                }
+                is GrammarLessonContent.Error -> ErrorState(
+                    ErrorMapper.map(content.type),
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(PracticeDimens.gutter),
+                    onRetry = onRetry,
+                )
                 is GrammarLessonContent.Ready -> {
                     val practiceAvailable = content.canStartPractice(onStartPractice != null)
                     GrammarStepper(
@@ -251,23 +253,11 @@ private fun LessonCard(content: @Composable () -> Unit) {
     }
 }
 
-@Composable
-private fun LessonStatus(message: String, modifier: Modifier, content: @Composable () -> Unit) {
-    val colors = practiceColors()
-    Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(PracticeDimens.gutter).semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-    ) {
-        Text(message, color = colors.ink, style = OwlaType.body, textAlign = TextAlign.Center)
-        content()
-    }
-}
+
 
 @Composable
 private fun LessonMascot(expression: OwlaExpression, size: Dp) {
-    val halo = if (isSystemInDarkTheme()) {
+    val halo = if (isOwlaDarkTheme()) {
         Modifier.background(lerp(OwlaColors.LightSurface, PracticePalette.PrimaryFace, 0.16f), CircleShape)
     } else Modifier
     OwlaMascot(expression, Modifier.size(size).then(halo))
@@ -286,13 +276,4 @@ private fun LessonButton(text: String, onClick: () -> Unit, enabled: Boolean = t
         textColor = if (enabled) PracticePalette.Ink else colors.muted,
         labelStyle = OwlaType.h2.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
     )
-}
-
-private fun detailErrorMessage(type: ApiErrorType): Int = when (type) {
-    ApiErrorType.NETWORK -> R.string.grammar_network_error
-    ApiErrorType.LEVEL_LOCKED -> R.string.grammar_level_locked
-    ApiErrorType.FORBIDDEN -> R.string.grammar_detail_forbidden
-    ApiErrorType.NOT_FOUND -> R.string.grammar_detail_not_found
-    ApiErrorType.UNAUTHORIZED -> R.string.grammar_session_expired
-    else -> R.string.grammar_detail_error
 }

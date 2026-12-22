@@ -13,7 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,6 +64,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import androidx.compose.animation.slideInVertically
@@ -130,7 +132,7 @@ fun LoginScreen(
     onRegisterClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {}
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isOwlaDarkTheme()
     val focusManager = LocalFocusManager.current
 
     // Màu nền & bề mặt theo Token 2.1
@@ -147,6 +149,7 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 48.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -231,7 +234,8 @@ fun LoginScreen(
                 supportingText = if (uiState.identifierError != null) {
                     {
                         Text(
-                            text = uiState.identifierError,
+                            text = uiState.responseError?.fieldMessages?.get("identifier")?.let { stringResource(it) }
+                                ?: uiState.identifierError,
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -277,7 +281,8 @@ fun LoginScreen(
                 supportingText = if (uiState.passwordError != null) {
                     {
                         Text(
-                            text = uiState.passwordError,
+                            text = uiState.responseError?.fieldMessages?.get("password")?.let { stringResource(it) }
+                                ?: uiState.passwordError,
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -316,7 +321,12 @@ fun LoginScreen(
                 keyboardActions = KeyboardActions(
                     onDone = {
                         focusManager.clearFocus()
-                        onLoginClick()
+                        if (!uiState.isLoading &&
+                            uiState.identifier.trim().length in 1..LoginViewModel.MAX_IDENTIFIER_LENGTH &&
+                            uiState.password.length in 1..LoginViewModel.MAX_PASSWORD_LENGTH
+                        ) {
+                            onLoginClick()
+                        }
                     }
                 )
             )
@@ -340,7 +350,9 @@ fun LoginScreen(
 
             // 5. Hiển thị thông báo lỗi (Ẩn khi null - Dùng màu Danger Red - Mục 2.1 & 2.2)
             // Wire-up: generalError (or legacy errorMessage) drives this AnimatedVisibility (D-B1)
-            val displayError = uiState.generalError ?: uiState.errorMessage
+            val displayError = uiState.generalError?.let { original ->
+                uiState.responseError?.let { stringResource(it.message) } ?: original
+            } ?: uiState.errorMessage
             AnimatedVisibility(
                 visible = displayError != null,
                 enter = fadeIn(),
@@ -369,13 +381,14 @@ fun LoginScreen(
             // 6. Nút Đăng nhập 3D Button (base/shadow, lún khi bấm theo mục 3 và 6)
             // Wire-up: enabled connected to !isLoading to prevent double-tap (D-B4)
             Owla3DButton(
-                text = "ĐĂNG NHẬP",
+                text = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
+                    else "ĐĂNG NHẬP",
                 onClick = {
                     focusManager.clearFocus()
                     onLoginClick()
                 },
                 isLoading = uiState.isLoading,
-                enabled = !uiState.isLoading,
+                enabled = !uiState.isLoading && uiState.retrySeconds == 0L,
                 baseColor = OwlaColors.PrimaryBase,
                 shadowColor = OwlaColors.PrimaryShadow
             )

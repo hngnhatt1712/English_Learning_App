@@ -3,6 +3,7 @@ package com.nhom21.english_learning_app.features.home
 import com.nhom21.english_learning_app.core.navigation.LessonFocusTarget
 import com.nhom21.english_learning_app.core.navigation.MainTab
 import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.ui.UiError
 
 typealias HomeTab = MainTab
 
@@ -29,6 +30,7 @@ data class HomeUiState(
     val refreshErrorId: Long = 0,
     val hasLoadedData: Boolean = false,
     val progressSummary: HomeProgressSummary? = null,
+    val refreshUiError: UiError? = null,
 ) {
     val canOpenReview: Boolean get() = hasLoadedData && reviewCount > 0
 }

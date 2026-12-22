@@ -7,7 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,11 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -50,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaHeaderLogo
 import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
@@ -69,7 +68,7 @@ internal fun round5Colors(): RoundColors {
         primaryBase = deepTeal,
         primaryLabel = Color.White,
     )
-    if (isSystemInDarkTheme()) return colors
+    if (isOwlaDarkTheme()) return colors
     return colors.copy(
         background = lerp(OwlaColors.LightSurface, OwlaColors.SecondaryBase, 0.10f),
         surface = lerp(OwlaColors.LightSurface, OwlaColors.SecondaryBase, 0.03f),
@@ -164,7 +163,7 @@ internal fun Round5Artwork(
     pencil: Boolean = false,
     celebrationMillis: Int = 0,
 ) {
-    val inspecting = LocalInspectionMode.current
+    val motion = rememberOwlaSystemMotionEnabled()
     var played by rememberSaveable { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
     val animation = remember { Animatable(0f) }
@@ -172,10 +171,10 @@ internal fun Round5Artwork(
         if (celebrationMillis > 0) played = true
         playing = false
     }
-    LaunchedEffect(celebrationMillis) {
-        if (played || inspecting || celebrationMillis <= 0) return@LaunchedEffect
+    LaunchedEffect(celebrationMillis, motion) {
+        if (played || celebrationMillis <= 0) return@LaunchedEffect
         played = true
-        if ((coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) <= 0f) return@LaunchedEffect
+        if (!motion) return@LaunchedEffect
         playing = true
         try {
             withTimeoutOrNull(celebrationMillis.toLong()) {

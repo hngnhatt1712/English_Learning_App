@@ -1,15 +1,10 @@
 package com.nhom21.english_learning_app.features.round
 
-import android.graphics.Color as AndroidColor
-import android.os.Build
-import android.view.HapticFeedbackConstants
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
+import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +23,6 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -38,9 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -92,7 +84,6 @@ internal fun Round3Screen(
     val inspecting = LocalInspectionMode.current
     val repairing = state is Round3UiState.RepairIntro || (state is Round3UiState.Question && state.isRepair)
     val requestExit = { confirmExit = true }
-    MatchingSystemBars(isSystemInDarkTheme())
     BackHandler(enabled = !confirmExit && state != Round3UiState.Exited) {
         if (state is Round3UiState.Completed) onExit() else requestExit()
     }
@@ -110,19 +101,21 @@ internal fun Round3Screen(
             var transitioning by remember { mutableStateOf(false) }
             val questionId = state.question.id
             val snackbars = remember { SnackbarHostState() }
-            val view = LocalView.current
+            FeedbackEffect(
+                state.feedback?.let {
+                    if (state.isRepair) {
+                        if (it.isCorrect) FeedbackEvent.RepairCorrect else FeedbackEvent.RepairWrong
+                    } else if (it.isCorrect) FeedbackEvent.Correct else FeedbackEvent.MatchingWrong
+                },
+                state.feedback?.id,
+            )
             val networkMessage = stringResource(R.string.round3_check_network)
             val notice = state.notice
             LaunchedEffect(notice?.id) {
                 if (!inspecting && notice != null && !notice.consumed && claimNotice(questionId, notice.id)) {
                     when (notice.kind) {
                         MatchingNoticeKind.Network -> snackbars.showSnackbar(networkMessage)
-                        MatchingNoticeKind.WrongPair -> runCatching {
-                            view.performHapticFeedback(
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT
-                                else HapticFeedbackConstants.CLOCK_TICK,
-                            )
-                        }
+                        MatchingNoticeKind.WrongPair -> Unit // The keyed pair feedback owns the cue.
                     }
                 }
             }
@@ -184,21 +177,6 @@ internal fun Round3Screen(
                 if (repairing) onFinishRepair() else onExit()
             },
         )
-    }
-}
-
-@Composable
-private fun MatchingSystemBars(darkTheme: Boolean) {
-    val activity = LocalActivity.current as? ComponentActivity ?: return
-    val darkScrim = matchingColors.ink.toArgb()
-    DisposableEffect(activity, darkTheme, darkScrim) {
-        val style = if (darkTheme) {
-            SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-        } else {
-            SystemBarStyle.light(AndroidColor.TRANSPARENT, darkScrim)
-        }
-        activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-        onDispose { activity.enableEdgeToEdge() }
     }
 }
 

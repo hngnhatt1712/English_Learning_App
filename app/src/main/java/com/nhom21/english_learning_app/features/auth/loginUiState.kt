@@ -1,4 +1,5 @@
 package com.nhom21.english_learning_app.features.auth
+import com.nhom21.english_learning_app.core.ui.UiError
 
 /**
  * Immutable UI state for the Login screen.
@@ -13,6 +14,8 @@ data class LoginUiState(
     val password: String = "",
     val isPasswordVisible: Boolean = false,
     val isLoading: Boolean = false,
+    val retrySeconds: Long = 0,
+    val responseError: UiError? = null,
     // Field-level errors per D-B5 / contract section 3.2 errors[].field
     val identifierError: String? = null,
     val passwordError: String? = null,

@@ -2,7 +2,7 @@ package com.nhom21.english_learning_app.features.grammar.list
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +49,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
@@ -123,32 +128,20 @@ internal fun GrammarListScreen(
                     }
                     when (val content = state.content) {
                         GrammarListContent.Loading -> item("loading") {
-                            GrammarNotice(R.string.grammar_loading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(28.dp),
-                                    color = PracticePalette.PrimaryFace,
-                                )
+                            LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
+                                repeat(3) { SkeletonBlock(104.dp, Modifier.fillMaxWidth()) }
                             }
                         }
                         GrammarListContent.Empty -> item("empty") {
-                            GrammarNotice(R.string.grammar_empty) {
-                                GrammarMascot(OwlaExpression.Idle, size = 88.dp)
-                                if (state.selectedLevelId != null) {
-                                    TextButton(onClick = { onSelectLevel(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                        Text(stringResource(R.string.grammar_show_all), color = colors.ink)
-                                    }
-                                }
-                            }
+                            EmptyState(
+                                title = stringResource(R.string.grammar_empty),
+                                actionLabel = stringResource(R.string.grammar_show_all).takeIf { state.selectedLevelId != null },
+                                onAction = { onSelectLevel(null) },
+                                artSize = 88.dp,
+                            )
                         }
                         is GrammarListContent.Error -> item("error") {
-                            GrammarNotice(grammarErrorMessage(content.type)) {
-                                Owla3DButton(
-                                    text = stringResource(R.string.grammar_retry),
-                                    onClick = onRetry,
-                                    height = 56.dp,
-                                    textColor = OwlaColors.LightTextPrimary,
-                                )
-                            }
+                            ErrorState(ErrorMapper.map(content.type), onRetry = onRetry)
                         }
                         is GrammarListContent.Ready -> items(content.lessons, key = { it.id }) { lesson ->
                             GrammarLessonCard(lesson, levelsById[lesson.levelId], state.mode, onLessonSelected)
@@ -163,7 +156,7 @@ internal fun GrammarListScreen(
 @Composable
 private fun GrammarIntro(quiz: Boolean) {
     val colors = practiceColors()
-    val dark = isSystemInDarkTheme()
+    val dark = isOwlaDarkTheme()
     val tint = lerp(colors.surface, PracticePalette.PrimaryFace, if (dark) 0.16f else 0.12f)
     Row(
         modifier = Modifier.fillMaxWidth().background(tint, RoundedCornerShape(20.dp)).padding(12.dp),
@@ -188,7 +181,7 @@ private fun GrammarIntro(quiz: Boolean) {
 
 @Composable
 private fun GrammarMascot(expression: OwlaExpression, size: Dp) {
-    val halo = if (isSystemInDarkTheme()) {
+    val halo = if (isOwlaDarkTheme()) {
         Modifier.background(lerp(OwlaColors.LightSurface, PracticePalette.PrimaryFace, 0.16f), CircleShape)
     } else {
         Modifier
@@ -254,14 +247,4 @@ private fun GrammarNotice(@StringRes message: Int, content: @Composable () -> Un
         Text(stringResource(message), color = practiceColors().ink, style = OwlaType.h2, textAlign = TextAlign.Center)
         content()
     }
-}
-
-@StringRes
-private fun grammarErrorMessage(type: ApiErrorType): Int = when (type) {
-    ApiErrorType.NETWORK -> R.string.grammar_network_error
-    ApiErrorType.LEVEL_LOCKED -> R.string.grammar_level_locked
-    ApiErrorType.FORBIDDEN -> R.string.grammar_forbidden
-    ApiErrorType.NOT_FOUND -> R.string.grammar_level_missing
-    ApiErrorType.UNAUTHORIZED -> R.string.grammar_session_expired
-    else -> R.string.grammar_server_error
 }

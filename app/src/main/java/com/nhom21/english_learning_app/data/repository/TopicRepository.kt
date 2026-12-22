@@ -1,6 +1,7 @@
 package com.nhom21.english_learning_app.data.repository
 
 import com.nhom21.english_learning_app.core.network.ApiErrorParser
+import com.nhom21.english_learning_app.core.network.transportFailure
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiFailure
 import com.nhom21.english_learning_app.core.network.ApiResult
@@ -64,24 +65,11 @@ class TopicRepositoryImpl @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
-            val body = e.response()?.errorBody()?.string()
-            ApiResult.Failure(errorParser.parse(body, e.code()))
+            ApiResult.Failure(errorParser.parse(e))
         } catch (e: IOException) {
-            ApiResult.Failure(
-                ApiFailure(
-                    type = ApiErrorType.NETWORK,
-                    message = e.message ?: "Network error",
-                    httpStatus = null
-                )
-            )
+            ApiResult.Failure(transportFailure(e))
         } catch (e: SerializationException) {
-            ApiResult.Failure(
-                ApiFailure(
-                    type = ApiErrorType.UNKNOWN,
-                    message = e.message ?: "Serialization error",
-                    httpStatus = null
-                )
-            )
+            ApiResult.Failure(transportFailure(e))
         }
     }
 
@@ -103,24 +91,11 @@ class TopicRepositoryImpl @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
-            val body = e.response()?.errorBody()?.string()
-            ApiResult.Failure(errorParser.parse(body, e.code()))
+            ApiResult.Failure(errorParser.parse(e))
         } catch (e: IOException) {
-            ApiResult.Failure(
-                ApiFailure(
-                    type = ApiErrorType.NETWORK,
-                    message = e.message ?: "Network error",
-                    httpStatus = null
-                )
-            )
+            ApiResult.Failure(transportFailure(e))
         } catch (e: SerializationException) {
-            ApiResult.Failure(
-                ApiFailure(
-                    type = ApiErrorType.UNKNOWN,
-                    message = e.message ?: "Serialization error",
-                    httpStatus = null
-                )
-            )
+            ApiResult.Failure(transportFailure(e))
         }
     }
 
@@ -142,24 +117,11 @@ class TopicRepositoryImpl @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
-            val body = e.response()?.errorBody()?.string()
-            ApiResult.Failure(errorParser.parse(body, e.code()))
+            ApiResult.Failure(errorParser.parse(e))
         } catch (e: IOException) {
-            ApiResult.Failure(
-                ApiFailure(
-                    type = ApiErrorType.NETWORK,
-                    message = e.message ?: "Network error",
-                    httpStatus = null
-                )
-            )
+            ApiResult.Failure(transportFailure(e))
         } catch (e: SerializationException) {
-            ApiResult.Failure(
-                ApiFailure(
-                    type = ApiErrorType.UNKNOWN,
-                    message = e.message ?: "Serialization error",
-                    httpStatus = null
-                )
-            )
+            ApiResult.Failure(transportFailure(e))
         }
     }
 }

@@ -1,10 +1,6 @@
 package com.nhom21.english_learning_app.core.ui.components
 
 import android.content.res.Configuration
-import android.database.ContentObserver
-import android.os.Handler
-import android.os.Looper
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
@@ -13,7 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,15 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.Group
@@ -40,20 +31,14 @@ import androidx.compose.ui.graphics.vector.VectorConfig
 import androidx.compose.ui.graphics.vector.VectorProperty
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.flow.first
 import kotlin.random.Random
 
 /** Stable names from owla-design-system/references/mascot.md, including future Tier B art. */
@@ -75,11 +60,8 @@ fun OwlaMascot(
     contentDescription: String? = null,
     animationsEnabled: Boolean = true,
 ) {
-    val inspection = LocalInspectionMode.current
-    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val systemMotion = rememberOwlaSystemMotionEnabled()
-    val moving = animationsEnabled && systemMotion && !inspection &&
-        lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+    val motionActive = rememberOwlaMotionActive()
+    val moving = animationsEnabled && motionActive
     val breath = remember { Animatable(0f) }
     val blink = remember { Animatable(0f) }
     val sleepy = expression == OwlaExpression.Sleepy
@@ -90,11 +72,6 @@ fun OwlaMascot(
         if (moving) {
             val halfCycle = if (sleepy) 2000 else 1500
             while (isActive) {
-                // Also support hosts overriding Compose's motion scale independently.
-                val scale = coroutineContext[MotionDurationScale]
-                if (scale != null && scale.scaleFactor <= 0f) {
-                    snapshotFlow { scale.scaleFactor }.first { it > 0f }
-                }
                 breath.animateTo(1f, tween(halfCycle, easing = FastOutSlowInEasing))
                 breath.animateTo(0f, tween(halfCycle, easing = FastOutSlowInEasing))
             }
@@ -280,29 +257,8 @@ private fun layerConfigs(pose: OwlaPose, phase: Float, closure: Float): Map<Stri
 }
 
 @Composable
-internal fun rememberOwlaSystemMotionEnabled(): Boolean {
-    val resolver = LocalContext.current.contentResolver
-    val inspection = LocalInspectionMode.current
-    fun readScale() = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-    var scale by remember(resolver, inspection) { mutableFloatStateOf(if (inspection) 0f else readScale()) }
-    DisposableEffect(resolver, inspection) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) { scale = readScale() }
-        }
-        if (!inspection) {
-            resolver.registerContentObserver(
-                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, observer,
-            )
-            scale = readScale()
-        }
-        onDispose { if (!inspection) resolver.unregisterContentObserver(observer) }
-    }
-    return scale > 0f
-}
-
-@Composable
 private fun Modifier.owlaHalo(): Modifier {
-    if (!isSystemInDarkTheme()) return this
+    if (!isOwlaDarkTheme()) return this
     val halo = lerp(OwlaColors.DarkSurface, OwlaColors.LightSurface, 0.08f)
     return drawBehind { drawCircle(halo, radius = size.minDimension / 2f) }
 }
@@ -327,7 +283,7 @@ private fun OwlaHeaderPreview() {
 @Preview(name = "All expressions - Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, widthDp = 360, heightDp = 800)
 @Composable
 private fun OwlaExpressionsPreview() {
-    val dark = isSystemInDarkTheme()
+    val dark = isOwlaDarkTheme()
     Column(
         Modifier.background(if (dark) OwlaColors.DarkBackground else OwlaColors.LightBackground).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

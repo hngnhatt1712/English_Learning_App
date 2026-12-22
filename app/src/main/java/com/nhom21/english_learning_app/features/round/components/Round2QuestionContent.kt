@@ -210,6 +210,7 @@ private fun Round2AnswerOption(
         selected = selected,
         enabled = !state.checking && (state.repair == null || feedback == null),
         optionDescription = optionDescription,
+        neutralFeedback = state.repair != null,
         indicatorAlignment = if (isPicture) Alignment.TopEnd else Alignment.CenterEnd,
     ) {
         if (isPicture) {

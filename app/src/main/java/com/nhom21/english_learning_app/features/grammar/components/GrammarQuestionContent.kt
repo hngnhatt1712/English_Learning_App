@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.answerFeedbackMotion
 import com.nhom21.english_learning_app.core.ui.components.AnswerOption
 import com.nhom21.english_learning_app.core.ui.components.AnswerOptionState
 import com.nhom21.english_learning_app.core.ui.components.WordChip
@@ -41,6 +42,7 @@ internal fun GrammarQuestionContent(
     onAnswerChanged: (GrammarAnswerDraft) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    grade: Boolean? = null,
 ) {
     val colors = roundColors()
     val content = question.content
@@ -68,10 +70,13 @@ internal fun GrammarQuestionContent(
                                 val selected = option.id == answer?.grammarOptionId()
                                 AnswerOption(
                                     state = when {
+                                        selected && grade == true -> AnswerOptionState.Correct
+                                        selected && grade == false -> AnswerOptionState.Wrong
                                         selected -> AnswerOptionState.Selected
                                         enabled -> AnswerOptionState.Default
                                         else -> AnswerOptionState.Locked
                                     },
+                                    selected = selected,
                                     enabled = enabled,
                                     onClick = { content.grammarOptionAnswer(option.id)?.let(onAnswer) },
                                 ) {
@@ -87,6 +92,7 @@ internal fun GrammarQuestionContent(
                     wordBank = content.wordBank,
                     enabled = enabled,
                     onTextChanged = { onAnswer(Answer.FillBlank(it)) },
+                    modifier = answerFeedbackMotion(question.id, grade),
                 )
                 else -> Text(stringResource(R.string.grammar_question_unavailable), color = colors.ink, style = OwlaType.body)
             }
@@ -100,10 +106,11 @@ private fun GrammarFillBlank(
     wordBank: List<String>?,
     enabled: Boolean,
     onTextChanged: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (!wordBank.isNullOrEmpty()) {
         FlowRow(
-            Modifier.fillMaxWidth().selectableGroup(),
+            modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -117,7 +124,7 @@ private fun GrammarFillBlank(
         OutlinedTextField(
             value = text,
             onValueChange = onTextChanged,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
             enabled = enabled,
             label = { Text(stringResource(R.string.grammar_question_answer)) },
             textStyle = OwlaType.body,

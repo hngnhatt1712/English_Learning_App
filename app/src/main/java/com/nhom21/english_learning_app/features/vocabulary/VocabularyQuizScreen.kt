@@ -24,6 +24,7 @@ import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.ui.components.FeedbackSheet
 import com.nhom21.english_learning_app.core.ui.components.ProgressPill
+import com.nhom21.english_learning_app.core.ui.components.ProgressPillMotionScope
 import com.nhom21.english_learning_app.core.ui.components.VocabularyAudioState
 import com.nhom21.english_learning_app.domain.model.*
 import com.nhom21.english_learning_app.features.round.*
@@ -51,9 +52,11 @@ internal fun VocabularyQuizRoute(
     when (state.phase) {
         QuizPhase.SETUP -> VocabularyQuizSetupScreen(state, onBack, viewModel::selectTopic,
             viewModel::changeCount, viewModel::start, viewModel::loadTopics, onLesson)
-        QuizPhase.PLAYING -> key(state.question?.id) {
-            VocabularyQuizScreen(state, viewModel::selectOption, viewModel::toggleToken, viewModel::editText,
-                viewModel::toggleMode, viewModel::check, viewModel::continueQuiz, { confirmingExit = true })
+        QuizPhase.PLAYING -> ProgressPillMotionScope {
+            key(state.question?.id) {
+                VocabularyQuizScreen(state, viewModel::selectOption, viewModel::toggleToken, viewModel::editText,
+                    viewModel::toggleMode, viewModel::check, viewModel::continueQuiz, { confirmingExit = true })
+            }
         }
         QuizPhase.SUBMITTING, QuizPhase.SUBMIT_FAILED -> RoundFrame(
             header = { QuizPageHeader { confirmingExit = true } },

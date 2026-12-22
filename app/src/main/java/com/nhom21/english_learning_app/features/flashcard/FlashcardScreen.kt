@@ -1,5 +1,8 @@
 package com.nhom21.english_learning_app.features.flashcard
 
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+import com.nhom21.english_learning_app.core.feedback.rememberFeedback
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -28,6 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.core.ui.components.ProgressPill
 import com.nhom21.english_learning_app.core.ui.components.VocabularyAudioState
 import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
@@ -90,21 +98,25 @@ internal fun FlashcardScreen(
                 IconButton(requestExit, enabled = !state.submitting, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Rounded.Close, stringResource(R.string.flashcard_close), tint = colors.ink)
                 }
-                ProgressPill(state.reviewed, state.cards.size, null, null, Modifier.weight(1f),
-                    fillColor = PracticePalette.PrimaryFace)
-                Text("${state.reviewed}/${state.cards.size}", Modifier.padding(start = 8.dp), color = colors.ink)
+                if (state.loaded && state.cards.isNotEmpty()) {
+                    ProgressPill(state.reviewed, state.cards.size, null, null, Modifier.weight(1f),
+                        fillColor = PracticePalette.PrimaryFace)
+                    Text("${state.reviewed}/${state.cards.size}", Modifier.padding(start = 8.dp), color = colors.ink)
+                }
             }
             Text(stringResource(R.string.flashcard_review_title), style = OwlaType.h1, color = colors.ink)
             when {
-                state.loading -> CircularProgressIndicator(color = PracticePalette.PrimaryFace)
+                state.loading -> LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
+                    SkeletonBlock(16.dp, Modifier.fillMaxWidth(), 8.dp)
+                    SkeletonBlock(256.dp, Modifier.fillMaxWidth(), 28.dp)
+                }
                 state.complete -> FlashcardEmpty(stringResource(R.string.flashcard_completed),
                     stringResource(R.string.flashcard_completed_hint, state.reviewed), onBack, complete = true)
                 state.empty -> FlashcardEmpty(stringResource(R.string.flashcard_empty_review),
                     stringResource(R.string.flashcard_empty_review_hint), onLesson)
-                currentCard == null -> {
-                    Text(stringResource(R.string.flashcard_load_error), color = colors.ink)
-                    FlashcardAction(stringResource(R.string.practice_retry), onRetry)
-                }
+                currentCard == null -> ErrorState(
+                    ErrorMapper.map(state.error ?: ApiErrorType.UNKNOWN), onRetry = onRetry,
+                )
                 else -> {
                     val word = currentCard.vocabulary
                     val eventKey = state.cardKey
@@ -147,6 +159,8 @@ private fun FlippableFlashcard(
     val settled = !motion || angle == 0f || angle == 180f
     val shape = RoundedCornerShape(28.dp)
     val flipLabel = stringResource(R.string.flashcard_flip)
+    val feedback = rememberFeedback()
+    val flip = { if (!locked && settled) { feedback(FeedbackEvent.Flip); onFlip() } }
     Box(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
         Box(Modifier.matchParentSize().offset(y = 6.dp).background(colors.base, shape))
         Column(
@@ -154,7 +168,7 @@ private fun FlippableFlashcard(
                 rotationY = if (motion) angle else 0f
                 cameraDistance = 12 * density
             }.background(colors.surface, shape).border(2.dp, colors.border, shape)
-                .clickable(enabled = !locked && settled, role = Role.Button, onClickLabel = flipLabel, onClick = onFlip)
+                .clickable(enabled = !locked && settled, role = Role.Button, onClickLabel = flipLabel, onClick = flip)
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -180,7 +194,7 @@ private fun FlippableFlashcard(
             }
         }
     }
-    if (!back && settled) FlashcardAction(stringResource(R.string.flashcard_show_answer), onFlip, enabled = !locked)
+    if (!back && settled) FlashcardAction(stringResource(R.string.flashcard_show_answer), flip, enabled = !locked)
     ratingContent(back && showBack && settled)
 }
 

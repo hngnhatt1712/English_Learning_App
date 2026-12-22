@@ -1,10 +1,7 @@
 package com.nhom21.english_learning_app.core.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,15 +23,10 @@ import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -45,9 +37,6 @@ import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.roundColors
-import kotlin.coroutines.coroutineContext
-import kotlin.math.PI
-import kotlin.math.sin
 
 enum class AnswerOptionState { Default, Selected, Correct, Wrong, Locked }
 
@@ -61,6 +50,7 @@ fun AnswerOption(
     optionDescription: String? = null,
     indicatorAlignment: Alignment = Alignment.CenterEnd,
     showIdleIndicator: Boolean = true,
+    neutralFeedback: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = roundColors()
@@ -108,29 +98,15 @@ fun AnswerOption(
         else -> null
     }
     val shape = RoundedCornerShape(20.dp)
-    val shake = remember { Animatable(0f) }
-    val pop = remember { Animatable(1f) }
-    // A composed answer starts at rest, including when a screen returns with existing feedback.
-    var awaitingGrade by remember { mutableStateOf(!isGraded) }
-    LaunchedEffect(isGraded) {
-        if (isGraded && awaitingGrade) {
-            awaitingGrade = false
-            if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
-            if (isCorrect) {
-                pop.animateTo(1f, keyframes {
-                    durationMillis = 200
-                    0.8f at 0
-                    1.15f at 95
-                })
-            } else {
-                shake.animateTo(1f, tween(150, easing = LinearEasing))
-            }
-        } else if (!isGraded) {
-            awaitingGrade = true
-            shake.snapTo(0f)
-            pop.snapTo(1f)
-        }
-    }
+    val feedbackMotion = answerFeedbackMotion(
+        questionKey = optionDescription,
+        neutral = neutralFeedback,
+        correct = when {
+            isWrong -> false
+            isCorrect && selected -> true
+            else -> null
+        },
+    )
     Box(
         modifier.fillMaxWidth()
             .selectable(
@@ -145,12 +121,7 @@ fun AnswerOption(
                 optionDescription?.let { contentDescription = it }
                 description?.let { stateDescription = it }
             }
-            .graphicsLayer {
-                if (isWrong) {
-                    val phase = shake.value
-                    translationX = 4.dp.toPx() * sin(phase * 4 * PI).toFloat() * (1f - phase)
-                }
-            }
+            .then(feedbackMotion)
             .background(if (state == AnswerOptionState.Selected) colors.primaryBase else border, shape)
             .padding(top = offset, bottom = depth - offset),
     ) {
@@ -165,11 +136,7 @@ fun AnswerOption(
                     contentDescription = null,
                     tint = indicatorTint,
                     modifier = Modifier.align(indicatorAlignment).padding(8.dp).size(24.dp)
-                        .background(face, CircleShape)
-                        .graphicsLayer {
-                            scaleX = pop.value
-                            scaleY = pop.value
-                        },
+                        .background(face, CircleShape),
                 )
             }
         }

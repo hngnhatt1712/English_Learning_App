@@ -52,6 +52,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
@@ -114,18 +119,13 @@ internal fun ProgressScreen(
             if (progress == null) {
                 Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                     if (state.isLoading) {
-                        val loadingLabel = stringResource(R.string.progress_loading)
-                        CircularProgressIndicator(Modifier.semantics { stateDescription = loadingLabel }, color = colors.primaryFace)
-                    } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OwlaMascot(OwlaExpression.Encourage, Modifier.size(112.dp))
-                            Text(
-                                stringResource(if (state.error == ApiErrorType.NETWORK) R.string.progress_network else R.string.progress_load_error),
-                                style = OwlaType.body,
-                                textAlign = TextAlign.Center,
-                            )
-                            RoundPrimaryButton(stringResource(R.string.progress_retry), onRefresh)
+                        LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
+                            SkeletonBlock(48.dp, Modifier.fillMaxWidth(), 16.dp)
+                            SkeletonBlock(132.dp, Modifier.fillMaxWidth(), 24.dp)
+                            repeat(3) { SkeletonBlock(84.dp, Modifier.fillMaxWidth()) }
                         }
+                    } else {
+                        ErrorState(ErrorMapper.map(state.error ?: ApiErrorType.UNKNOWN), onRetry = onRefresh)
                     }
                 }
             } else {
@@ -144,8 +144,7 @@ internal fun ProgressScreen(
                         if (state.error != null) {
                             item("refresh-error") {
                                 ProgressCard {
-                                    Text(stringResource(R.string.progress_refresh_error), color = colors.dangerInk, style = OwlaType.body)
-                                    RoundNeutralButton(stringResource(R.string.progress_retry), onRefresh)
+                                    ErrorState(ErrorMapper.map(state.error), onRetry = onRefresh, inline = true)
                                 }
                             }
                         }
@@ -167,13 +166,7 @@ internal fun ProgressScreen(
                                 if (progress.recentQuizzes.isEmpty()) {
                                     item("history-empty") {
                                         ProgressCard {
-                                            OwlaMascot(OwlaExpression.Idle, Modifier.align(Alignment.CenterHorizontally).size(96.dp))
-                                            Text(
-                                                stringResource(R.string.progress_history_empty),
-                                                modifier = Modifier.fillMaxWidth(),
-                                                style = OwlaType.body,
-                                                textAlign = TextAlign.Center,
-                                            )
+                                            EmptyState(stringResource(R.string.progress_history_empty), artSize = 96.dp)
                                         }
                                     }
                                 }

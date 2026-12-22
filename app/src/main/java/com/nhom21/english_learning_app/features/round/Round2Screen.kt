@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.round
 
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,8 +33,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
 import com.nhom21.english_learning_app.core.ui.components.FeedbackSheet
 import com.nhom21.english_learning_app.core.ui.components.ProgressPill
+import com.nhom21.english_learning_app.core.ui.components.ProgressPillMotionScope
 import com.nhom21.english_learning_app.core.ui.components.ProgressPillTone
 import com.nhom21.english_learning_app.features.round.components.MatchingExitDialog
 import com.nhom21.english_learning_app.features.round.components.Round5Header
@@ -92,17 +97,19 @@ internal fun Round2Screen(
                 if (state.total <= 0) {
                     RoundStatus(RoundMessage.Empty, ::leave, onRetry)
                 } else {
-                    key(state.question.id) {
-                        Round2QuestionScreen(
-                            state = state,
-                            onSelect = { onSelect(state.question.id, it) },
-                            onCheck = { onCheck(state.question.id) },
-                            onNext = { onNext(state.question.id) },
-                            onAudio = { onAudio(state.question.id) },
-                            onExit = requestExit,
-                            onRetryRepair = { onRetryRepair(state.question.id) },
-                            finalReview = finalReview,
-                        )
+                    ProgressPillMotionScope {
+                        key(state.question.id) {
+                            Round2QuestionScreen(
+                                state = state,
+                                onSelect = { onSelect(state.question.id, it) },
+                                onCheck = { onCheck(state.question.id) },
+                                onNext = { onNext(state.question.id) },
+                                onAudio = { onAudio(state.question.id) },
+                                onExit = requestExit,
+                                onRetryRepair = { onRetryRepair(state.question.id) },
+                                finalReview = finalReview,
+                            )
+                        }
                     }
                 }
             }
@@ -229,6 +236,7 @@ private fun Round2Completion(state: Round2UiState.Completed, onRetry: () -> Unit
     val passed = result?.passed ?: state.passed
     RoundResultScreen(
         resultId = state.resultId,
+        passed = passed,
         summary = stringResource(R.string.round2_result, result?.correctCount ?: state.correctCount, result?.totalQuestions ?: state.total),
         stars = result?.stars ?: state.stars,
         actionLabel = stringResource(if (passed) R.string.round_back_to_lesson else R.string.round_retry),
@@ -270,11 +278,9 @@ private fun Round2Completion(state: Round2UiState.Completed, onRetry: () -> Unit
     )
 }
 
-private fun ApiErrorType.round2ErrorMessage() = when (this) {
-    ApiErrorType.NETWORK -> R.string.round2_network_error
-    ApiErrorType.VALIDATION_ERROR -> R.string.round2_invalid_answer
-    else -> R.string.round2_request_failed
-}
+private fun ApiErrorType.round2ErrorMessage() = if (this == ApiErrorType.VALIDATION_ERROR) {
+    R.string.round2_invalid_answer
+} else ErrorMapper.map(this).message
 
 @Composable
 internal fun RoundStatus(reason: RoundMessage, onExit: () -> Unit, onRetry: () -> Unit) {
@@ -287,7 +293,16 @@ internal fun RoundStatus(reason: RoundMessage, onExit: () -> Unit, onRetry: () -
         RoundMessage.LoadFailed -> R.string.round2_load_failed
     }
     val retryable = reason == RoundMessage.LoadFailed || reason == RoundMessage.InvalidContent
-    RoundStatusContent(stringResource(message), onExit, onRetry.takeIf { retryable })
+    if (reason == RoundMessage.Empty) {
+        Box(
+            Modifier.fillMaxSize().background(roundColors().background).safeDrawingPadding().padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            EmptyState(stringResource(message), actionLabel = stringResource(R.string.round_back_to_lesson), onAction = onExit)
+        }
+    } else {
+        RoundStatusContent(stringResource(message), onExit, onRetry.takeIf { retryable })
+    }
 }
 
 @Composable
@@ -297,8 +312,12 @@ internal fun RoundStatusContent(message: String, onExit: () -> Unit, onRetry: ((
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        Text(message, color = roundColors().ink, style = OwlaType.h2)
-        if (onRetry != null) RoundPrimaryButton(stringResource(R.string.round_retry), onRetry)
-        RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit)
+        ErrorState(
+            ErrorMapper.map(ApiErrorType.UNKNOWN),
+            message = message,
+            onRetry = onRetry,
+            secondaryLabel = stringResource(R.string.round_back_to_lesson),
+            onSecondary = onExit,
+        )
     }
 }

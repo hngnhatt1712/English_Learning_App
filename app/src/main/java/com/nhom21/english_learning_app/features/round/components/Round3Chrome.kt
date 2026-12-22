@@ -10,7 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -44,13 +44,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.rememberOwlaMotionActive
 import com.nhom21.english_learning_app.domain.model.MatchingItem
 import com.nhom21.english_learning_app.features.round.Round3UiState
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
@@ -138,7 +137,7 @@ private val LightMatching = Round3Palette(
 )
 
 internal val matchingColors: Round3Palette
-    @Composable get() = if (isSystemInDarkTheme()) DarkMatching else LightMatching
+    @Composable get() = if (isOwlaDarkTheme()) DarkMatching else LightMatching
 
 internal fun matchingTextStyle(size: Int, weight: Int = 490) = TextStyle(
     fontFamily = FontFamily.SansSerif,
@@ -251,16 +250,18 @@ internal fun MatchingTile(
     val scale = remember { Animatable(1f) }
     val opacity = remember { Animatable(if (state == MatchingTileState.Correct) 0.65f else 1f) }
     var wasCorrect by rememberSaveable { mutableStateOf(state == MatchingTileState.Correct) }
-    val inspecting = LocalInspectionMode.current
-    LaunchedEffect(state) {
-        val reducedMotion = coroutineContext[MotionDurationScale]?.scaleFactor == 0f || inspecting
+    val moving = rememberOwlaMotionActive()
+    var wasWrong by remember { mutableStateOf(state == MatchingTileState.Wrong) }
+    LaunchedEffect(state, moving) {
+        val newWrong = state == MatchingTileState.Wrong && !wasWrong
+        wasWrong = state == MatchingTileState.Wrong
         shake.snapTo(0f)
         scale.snapTo(1f)
         pulse.snapTo(0f)
         if (state == MatchingTileState.Correct) {
             val celebrate = !wasCorrect
             wasCorrect = true
-            if (celebrate && !reducedMotion) {
+            if (celebrate && moving) {
                 opacity.snapTo(1f)
                 launch { scale.animateTo(1f, keyframes { durationMillis = 200; 1.06f at 90 }) }
                 opacity.animateTo(0.65f, tween(200))
@@ -268,16 +269,16 @@ internal fun MatchingTile(
         } else {
             opacity.snapTo(1f)
         }
-        if (state == MatchingTileState.Wrong && !reducedMotion) {
+        if (newWrong && moving) {
             shake.snapTo(0f)
             shake.animateTo(1f, tween(150, easing = LinearEasing))
         }
-        if (state == MatchingTileState.Checking && !reducedMotion) {
+        if (state == MatchingTileState.Checking && moving) {
             pulse.animateTo(1f, infiniteRepeatable(tween(300, easing = FastOutSlowInEasing), RepeatMode.Reverse))
         }
     }
     val activeBorder = if (state == MatchingTileState.Checking) {
-        lerp(if (repairing) colors.yellow else OwlaColors.PrimaryBase, border, pulse.value * 0.4f)
+        lerp(if (repairing) colors.yellow else OwlaColors.PrimaryBase, border, if (moving) pulse.value * 0.4f else 0f)
     } else border
     Box(
         modifier.selectable(
@@ -291,10 +292,10 @@ internal fun MatchingTile(
             label?.let { contentDescription = it }
             feedback?.let { stateDescription = it }
         }.graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
-            alpha = opacity.value
-            if (state == MatchingTileState.Wrong) {
+            scaleX = if (moving) scale.value else 1f
+            scaleY = scaleX
+            alpha = if (moving) opacity.value else if (state == MatchingTileState.Correct) 0.65f else 1f
+            if (moving && state == MatchingTileState.Wrong) {
                 translationX = 4.dp.toPx() * sin(shake.value * 4 * PI).toFloat() * (1 - shake.value)
             }
         }.background(activeBorder, RoundedCornerShape(15.dp))

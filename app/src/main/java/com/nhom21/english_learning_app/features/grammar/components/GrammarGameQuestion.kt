@@ -102,7 +102,7 @@ internal fun GrammarGameQuestion(
     ) {
         key(question.id) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
-                GrammarQuestionContent(question, draft, onAnswerChanged, enabled = !checking && feedback == null)
+                GrammarQuestionContent(question, draft, onAnswerChanged, enabled = !checking && feedback == null, grade = feedback?.isCorrect)
             }
         }
     }

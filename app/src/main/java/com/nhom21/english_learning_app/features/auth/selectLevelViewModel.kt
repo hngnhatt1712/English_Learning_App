@@ -3,6 +3,9 @@ package com.nhom21.english_learning_app.features.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.network.ApiFailure
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.startRetryCountdown
 import com.nhom21.english_learning_app.core.network.ApiResult
 import com.nhom21.english_learning_app.domain.usecase.GetLevelsUseCase
 import com.nhom21.english_learning_app.domain.usecase.SelectLevelUseCase
@@ -36,8 +39,8 @@ class SelectLevelViewModel @Inject constructor(
 
     fun loadLevels() {
         val current = _uiState.value
-        if (current.isLoading || current.isSubmitting || current.isSelectionSaved) return
-        _uiState.update { it.copy(isLoading = true, errorMessage = null, errorType = null, isLoadError = false) }
+        if (current.isLoading || current.isSubmitting || current.isSelectionSaved || current.retrySeconds > 0L) return
+        _uiState.update { it.copy(isLoading = true, errorMessage = null, errorType = null, isLoadError = false, responseError = null) }
         viewModelScope.launch {
             when (val result = getLevels()) {
                 is ApiResult.Success -> _uiState.update { state ->
@@ -47,9 +50,7 @@ class SelectLevelViewModel @Inject constructor(
                         isLoading = false
                     )
                 }
-                is ApiResult.Failure -> _uiState.update {
-                    it.copy(isLoading = false, errorType = result.error.type, errorMessage = errorMessage(result.error.type), isLoadError = true)
-                }
+                is ApiResult.Failure -> showFailure(result.error, isLoadError = true)
             }
         }
     }
@@ -65,7 +66,7 @@ class SelectLevelViewModel @Inject constructor(
         if (!current.canContinue) return
         val levelId = current.selectedLevelId ?: return
         // Set synchronously before launching, including when the dispatcher is busy.
-        _uiState.update { it.copy(isSubmitting = true, errorMessage = null, errorType = null, isLoadError = false) }
+        _uiState.update { it.copy(isSubmitting = true, errorMessage = null, errorType = null, isLoadError = false, responseError = null) }
         viewModelScope.launch {
             when (val result = selectLevel(levelId)) {
                 is ApiResult.Success -> {
@@ -77,9 +78,7 @@ class SelectLevelViewModel @Inject constructor(
                         _uiState.update { it.copy(isSubmitting = false, errorType = ApiErrorType.UNKNOWN, errorMessage = ERROR_CONFIRMATION) }
                     }
                 }
-                is ApiResult.Failure -> _uiState.update {
-                    it.copy(isSubmitting = false, errorType = result.error.type, errorMessage = errorMessage(result.error.type))
-                }
+                is ApiResult.Failure -> showFailure(result.error, isLoadError = false)
             }
         }
     }
@@ -90,6 +89,19 @@ class SelectLevelViewModel @Inject constructor(
             loadLevels()
         } else {
             onContinueClick()
+        }
+    }
+
+    private fun showFailure(failure: ApiFailure, isLoadError: Boolean) {
+        val mapped = ErrorMapper.map(failure)
+        viewModelScope.startRetryCountdown(mapped) { seconds ->
+            _uiState.update { it.copy(retrySeconds = seconds) }
+        }
+        _uiState.update {
+            it.copy(
+                isLoading = false, isSubmitting = false, errorType = failure.type,
+                errorMessage = errorMessage(failure.type), isLoadError = isLoadError, responseError = mapped,
+            )
         }
     }
 

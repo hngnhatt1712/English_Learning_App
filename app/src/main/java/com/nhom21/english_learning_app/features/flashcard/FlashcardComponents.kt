@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
 import com.nhom21.english_learning_app.core.ui.components.*
 import com.nhom21.english_learning_app.features.round.Round1Audio
 import com.nhom21.english_learning_app.features.round.rememberRound1Audio
@@ -51,13 +52,27 @@ internal fun FlashcardAudioButton(word: String, url: String, player: Round1Audio
 
 @Composable
 internal fun FlashcardEmpty(title: String, description: String, onLesson: () -> Unit, complete: Boolean = false) {
-    val colors = practiceColors()
-    Column(Modifier.fillMaxWidth().padding(vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        OwlaMascot(if (complete) OwlaExpression.Happy else OwlaExpression.Sad, Modifier.size(160.dp))
-        Text(title, style = OwlaType.h1, color = colors.ink, textAlign = TextAlign.Center)
-        Text(description, style = OwlaType.body.copy(fontWeight = FontWeight.Medium),
-            color = colors.muted, textAlign = TextAlign.Center)
-        FlashcardAction(stringResource(if (complete) R.string.flashcard_continue else R.string.flashcard_go_lesson), onLesson)
+    if (complete) {
+        val colors = practiceColors()
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            OwlaMascot(OwlaExpression.Happy, Modifier.size(160.dp))
+            Text(title, style = OwlaType.h1, color = colors.ink, textAlign = TextAlign.Center)
+            Text(description, style = OwlaType.body.copy(fontWeight = FontWeight.Medium),
+                color = colors.muted, textAlign = TextAlign.Center)
+            FlashcardAction(stringResource(R.string.flashcard_continue), onLesson)
+        }
+        return
     }
+    EmptyState(
+        title = title,
+        modifier = Modifier.padding(vertical = 24.dp),
+        description = description,
+        actionLabel = stringResource(R.string.flashcard_go_lesson),
+        onAction = onLesson,
+        artSize = 160.dp,
+    )
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.navigation.LessonFocusTarget
 import com.nhom21.english_learning_app.core.network.ApiResult
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
 import com.nhom21.english_learning_app.core.network.SessionSnapshot
 import com.nhom21.english_learning_app.core.network.TokenManager
 import com.nhom21.english_learning_app.core.ui.components.topicProgressFraction
@@ -81,7 +82,7 @@ class HomeViewModel private constructor(
         val id = ++requestId
         val requestVersion = progressVersion
         loadingProgressVersion = requestVersion
-        _uiState.update { it.copy(isLoading = true, refreshError = null) }
+        _uiState.update { it.copy(isLoading = true, refreshError = null, refreshUiError = null) }
 
         requestJob = viewModelScope.launch {
             var succeeded = false
@@ -137,6 +138,7 @@ class HomeViewModel private constructor(
                             it.copy(
                                 isLoading = false,
                                 refreshError = result.error.type,
+                                refreshUiError = ErrorMapper.map(result.error),
                                 refreshErrorId = it.refreshErrorId + 1,
                             )
                         }

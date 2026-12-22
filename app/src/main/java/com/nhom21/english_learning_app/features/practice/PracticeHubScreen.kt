@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +22,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.features.home.HomeViewModel
 import com.nhom21.english_learning_app.features.practice.components.PracticeTile
@@ -84,18 +89,14 @@ fun PracticeHubScreen(
                 PracticeTile(stringResource(R.string.practice_grammar_quiz),
                     stringResource(R.string.practice_grammar_quiz_description), R.drawable.ic_grammar_quiz, onGrammarQuiz)
             }
-            if (state.isLoading) {
-                Text(stringResource(R.string.practice_loading), style = OwlaType.caption.copy(fontSize = 14.sp),
-                    color = colors.muted)
-            } else if (state.error != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(if (state.error == ApiErrorType.NETWORK) R.string.practice_network_error
-                        else R.string.practice_server_error),
-                        style = OwlaType.caption.copy(fontSize = 14.sp), color = colors.ink)
-                    Owla3DButton(stringResource(R.string.practice_retry), onRetry,
-                        height = 56.dp, labelStyle = OwlaType.button.copy(fontSize = 18.sp),
-                        textColor = OwlaColors.LightTextPrimary)
+            if (state.isLoading && state.reviewCount == null) {
+                LoadingSkeleton(Modifier.fillMaxWidth()) {
+                    SkeletonBlock(24.dp, Modifier.fillMaxWidth(0.42f), 12.dp)
                 }
+            } else if (state.error != null) {
+                ErrorState(state.uiError ?: ErrorMapper.map(state.error), onRetry = onRetry, inline = true)
+            } else if (state.isLoading) {
+                LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.ink, trackColor = colors.border)
             }
         }
     }

@@ -1,15 +1,14 @@
 package com.nhom21.english_learning_app.core.ui.components
 
+import com.nhom21.english_learning_app.core.feedback.StarFeedback
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.keyframes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,18 +17,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.nhom21.english_learning_app.ui.theme.English_Learning_AppTheme
 import com.nhom21.english_learning_app.R
-import com.nhom21.english_learning_app.ui.theme.roundColors
 import kotlinx.coroutines.launch
+
+internal const val StarPopCadenceMillis = 150
 
 @Composable
 internal fun StarRating(
@@ -39,22 +41,24 @@ internal fun StarRating(
     animate: Boolean = false,
 ) {
     val earned = stars.coerceIn(0, 3)
-    val inspecting = LocalInspectionMode.current
+    if (animate) StarFeedback(earned, earned, cadenceMillis = StarPopCadenceMillis.toLong())
+    val motionEnabled = rememberOwlaSystemMotionEnabled()
+    val moving = rememberOwlaMotionActive(Lifecycle.State.STARTED)
     var played by rememberSaveable { mutableStateOf(false) }
-    val scales = remember(earned, animate, inspecting) {
-        List(earned) { Animatable(if (animate && !played && !inspecting) 0.65f else 1f) }
-    }
-    LaunchedEffect(scales, animate) {
-        if (!animate || played || inspecting || scales.isEmpty()) return@LaunchedEffect
-        played = true
-        val motionScale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-        if (motionScale <= 0f) {
+    val scales = remember(earned, animate) { List(earned) { Animatable(1f) } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { played = true }
+    LaunchedEffect(scales, animate, moving, motionEnabled) {
+        if (!moving) {
+            if (!motionEnabled) played = true
             scales.forEach { it.snapTo(1f) }
             return@LaunchedEffect
         }
+        if (!animate || played || scales.isEmpty()) return@LaunchedEffect
+        played = true
+        scales.forEach { it.snapTo(0.65f) }
         scales.forEachIndexed { index, scale ->
             launch {
-                val delay = index * 150
+                val delay = index * StarPopCadenceMillis
                 scale.animateTo(1f, keyframes {
                     durationMillis = delay + 250
                     0.65f at delay using FastOutSlowInEasing
@@ -69,17 +73,27 @@ internal fun StarRating(
         modifier.clearAndSetSemantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val star = painterResource(R.drawable.ic_star)
         repeat(3) { index ->
             val scale = scales.getOrNull(index)
-            if (scale == null) {
-                Icon(Icons.Outlined.StarBorder, null, Modifier.size(size), tint = roundColors().accentInk)
-            } else {
-                Image(star, null, Modifier.size(size).graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                })
-            }
+            RewardStar(
+                earned = index < earned,
+                modifier = Modifier.size(size).graphicsLayer {
+                    val amount = if (moving) scale?.value ?: 1f else 1f
+                    scaleX = amount
+                    scaleY = amount
+                },
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Stars at 130% font scale", fontScale = 1.3f)
+@Composable
+private fun StarRatingPreview() {
+    English_Learning_AppTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(4) { stars -> StarRating(stars, size = if (stars % 2 == 0) 24.dp else 54.dp) }
         }
     }
 }

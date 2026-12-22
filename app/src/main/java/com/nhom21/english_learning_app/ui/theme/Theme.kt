@@ -8,15 +8,31 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import com.nhom21.english_learning_app.core.ui.components.OwlaMotionProvider
+
+private val LocalOwlaDarkTheme = staticCompositionLocalOf<Boolean?> { null }
+
+@Composable
+internal fun isOwlaDarkTheme(): Boolean = LocalOwlaDarkTheme.current ?: isSystemInDarkTheme()
 
 private val DarkColorScheme = darkColorScheme(
+    background = OwlaColors.DarkBackground,
+    onBackground = OwlaColors.DarkTextPrimary,
+    surface = OwlaColors.DarkSurface,
+    onSurface = OwlaColors.DarkTextPrimary,
     primary = Purple80,
     secondary = PurpleGrey80,
     tertiary = Pink80
 )
 
 private val LightColorScheme = lightColorScheme(
+    background = OwlaColors.LightBackground,
+    onBackground = OwlaColors.LightTextPrimary,
+    surface = OwlaColors.LightSurface,
+    onSurface = OwlaColors.LightTextPrimary,
     primary = Purple40,
     secondary = PurpleGrey40,
     tertiary = Pink40
@@ -49,9 +65,11 @@ fun English_Learning_AppTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalOwlaDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = { OwlaMotionProvider(content) },
+        )
+    }
 }

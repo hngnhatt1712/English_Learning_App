@@ -1,5 +1,8 @@
 package com.nhom21.english_learning_app.features.round
 
+import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.ProgressPillMotionScope
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.domain.model.RoundResult
 import com.nhom21.english_learning_app.features.review.LevelUnlockScreen
@@ -86,43 +90,47 @@ internal fun Round5Screen(
         LocalRoundColors provides round5Colors(),
         LocalRoundQuestionImage provides imageContent,
     ) {
-        if (!introDismissed && firstQuestionReady) {
-            key(roundId) { Round5Intro(topicName, { introDismissed = true }, actions.onExit) }
-        } else {
-            when (state) {
-                Round5UiState.Loading -> Round5ChoiceScreen(Round2UiState.Loading, actions)
-                Round5UiState.Empty -> RoundStatus(RoundMessage.Empty, actions.onExit, actions.onRetry)
-                Round5UiState.Locked -> RoundStatus(RoundMessage.Locked, actions.onExit, actions.onRetry)
-                Round5UiState.Exited -> Unit
-                is Round5UiState.Error -> RoundStatus(state.reason, actions.onExit, actions.onRetry)
-                is Round5UiState.Submitting -> Round5ChoiceScreen(Round2UiState.Submitting(state.error), actions)
-                is Round5UiState.RepairIntro -> Round5Repair(state.total, actions)
-                Round5UiState.InvalidRepairContent -> MistakeFixScreen(
-                    0, actions.onStartRepair, actions.onFinishRepair, actions.onExit,
-                    invalidContent = true, finalReview = true,
-                )
-                is Round5UiState.Completed -> key(roundId, state.resultId) {
-                    Round5Completion(
-                        state.result, state.repairedCount, state.repairTotal,
-                        topicName, state.previousStreak ?: previousStreak, milestones, actions, showMilestones, allowReplay,
-                    )
-                }
-                is Round5UiState.Question.Choice -> key(roundId, state.isRepair, state.state.question.id) {
-                    Round5ChoiceScreen(state.state, actions)
-                }
-                is Round5UiState.Question.Matching -> Round3Screen(
-                    state.state, actions.onSelectLeft, actions.onSelectRight, actions.onClearPairFeedback,
-                    actions.onNextMatchingQuestion, actions.onStartRepair, actions.onFinishRepair,
-                    actions.onRetry, actions.onExit, topicName = topicName,
-                    claimNotice = actions.claimMatchingNotice, finalReview = true, imageContent = imageContent,
-                    onRetryPair = actions.onRetryPair,
-                )
-                is Round5UiState.Question.Application -> key(roundId, state.isRepair, state.state.question.id) {
-                    Round4Screen(
-                        state.state, actions.onToken, actions.onText, actions.onMode, actions.onCheckApplication,
-                        actions.onRetryAnswer, actions.onNextApplication, actions.onRetry, actions.onExit,
-                        onFinishRepair = actions.onFinishRepair, finalReview = true, imageContent = imageContent,
-                    )
+        key(roundId, (state as? Round5UiState.Question)?.isRepair) {
+            ProgressPillMotionScope {
+                if (!introDismissed && firstQuestionReady) {
+                    key(roundId) { Round5Intro(topicName, { introDismissed = true }, actions.onExit) }
+                } else {
+                    when (state) {
+                        Round5UiState.Loading -> Round5ChoiceScreen(Round2UiState.Loading, actions)
+                        Round5UiState.Empty -> RoundStatus(RoundMessage.Empty, actions.onExit, actions.onRetry)
+                        Round5UiState.Locked -> RoundStatus(RoundMessage.Locked, actions.onExit, actions.onRetry)
+                        Round5UiState.Exited -> Unit
+                        is Round5UiState.Error -> RoundStatus(state.reason, actions.onExit, actions.onRetry)
+                        is Round5UiState.Submitting -> Round5ChoiceScreen(Round2UiState.Submitting(state.error), actions)
+                        is Round5UiState.RepairIntro -> Round5Repair(state.total, actions)
+                        Round5UiState.InvalidRepairContent -> MistakeFixScreen(
+                            0, actions.onStartRepair, actions.onFinishRepair, actions.onExit,
+                            invalidContent = true, finalReview = true,
+                        )
+                        is Round5UiState.Completed -> key(roundId, state.resultId) {
+                            Round5Completion(
+                                state.result, state.repairedCount, state.repairTotal,
+                                topicName, state.previousStreak ?: previousStreak, milestones, actions, showMilestones, allowReplay,
+                            )
+                        }
+                        is Round5UiState.Question.Choice -> key(roundId, state.isRepair, state.state.question.id) {
+                            Round5ChoiceScreen(state.state, actions)
+                        }
+                        is Round5UiState.Question.Matching -> Round3Screen(
+                            state.state, actions.onSelectLeft, actions.onSelectRight, actions.onClearPairFeedback,
+                            actions.onNextMatchingQuestion, actions.onStartRepair, actions.onFinishRepair,
+                            actions.onRetry, actions.onExit, topicName = topicName,
+                            claimNotice = actions.claimMatchingNotice, finalReview = true, imageContent = imageContent,
+                            onRetryPair = actions.onRetryPair,
+                        )
+                        is Round5UiState.Question.Application -> key(roundId, state.isRepair, state.state.question.id) {
+                            Round4Screen(
+                                state.state, actions.onToken, actions.onText, actions.onMode, actions.onCheckApplication,
+                                actions.onRetryAnswer, actions.onNextApplication, actions.onRetry, actions.onExit,
+                                onFinishRepair = actions.onFinishRepair, finalReview = true, imageContent = imageContent,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -194,6 +202,7 @@ private fun Round5Completion(
     var localPage by rememberSaveable { mutableStateOf(CompletionPage.Result) }
     val controlled = milestones.state != null
     val page = milestones.state?.page ?: localPage
+    FeedbackEffect(if (page != CompletionPage.Result) FeedbackEvent.Unlock else null, page)
     val gate = remember(page) { RoundResultActionGate() }
     val perform: (() -> Unit) -> Unit = { action -> if (controlled) action() else gate.run(action) }
     val exit = { perform(actions.onExit) }

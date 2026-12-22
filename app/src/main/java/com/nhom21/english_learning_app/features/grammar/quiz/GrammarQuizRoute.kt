@@ -1,8 +1,14 @@
 package com.nhom21.english_learning_app.features.grammar.quiz
 
 import android.util.Log
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
@@ -111,18 +118,16 @@ internal fun GrammarQuizRoute(
         }
         else -> RoundFrame(header = heading) {
             when (content) {
-                GrammarQuizUiState.Loading -> GrammarStatus(stringResource(R.string.grammar_quiz_loading)) {
-                    CircularProgressIndicator(Modifier.size(28.dp), color = roundColors().accentInk)
+                GrammarQuizUiState.Loading -> LoadingSkeleton(Modifier.fillMaxWidth().padding(16.dp), shimmer = true) {
+                    SkeletonBlock(48.dp, Modifier.fillMaxWidth())
+                    repeat(3) { SkeletonBlock(64.dp, Modifier.fillMaxWidth()) }
                 }
-                GrammarQuizUiState.Empty -> GrammarStatus(stringResource(R.string.grammar_quiz_empty)) {
-                    OwlaMascot(OwlaExpression.Sad, Modifier.size(160.dp))
-                    RoundPrimaryButton(stringResource(R.string.grammar_quiz_back_to_list), leave)
-                }
-                is GrammarQuizUiState.LoadError -> GrammarStatus(
-                    stringResource(grammarGameError(content.error, R.string.grammar_quiz_load_error)),
-                ) {
-                    RoundPrimaryButton(stringResource(R.string.grammar_retry), viewModel::retryLoad)
-                }
+                GrammarQuizUiState.Empty -> EmptyState(
+                    title = stringResource(R.string.grammar_quiz_empty),
+                    actionLabel = stringResource(R.string.grammar_quiz_back_to_list),
+                    onAction = leave,
+                )
+                is GrammarQuizUiState.LoadError -> ErrorState(ErrorMapper.map(content.error), onRetry = viewModel::retryLoad)
                 is GrammarQuizUiState.Rejected -> GrammarStatus(
                     stringResource(
                         if (content.error == ApiErrorType.VALIDATION_ERROR) R.string.grammar_quiz_rejected

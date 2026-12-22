@@ -1,8 +1,8 @@
 package com.nhom21.english_learning_app.features.round
 
-import android.animation.ValueAnimator
-import android.os.Build
-import android.view.HapticFeedbackConstants
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+import com.nhom21.english_learning_app.core.feedback.rememberFeedback
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -41,12 +41,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.VocabularySwipeCard
+import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
 import com.nhom21.english_learning_app.features.round.components.RoundCaption
 import com.nhom21.english_learning_app.features.round.components.RoundNeutralButton
 import com.nhom21.english_learning_app.features.round.components.RoundPrimaryButton
@@ -69,7 +69,7 @@ internal fun Round1Study(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val latestAction by rememberUpdatedState(onAction)
-    val view = LocalView.current
+    val feedback = rememberFeedback()
     val canMove = interactionEnabled && state.actionsEnabled
     val canStillMove by rememberUpdatedState(canMove)
     var committing by remember { mutableStateOf(false) }
@@ -80,7 +80,7 @@ internal fun Round1Study(
     var touched by remember { mutableStateOf(false) }
     var showHand by remember { mutableStateOf(false) }
     val handOffset = remember { Animatable(0f) }
-    val reducedMotion = Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()
+    val reducedMotion = !rememberOwlaSystemMotionEnabled()
     val velocityThreshold = with(density) { 900.dp.toPx() }
     val cardThreshold = swipeWidth * 0.4f
 
@@ -98,7 +98,8 @@ internal fun Round1Study(
 
     fun returnCard() {
         settleJob?.cancel()
-        settleJob = scope.launch {
+        if (reducedMotion) offset = 0f
+        else settleJob = scope.launch {
             animate(offset, 0f, animationSpec = spring()) { value, _ -> offset = value }
         }
     }
@@ -129,7 +130,7 @@ internal fun Round1Study(
             offset = (offset + change).coerceIn(-swipeWidth, swipeWidth)
             if (!ticked && abs(offset) >= cardThreshold) {
                 ticked = true
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                feedback(FeedbackEvent.SwipeThreshold)
             }
         }
     }

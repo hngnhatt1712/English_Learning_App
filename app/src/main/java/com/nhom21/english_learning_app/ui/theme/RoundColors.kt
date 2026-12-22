@@ -1,6 +1,5 @@
 package com.nhom21.english_learning_app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -24,7 +23,7 @@ internal val LocalRoundColors = staticCompositionLocalOf<RoundColors?> { null }
 @Composable
 internal fun roundColors(): RoundColors {
     LocalRoundColors.current?.let { return it }
-    val dark = isSystemInDarkTheme()
+    val dark = isOwlaDarkTheme()
     val background = if (dark) OwlaColors.DarkBackground else OwlaColors.LightBackground
     val surface = if (dark) OwlaColors.DarkSurface else OwlaColors.LightSurface
     val ink = if (dark) OwlaColors.DarkTextPrimary else OwlaColors.LightTextPrimary

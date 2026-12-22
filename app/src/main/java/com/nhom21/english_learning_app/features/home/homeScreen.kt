@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,6 +64,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.navigation.LessonFocusTarget
 import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.showUiError
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaHeaderLogo
@@ -112,7 +118,12 @@ fun HomeScreen(
                 }
                 LevelProgressCard(uiState.level)
             }
-            uiState.refreshError != null -> HomeError(uiState.refreshError, onRetry)
+            uiState.refreshError != null -> Box(
+                Modifier.widthIn(max = 420.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                ErrorState(uiState.refreshUiError ?: ErrorMapper.map(uiState.refreshError), onRetry = onRetry)
+            }
             else -> HomeLoading()
         }
         if (uiState.hasLoadedData && uiState.isLoading) {
@@ -319,34 +330,18 @@ private fun TileIcon(@DrawableRes icon: Int, tint: Color) {
 
 @Composable
 private fun HomeLoading() {
-    val colors = roundColors()
-    val label = stringResource(R.string.home_loading)
-    Column(
-        Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(label, style = OwlaType.body, color = colors.ink)
-        for (height in listOf(48.dp, 192.dp, 100.dp, 128.dp)) {
-            Box(Modifier.fillMaxWidth().height(height).background(colors.border, RoundedCornerShape(28.dp)))
+    LoadingSkeleton(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(16.dp), shimmer = true) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            SkeletonBlock(48.dp, Modifier.size(48.dp), 24.dp)
+            SkeletonBlock(28.dp, Modifier.weight(1f), 12.dp)
+            SkeletonBlock(40.dp, Modifier.width(64.dp), 18.dp)
         }
-    }
-}
-
-@Composable
-private fun HomeError(error: ApiErrorType, onRetry: () -> Unit) {
-    val colors = roundColors()
-    Column(
-        Modifier.widthIn(max = 420.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-    ) {
-        OwlaMascot(OwlaExpression.Offline, Modifier.size(128.dp), animationsEnabled = false)
-        Text(
-            stringResource(if (error == ApiErrorType.NETWORK) R.string.lesson_error_network else R.string.home_load_failed),
-            style = OwlaType.body,
-            color = colors.ink,
-        )
-        HomePrimaryButton(stringResource(R.string.home_retry), onRetry)
+        SkeletonBlock(192.dp, Modifier.fillMaxWidth(), 28.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SkeletonBlock(112.dp, Modifier.weight(1f), 28.dp)
+            SkeletonBlock(112.dp, Modifier.weight(1f), 28.dp)
+        }
+        SkeletonBlock(124.dp, Modifier.fillMaxWidth(), 28.dp)
     }
 }
 
@@ -376,10 +371,8 @@ fun HomeRoute(
     LaunchedEffect(state.refreshErrorId, state.refreshError, state.hasLoadedData) {
         val error = state.refreshError
         if (state.hasLoadedData && error != null) {
-            val message = if (error == ApiErrorType.NETWORK) R.string.home_refresh_network else R.string.home_refresh_failed
-            if (snackbars.showSnackbar(resources.getString(message), resources.getString(R.string.home_retry)) == SnackbarResult.ActionPerformed) {
-                viewModel.refresh()
-            }
+            val uiError = state.refreshUiError ?: ErrorMapper.map(error)
+            snackbars.showUiError(uiError, resources.getString(uiError.message), resources.getString(R.string.home_retry), viewModel::refresh)
         }
     }
 

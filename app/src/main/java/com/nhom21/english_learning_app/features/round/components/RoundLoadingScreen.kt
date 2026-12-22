@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.ui.theme.roundColors
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 
 @Composable
@@ -47,7 +49,14 @@ fun RoundLoadingScreen(
         val availableHeight = maxHeight
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             RoundCloseButton(onRequestExit, Modifier.padding(start = 12.dp, top = 8.dp))
-            Column(
+            if (message == stringResource(R.string.round_loading)) {
+                LoadingSkeleton(Modifier.fillMaxWidth().padding(24.dp), shimmer = true) {
+                    SkeletonBlock(16.dp, Modifier.fillMaxWidth(), 8.dp)
+                    SkeletonBlock(40.dp, Modifier.fillMaxWidth(0.65f), 12.dp)
+                    SkeletonBlock(112.dp, Modifier.fillMaxWidth())
+                    repeat(3) { SkeletonBlock(64.dp, Modifier.fillMaxWidth()) }
+                }
+            } else Column(
                 modifier = Modifier.fillMaxWidth().heightIn(min = (availableHeight - 56.dp).coerceAtLeast(0.dp))
                     .padding(horizontal = 24.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

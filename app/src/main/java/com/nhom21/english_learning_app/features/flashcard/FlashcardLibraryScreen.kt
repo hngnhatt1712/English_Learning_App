@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -15,6 +17,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -25,6 +29,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.core.ui.components.VocabularyAudioState
 import com.nhom21.english_learning_app.features.home.HomeViewModel
 import com.nhom21.english_learning_app.features.practice.PracticeHubUiState
@@ -67,6 +77,7 @@ internal fun FlashcardLibraryScreen(
 ) {
     val colors = practiceColors()
     val audio = rememberFlashcardAudio()
+    val focus = LocalFocusManager.current
     Box(Modifier.fillMaxSize().background(colors.background).imePadding(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = PracticeDimens.maxWidth).fillMaxWidth(),
             contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -99,6 +110,8 @@ internal fun FlashcardLibraryScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(state.query, onSearch, Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.flashcard_search)) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
                         leadingIcon = { Icon(Icons.Rounded.Search, null) },
                         trailingIcon = { if (state.query.isNotEmpty()) IconButton({ onSearch("") }) {
@@ -134,26 +147,27 @@ internal fun FlashcardLibraryScreen(
                     style = OwlaType.body.copy(fontWeight = FontWeight.SemiBold), color = colors.ink) }
                 if (audio.state == VocabularyAudioState.Error) Text(stringResource(R.string.flashcard_audio_error), color = colors.ink)
             }
-            if (state.loading || state.refreshing) item("loading") { CircularProgressIndicator(color = PracticePalette.PrimaryFace) }
-            else if (state.error != null || (state.refreshError != null && state.words.isEmpty())) item("error") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.flashcard_load_error), color = colors.ink)
-                    FlashcardAction(stringResource(R.string.practice_retry), onRetry)
+            if ((state.loading || state.refreshing) && state.total == null) item("loading") {
+                LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
+                    repeat(4) { SkeletonBlock(72.dp, Modifier.fillMaxWidth()) }
                 }
-            } else if (state.words.isEmpty()) item("empty") {
-                if (state.total == null) CircularProgressIndicator(color = PracticePalette.PrimaryFace)
-                else if (state.filtered) Column {
-                    Text(stringResource(R.string.flashcard_no_results), style = OwlaType.h1, color = colors.ink)
-                    Text(stringResource(R.string.flashcard_no_results_hint), color = colors.muted)
-                    TextButton(onClear) { Text(stringResource(R.string.flashcard_clear_filters), color = colors.ink) }
+            } else if (state.refreshing) {
+                item("refreshing") { CircularProgressIndicator(color = PracticePalette.PrimaryFace) }
+            } else if (state.error != null || (state.refreshError != null && state.total == null)) item("error") {
+                ErrorState(ErrorMapper.map(state.error ?: state.refreshError ?: ApiErrorType.UNKNOWN), onRetry = onRetry)
+            } else if (state.words.isEmpty() && state.total != null) item("empty") {
+                if (state.filtered) {
+                    EmptyState(
+                        title = stringResource(R.string.flashcard_no_results),
+                        description = stringResource(R.string.flashcard_no_results_hint),
+                        actionLabel = stringResource(R.string.flashcard_clear_filters),
+                        onAction = onClear,
+                    )
                 } else FlashcardEmpty(stringResource(R.string.flashcard_empty_library),
                     stringResource(R.string.flashcard_empty_library_hint), onLesson)
             }
-            if (state.refreshError != null && state.words.isNotEmpty()) item("refresh-error") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.flashcard_load_error), color = colors.ink)
-                    FlashcardAction(stringResource(R.string.practice_retry), onRetry)
-                }
+            if (state.refreshError != null && state.total != null) item("refresh-error") {
+                ErrorState(ErrorMapper.map(state.refreshError), onRetry = onRetry, inline = true)
             }
             state.groups.forEach { (topic, words) ->
                 item("topic-$topic") {
