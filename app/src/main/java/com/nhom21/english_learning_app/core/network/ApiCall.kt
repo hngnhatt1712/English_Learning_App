@@ -5,6 +5,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerializationException
 import retrofit2.Response
 import java.io.IOException
+import java.net.SocketTimeoutException
+import javax.net.ssl.SSLException
 
 /** Executes one Retrofit call and maps the envelope before returning to the caller. */
 internal suspend fun <D : Any, T> ApiErrorParser.callApi(
@@ -14,7 +16,7 @@ internal suspend fun <D : Any, T> ApiErrorParser.callApi(
     return try {
         val response = call()
         if (!response.isSuccessful) {
-            return ApiResult.Failure(parse(response.errorBody()?.string(), response.code()))
+            return ApiResult.Failure(parse(response))
         }
 
         val envelope = response.body()
@@ -30,14 +32,33 @@ internal suspend fun <D : Any, T> ApiErrorParser.callApi(
                     type = ApiErrorType.UNKNOWN,
                     message = if (envelope?.status == false) envelope.message else "Missing response data",
                     httpStatus = response.code(),
+                    transportIssue = TransportIssue.INVALID_RESPONSE,
                 )
             }
             ApiResult.Failure(failure)
         }
-    } catch (_: IOException) {
+    } catch (error: IOException) {
         currentCoroutineContext().ensureActive()
-        ApiResult.Failure(ApiFailure(ApiErrorType.NETWORK, "Network error"))
-    } catch (_: SerializationException) {
-        ApiResult.Failure(ApiFailure(ApiErrorType.UNKNOWN, "Invalid response"))
+        ApiResult.Failure(transportFailure(error))
+    } catch (error: SerializationException) {
+        currentCoroutineContext().ensureActive()
+        ApiResult.Failure(transportFailure(error))
     }
+}
+
+/** Converts transport failures without retaining exception text in a UI-bound result. */
+internal fun transportFailure(error: Throwable): ApiFailure = when (error) {
+    is SocketTimeoutException -> ApiFailure(
+        ApiErrorType.NETWORK, "Request timed out", transportIssue = TransportIssue.TIMEOUT,
+    )
+    is SSLException -> ApiFailure(
+        ApiErrorType.NETWORK, "Secure connection failed", transportIssue = TransportIssue.SECURE_CONNECTION,
+    )
+    is IOException -> ApiFailure(
+        ApiErrorType.NETWORK, "Network error", transportIssue = TransportIssue.CONNECTION,
+    )
+    is SerializationException -> ApiFailure(
+        ApiErrorType.UNKNOWN, "Invalid response", transportIssue = TransportIssue.INVALID_RESPONSE,
+    )
+    else -> ApiFailure(ApiErrorType.UNKNOWN, "Unexpected client error")
 }

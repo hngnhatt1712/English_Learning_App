@@ -61,3 +61,24 @@ service-account-key.json
 *.pyc
 
 /.agents/
+
+/backend/backups/
+
+owla-backend.json
+/docs/
+/app/src/androidTest/
+/app/src/test//app/google-services (2).json
+app/src/androidTest/
+app/src/testDebug/
+
+# Keep the shared Auth IME regression suite versionable.
+!/app/src/androidTest/
+/app/src/androidTest/**
+!/app/src/androidTest/**/
+!/app/src/androidTest/java/com/nhom21/english_learning_app/features/auth/AuthKeyboardTest.kt
+
+# Keep the Profile mailto regression suite versionable.
+!/app/src/androidTest/java/com/nhom21/english_learning_app/features/profile/ContactEmailIntentTest.kt
+
+# Keep the feedback resource/lifecycle regression suite versionable.
+!/app/src/androidTest/java/com/nhom21/english_learning_app/core/feedback/FeedbackDeviceTest.kt

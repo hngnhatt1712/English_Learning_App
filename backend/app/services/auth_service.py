@@ -111,7 +111,7 @@ def register(
 
     repository = repo if repo is not None else UserRepository(session)
     if hasattr(repository, "session") and getattr(repository, "session", None) is None:
-        setattr(repository, "session", session)
+        repository.session = session
 
     if repository.get_by_email(norm_email) is not None:
         raise AppError(
@@ -157,7 +157,7 @@ def register(
         raise
 
     current_today = today_vn(now)
-    token = create_access_token(subject=str(user.id))
+    token = create_access_token(subject=str(user.id), auth_version=user.auth_version)
     expires_in_seconds = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
 
     return AuthResultDto(
@@ -216,7 +216,7 @@ def login(
         )
 
     current_today = today_vn(now)
-    token = create_access_token(subject=str(user.id))
+    token = create_access_token(subject=str(user.id), auth_version=user.auth_version)
     expires_in_seconds = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
 
     return AuthResultDto(

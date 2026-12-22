@@ -1,10 +1,20 @@
 package com.nhom21.english_learning_app.features.lesson
 
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+import com.nhom21.english_learning_app.core.feedback.rememberFeedback
+
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
+
 import android.content.res.Configuration
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -32,10 +43,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,9 +59,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
+import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
 import com.nhom21.english_learning_app.core.ui.components.PathGeometry
 import com.nhom21.english_learning_app.core.ui.components.PathNode
 import com.nhom21.english_learning_app.core.ui.components.PathNodeShape
@@ -54,13 +76,18 @@ import com.nhom21.english_learning_app.core.ui.components.PathNodeState
 import com.nhom21.english_learning_app.core.ui.components.TopicProgress
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
+import kotlin.math.sin
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.nhom21.english_learning_app.features.review.formatRoundPercent
 
 @Composable
 fun LessonRoute(
     modifier: Modifier = Modifier,
     viewModel: LessonViewModel = hiltViewModel(),
-    onRoundStart: (String) -> Unit = {},
+    onRoundStart: (String, String, RoundKind) -> Unit = { _, _, _ -> },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LessonScreen(
@@ -71,6 +98,9 @@ fun LessonRoute(
         onRoundStart = onRoundStart,
         events = viewModel.events,
         modifier = modifier,
+        onTopicSelected = viewModel::onTopicSelected,
+        onLevelSelected = viewModel::onLevelSelected,
+        claimUnlockMotion = viewModel::claimUnlockMotion,
     )
 }
 
@@ -81,40 +111,81 @@ fun LessonScreen(
     onRetry: () -> Unit,
     onRoundClick: (String) -> Unit,
     onDismissPreview: () -> Unit,
-    onRoundStart: (String) -> Unit,
+    onRoundStart: (String, String, RoundKind) -> Unit,
     events: kotlinx.coroutines.flow.Flow<LessonEvent>?,
     modifier: Modifier = Modifier,
+    onTopicSelected: ((String) -> Unit)? = null,
+    onLevelSelected: ((String) -> Unit)? = null,
+    claimUnlockMotion: (Long) -> Boolean = { true },
 ) {
     val listState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+    val transition = uiState.unlockMotion
+    val pathUnlock = transition?.let {
+        PathUnlock(it.roundKey, it.sourceRoundIndex?.let { index ->
+            PathGeometry.xOffset(index, it.sourceTopicIndex ?: 0, 88.dp) >= 0.dp
+        } ?: true, it.rowsDown)
+    }
+    val feedback = rememberFeedback()
+    val motion = rememberOwlaSystemMotionEnabled()
+    val scrollMotion by androidx.compose.runtime.rememberUpdatedState(motion)
+    val unlockMotion = remember(transition?.eventId) { Animatable(1f) }
+    val motionScope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        transition?.let { claimUnlockMotion(it.eventId) }
+        motionScope.launch { unlockMotion.snapTo(1f) }
+    }
+    LaunchedEffect(transition?.eventId, motion) {
+        if (!motion) unlockMotion.snapTo(1f)
+        if (pathUnlock != null && claimUnlockMotion(transition.eventId)) {
+            feedback(FeedbackEvent.Unlock)
+            if (motion) {
+                unlockMotion.snapTo(0f)
+                val index = itemIndexForRound(uiState.topics, pathUnlock.roundKey)
+                if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                    listState.scrollToItem(index)
+                }
+                unlockMotion.animateTo(1f, tween(350, easing = FastOutSlowInEasing))
+            } else {
+                unlockMotion.snapTo(1f)
+            }
+        }
+    }
 
-    LaunchedEffect(events, uiState.topics) {
+    LaunchedEffect(events, uiState.topics, resources) {
         events?.collectLatest { event ->
             when (event) {
                 is LessonEvent.ScrollToCurrent -> {
                     val index = itemIndexForRound(uiState.topics, uiState.currentRoundKey)
                     if (index >= 0) {
-                        if (event.animated) listState.animateScrollToItem(index) else listState.scrollToItem(index)
+                        if (event.animated && scrollMotion) listState.animateScrollToItem(index) else listState.scrollToItem(index)
                     }
                 }
                 is LessonEvent.ScrollToTopic -> {
                     val index = itemIndexForTopic(uiState.topics, event.topicId)
-                    if (index >= 0) listState.animateScrollToItem(index)
+                    if (index >= 0) {
+                        if (scrollMotion) listState.animateScrollToItem(index) else listState.scrollToItem(index)
+                    }
+                }
+                is LessonEvent.ScrollToRound -> {
+                    val index = itemIndexForRound(uiState.topics, event.roundKey)
+                    if (index >= 0) listState.scrollToItem(index)
                 }
                 LessonEvent.RefreshFailed -> {
                     val action = snackbar.showSnackbar(
-                        context.getString(R.string.lesson_refresh_failed),
-                        actionLabel = context.getString(R.string.lesson_try_again),
+                        resources.getString(R.string.lesson_refresh_failed),
+                        actionLabel = resources.getString(R.string.lesson_try_again),
                     )
                     if (action == androidx.compose.material3.SnackbarResult.ActionPerformed) onRetry()
                 }
-                is LessonEvent.ShowMessage -> snackbar.showSnackbar(context.getString(event.resId))
+                is LessonEvent.ShowMessage -> snackbar.showSnackbar(resources.getString(event.resId))
             }
         }
     }
 
-    val background = if (androidx.compose.foundation.isSystemInDarkTheme()) OwlaColors.DarkBackground else OwlaColors.LightBackground
+    val background = if (isOwlaDarkTheme()) OwlaColors.DarkBackground else OwlaColors.LightBackground
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -132,13 +203,13 @@ fun LessonScreen(
                     Text(
                         text = uiState.levelLabel,
                         style = OwlaType.h1,
-                        color = if (androidx.compose.foundation.isSystemInDarkTheme()) OwlaColors.DarkTextPrimary else OwlaColors.LightTextPrimary,
+                        color = if (isOwlaDarkTheme()) OwlaColors.DarkTextPrimary else OwlaColors.LightTextPrimary,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                     )
                 }
                 uiState.topics.forEachIndexed { topicIndex, topic ->
                     stickyHeader(key = "header-" + topic.topicId) {
-                        TopicHeader(topic)
+                        TopicHeader(topic, if (onTopicSelected != null) ({ showPicker = true }) else null)
                     }
                     topic.rounds.forEach { round ->
                         item(key = round.key) {
@@ -149,6 +220,8 @@ fun LessonScreen(
                                 isCurrent = uiState.currentRoundKey == round.key,
                                 tooltip = uiState.lockedTooltip?.takeIf { it.roundKey == round.key },
                                 onClick = { onRoundClick(round.key) },
+                                unlock = pathUnlock?.takeIf { it.roundKey == round.key },
+                                unlockProgress = { unlockMotion.value },
                             )
                         }
                     }
@@ -161,10 +234,15 @@ fun LessonScreen(
     uiState.preview?.let { preview ->
         RoundPreviewSheet(preview, onDismissPreview, onRoundStart)
     }
+    if (showPicker && onTopicSelected != null && onLevelSelected != null) {
+        TopicPickerSheet(uiState, onTopicSelected, onLevelSelected) { showPicker = false }
+    }
 }
 
+private data class PathUnlock(val roundKey: String, val fromStart: Boolean, val rowsDown: Int)
+
 @Composable
-private fun TopicHeader(topic: TopicSectionUi) {
+private fun TopicHeader(topic: TopicSectionUi, onOpenPicker: (() -> Unit)?) {
     val theme = rememberTopicTheme(topic.themeKey)
     Surface(
         color = theme.colors.accent,
@@ -189,7 +267,13 @@ private fun TopicHeader(topic: TopicSectionUi) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = theme.colors.onAccent, modifier = Modifier.size(30.dp))
+                if (onOpenPicker != null) {
+                    IconButton(onOpenPicker, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.MenuBook, stringResource(R.string.lesson_choose_topic), tint = theme.colors.onAccent)
+                    }
+                } else {
+                    Icon(Icons.Rounded.MenuBook, null, tint = theme.colors.onAccent, modifier = Modifier.size(30.dp))
+                }
             }
             TopicProgress(
                 roundsCompleted = topic.roundsCompleted,
@@ -212,6 +296,8 @@ private fun RoundPathRow(
     isCurrent: Boolean,
     tooltip: LockedTooltipUi?,
     onClick: () -> Unit,
+    unlock: PathUnlock?,
+    unlockProgress: () -> Float,
 ) {
     val theme = rememberTopicTheme(topic.themeKey)
     val xOffset = PathGeometry.xOffset(round.index, topicIndex, 88.dp)
@@ -223,7 +309,7 @@ private fun RoundPathRow(
     }
     val kindText = roundKindLabel(round.kind)
     val description = stringResource(R.string.lesson_round_description, round.index, kindText, stateText, round.stars)
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxWidth().height(144.dp).topicBackground(theme),
         contentAlignment = Alignment.Center,
     ) {
@@ -233,6 +319,11 @@ private fun RoundPathRow(
                 expression = OwlaExpression.Idle,
                 modifier = Modifier
                     .align(if (sign >= 0) Alignment.CenterStart else Alignment.CenterEnd)
+                    .then(if (unlock == null) Modifier else Modifier.offset(
+                        x = if (unlock.fromStart == (sign >= 0)) 0.dp
+                            else (maxWidth - 122.dp).coerceAtLeast(0.dp) * (if (sign >= 0) 1f else -1f) * (1f - unlockProgress()),
+                        y = (-144).dp * unlock.rowsDown.toFloat() * (1f - unlockProgress()),
+                    ))
                     .padding(horizontal = 20.dp)
                     .size(82.dp),
             )
@@ -244,7 +335,11 @@ private fun RoundPathRow(
             onClick = onClick,
             contentDescription = description,
             shape = if (round.isChest) PathNodeShape.Chest else PathNodeShape.Round,
-            modifier = Modifier.offset(x = xOffset),
+            modifier = Modifier.offset(x = xOffset).graphicsLayer {
+                val scale = if (unlock == null) 1f else 1f + 0.13f * sin(unlockProgress() * Math.PI).toFloat()
+                scaleX = scale
+                scaleY = scale
+            },
         )
         tooltip?.let {
             val message = when (val hint = it.hint) {
@@ -252,7 +347,7 @@ private fun RoundPathRow(
                 UnlockHint.PreviousTopic -> stringResource(R.string.lesson_unlock_previous_topic)
             }
             Surface(
-                color = if (androidx.compose.foundation.isSystemInDarkTheme()) OwlaColors.DarkSurface else OwlaColors.LightSurface,
+                color = if (isOwlaDarkTheme()) OwlaColors.DarkSurface else OwlaColors.LightSurface,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.align(Alignment.TopCenter).offset(x = xOffset).padding(top = 2.dp),
             ) {
@@ -267,23 +362,27 @@ private fun RoundPathRow(
 private fun RoundPreviewSheet(
     preview: RoundPreviewUi,
     onDismiss: () -> Unit,
-    onRoundStart: (String) -> Unit,
+    onRoundStart: (String, String, RoundKind) -> Unit,
 ) {
     val theme = rememberTopicTheme(preview.themeKey)
-    val playableRoundId = preview.round.roundId.takeIf {
-        preview.round.kind == RoundKind.LEARN || preview.round.kind == RoundKind.RECOGNITION
-    }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = if (androidx.compose.foundation.isSystemInDarkTheme()) OwlaColors.DarkSurface else OwlaColors.LightSurface) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val playableRoundId = preview.round.roundId
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = if (isOwlaDarkTheme()) OwlaColors.DarkSurface else OwlaColors.LightSurface) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(preview.topicName, style = OwlaType.caption)
             Text(roundKindLabel(preview.round.kind), style = OwlaType.h1)
             Text(stringResource(R.string.lesson_best_stars, preview.bestStars), style = OwlaType.body)
+            preview.round.bestScorePercent?.let {
+                Text(stringResource(R.string.lesson_best_score, formatRoundPercent(it)), style = OwlaType.body)
+            }
+            if (preview.round.attempts > 0) {
+                Text(stringResource(R.string.lesson_attempts, preview.round.attempts), style = OwlaType.caption)
+            }
             Owla3DButton(
                 text = stringResource(if (preview.isRetry) R.string.lesson_retry else R.string.lesson_start),
                 onClick = {
                     playableRoundId?.let { roundId ->
                         onDismiss()
-                        onRoundStart(roundId)
+                        onRoundStart(roundId, preview.topicName, preview.round.kind)
                     }
                 },
                 enabled = playableRoundId != null,
@@ -292,9 +391,6 @@ private fun RoundPreviewSheet(
                 textColor = theme.colors.onAccent,
                 height = 56.dp,
             )
-            if (playableRoundId == null) {
-                Text(stringResource(R.string.lesson_round_coming_soon), style = OwlaType.caption)
-            }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -302,39 +398,41 @@ private fun RoundPreviewSheet(
 
 @Composable
 private fun LessonLoading(modifier: Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            OwlaMascot(OwlaExpression.Think, Modifier.size(140.dp))
-            CircularProgressIndicator(color = OwlaColors.PrimaryBase)
-            Text(stringResource(R.string.lesson_loading), style = OwlaType.body)
+    LoadingSkeleton(modifier.padding(20.dp), shimmer = true) {
+        SkeletonBlock(30.dp, Modifier.fillMaxWidth(0.55f), 12.dp)
+        SkeletonBlock(76.dp, Modifier.fillMaxWidth(), 20.dp)
+        repeat(4) { row ->
+            val alignment = when (row % 3) {
+                0 -> Alignment.CenterHorizontally
+                1 -> Alignment.Start
+                else -> Alignment.End
+            }
+            SkeletonBlock(76.dp, Modifier.align(alignment).width(76.dp), 38.dp)
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
 private fun LessonEmpty(onRetry: () -> Unit, modifier: Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            OwlaMascot(OwlaExpression.Sad, Modifier.size(180.dp))
-            Text(stringResource(R.string.lesson_empty), style = OwlaType.h2)
-            Owla3DButton(stringResource(R.string.lesson_try_again), onRetry)
-        }
+    Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
+        EmptyState(
+            title = stringResource(R.string.lesson_empty),
+            actionLabel = stringResource(R.string.lesson_try_again),
+            onAction = onRetry,
+        )
     }
 }
 
 @Composable
 private fun LessonErrorState(error: LessonError?, onRetry: () -> Unit, modifier: Modifier) {
-    val text = when (error) {
-        LessonError.Network -> stringResource(R.string.lesson_error_network)
-        LessonError.Server -> stringResource(R.string.lesson_error_server)
-        else -> stringResource(R.string.lesson_error_unknown)
+    val type = when (error) {
+        LessonError.Network -> ApiErrorType.NETWORK
+        LessonError.Server -> ApiErrorType.INTERNAL_ERROR
+        else -> ApiErrorType.UNKNOWN
     }
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            OwlaMascot(OwlaExpression.Offline, Modifier.size(180.dp))
-            Text(text, style = OwlaType.body)
-            Owla3DButton(stringResource(R.string.lesson_try_again), onRetry)
-        }
+    Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
+        ErrorState(ErrorMapper.map(type), onRetry = onRetry)
     }
 }
 
@@ -400,7 +498,7 @@ private fun LessonPreview() {
         onRetry = {},
         onRoundClick = {},
         onDismissPreview = {},
-        onRoundStart = {},
+        onRoundStart = { _, _, _ -> },
         events = null,
     )
 }

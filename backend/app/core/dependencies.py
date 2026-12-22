@@ -1,7 +1,6 @@
 """FastAPI dependencies for authentication and learning content."""
 import logging
 import uuid
-from datetime import timezone
 from typing import Annotated
 
 import jwt
@@ -18,6 +17,7 @@ from app.repositories.round_repository import RoundRepository
 from app.repositories.vocabulary_repository import VocabularyRepository
 from app.services.home_service import HomeService
 from app.services.lesson_service import LessonService
+from app.services.progress_service import ProgressService
 from app.services.round_service import RoundService
 
 logger = logging.getLogger("app.auth")
@@ -42,7 +42,7 @@ def get_current_user(
     4. invalid subject format (must be a valid UUID string)
     5. invalid iat timestamp
     6. user not found in database
-    7. token issued before password_changed_at
+    7. token credential version differs from the current database version
     """
     if credentials is None:
         logger.debug("missing_header")
@@ -75,18 +75,14 @@ def get_current_user(
         logger.debug("bad_iat")
         raise AppError(401, ErrorType.UNAUTHORIZED, AUTH_ERROR_DETAIL) from None
 
-    user = db.get(User, user_id)
+    user = db.get(User, user_id, populate_existing=True)
     if user is None:
         logger.debug("user_not_found")
         raise AppError(401, ErrorType.UNAUTHORIZED, AUTH_ERROR_DETAIL) from None
 
-    if user.password_changed_at is not None:
-        changed_at = user.password_changed_at
-        if changed_at.tzinfo is None:
-            changed_at = changed_at.replace(tzinfo=timezone.utc)
-        if int(iat) < int(changed_at.timestamp()):
-            logger.debug("password_changed")
-            raise AppError(401, ErrorType.UNAUTHORIZED, AUTH_ERROR_DETAIL) from None
+    if payload["av"] != user.auth_version:
+        logger.debug("credential_version_changed")
+        raise AppError(401, ErrorType.UNAUTHORIZED, AUTH_ERROR_DETAIL) from None
 
     return user
 
@@ -126,3 +122,10 @@ def get_home_service(db: DbSession, lessons: LessonRepositoryDep, rounds: RoundR
 RoundServiceDep = Annotated[RoundService, Depends(get_round_service)]
 LessonServiceDep = Annotated[LessonService, Depends(get_lesson_service)]
 HomeServiceDep = Annotated[HomeService, Depends(get_home_service)]
+
+
+def get_progress_service(db: DbSession) -> ProgressService:
+    return ProgressService(db)
+
+
+ProgressServiceDep = Annotated[ProgressService, Depends(get_progress_service)]

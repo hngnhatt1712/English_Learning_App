@@ -4,9 +4,10 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from app.models.password_reset_request import PasswordResetRequest
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
+
+from app.models.password_reset_request import PasswordResetRequest
 
 
 class PasswordResetRepository:
@@ -113,3 +114,11 @@ class PasswordResetRepository:
             .returning(PasswordResetRequest.user_id)
         )
         return self.db.scalars(stmt).first()
+
+    def find_reset_token_user(self, token_hash: str, now: datetime) -> uuid.UUID | None:
+        """Nonlocking lookup so reset can acquire user before request row locks."""
+        req = PasswordResetRequest
+        return self.db.scalar(select(req.user_id).where(
+            req.reset_token_hash == token_hash, req.consumed_at.is_(None),
+            req.reset_token_expires_at > now,
+        ))

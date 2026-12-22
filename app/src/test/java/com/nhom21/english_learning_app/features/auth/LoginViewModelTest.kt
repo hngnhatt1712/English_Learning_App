@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.resetMain
@@ -365,6 +366,26 @@ class LoginViewModelTest {
         assertNotNull("generalError must be set for unknown field", state.generalError)
         assertNull("identifierError must not be set", state.identifierError)
         assertNull("passwordError must not be set", state.passwordError)
+    }
+
+    @Test
+    fun `rate limit blocks sending again until countdown expires without submitting automatically`() = runTest {
+        fakeRepository.loginResult = ApiResult.Failure(
+            ApiFailure(ApiErrorType.RATE_LIMITED, "raw server text", retryAfterSeconds = 2),
+        )
+        viewModel.onIdentifierChange("user@test.com")
+        viewModel.onPasswordChange("Secret1")
+        viewModel.onLoginClick()
+        runCurrent()
+        assertEquals(2L, viewModel.uiState.value.retrySeconds)
+
+        viewModel.onLoginClick()
+        runCurrent()
+        assertEquals(1, fakeRepository.loginCallCount)
+
+        advanceUntilIdle()
+        assertEquals(0L, viewModel.uiState.value.retrySeconds)
+        assertEquals(1, fakeRepository.loginCallCount)
     }
 
     // ── G: NETWORK error ─────────────────────────────────────────────────────

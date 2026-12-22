@@ -1,10 +1,12 @@
 package com.nhom21.english_learning_app.core.navigation
 
+import com.nhom21.english_learning_app.features.grammar.list.GrammarListMode
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
  * Centralized type-safe route definitions for Navigation Compose.
- * Splash route is intentionally deferred to a subsequent task.
+ * Splash validates the session before this navigation graph is shown.
  */
 @Serializable
 data object AuthGraph
@@ -28,16 +30,67 @@ data object WelcomeSuccess
 data object Home
 
 @Serializable
+internal data object Statistics
+
+@Serializable
 data object Lesson
 
 @Serializable
-data class LearnRound(val roundId: String)
+data class LearnRound(
+    val roundId: String,
+    val topicName: String? = null,
+    val isMatching: Boolean = false,
+    val isApplication: Boolean = false,
+    val isFinalReview: Boolean = false,
+)
 
 @Serializable
 data object Practice
 
 @Serializable
+data object FlashcardLibrary
+
+@Serializable
+data object FlashcardReview
+
+@Serializable
+data object VocabularyQuizSetup
+
+@Serializable
+internal data class GrammarCatalog(val mode: GrammarListMode)
+
+// Destination contracts for S9-AND-05 and S9-AND-08.
+@Serializable
+internal data class GrammarLessonDetails(val lessonId: String)
+
+@Serializable
+internal data class GrammarPracticeGame(val lessonId: String)
+
+@Serializable
+internal data class GrammarQuizGame(val lessonId: String)
+
+@Serializable
 data object Profile
+
+@Serializable
+@SerialName("profile/edit")
+internal data object ProfileEdit
+
+@Serializable
+@SerialName("profile/change-password")
+internal data object ProfileChangePassword
+
+@Serializable
+@SerialName("profile/notifications")
+internal data object ProfileNotifications
+
+@Serializable
+@SerialName("profile/appearance")
+internal data object ProfileAppearance
+
+@Serializable
+@SerialName("profile/contact")
+internal data object ProfileContact
 
 @Serializable
 data object ForgotPassword
@@ -58,8 +111,7 @@ enum class AuthDestination {
  * - `null` (or blank defensively) -> [AuthDestination.SelectLevel]
  * - Non-blank level UUID -> [AuthDestination.Home]
  *
- * Note: This function is used **exclusively** for the Login flow.
- * The Signup flow always navigates directly to [SelectLevel].
+ * Login and session restoration use the same decision. Signup enters [SelectLevel].
  */
 fun routeAfterAuth(selectedLevelId: String?): AuthDestination {
     return if (selectedLevelId.isNullOrBlank()) {

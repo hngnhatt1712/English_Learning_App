@@ -22,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import Base
 
 if TYPE_CHECKING:
+    from app.models.grammar import GrammarLesson
     from app.models.question import Question
     from app.models.topic import Topic
     from app.models.user import User
@@ -30,9 +31,9 @@ if TYPE_CHECKING:
 class QuizAttempt(Base):
     __tablename__ = "quiz_attempts"
     __table_args__ = (
-        # Extend the owner check in the same revision that adds the Grammar FK.
         CheckConstraint(
-            "kind = 'vocabulary_quiz' AND topic_id IS NOT NULL AND grammar_lesson_id IS NULL",
+            "(kind = 'vocabulary_quiz' AND topic_id IS NOT NULL AND grammar_lesson_id IS NULL) OR "
+            "(kind = 'grammar_quiz' AND grammar_lesson_id IS NOT NULL AND topic_id IS NULL)",
             name="kind_owner_match",
         ),
         CheckConstraint("total_questions > 0", name="total_questions_positive"),
@@ -40,6 +41,7 @@ class QuizAttempt(Base):
         CheckConstraint("score_percent BETWEEN 0 AND 100", name="score_percent_range"),
         Index("ix_quiz_attempts_user_id_completed_at", "user_id", "completed_at"),
         Index("ix_quiz_attempts_topic_id", "topic_id"),
+        Index("ix_quiz_attempts_grammar_lesson_id", "grammar_lesson_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -50,8 +52,11 @@ class QuizAttempt(Base):
     topic_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("topics.id", ondelete="RESTRICT"), nullable=True,
     )
-    # Sprint 9 adds the FK after creating grammar_lessons.
-    grammar_lesson_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    grammar_lesson_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("grammar_lessons.id", ondelete="RESTRICT", name="fk_quiz_attempts_grammar_lesson_id_grammar_lessons"),
+        nullable=True,
+    )
     total_questions: Mapped[int] = mapped_column(Integer, nullable=False)
     correct_count: Mapped[int] = mapped_column(Integer, nullable=False)
     score_percent: Mapped[Decimal] = mapped_column(Numeric(4, 1), nullable=False)
@@ -59,6 +64,7 @@ class QuizAttempt(Base):
 
     user: Mapped["User"] = relationship()
     topic: Mapped["Topic | None"] = relationship()
+    grammar_lesson: Mapped["GrammarLesson | None"] = relationship(back_populates="quiz_attempts")
     answers: Mapped[list["QuizAnswer"]] = relationship(back_populates="attempt", passive_deletes="all")
 
 

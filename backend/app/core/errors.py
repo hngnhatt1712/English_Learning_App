@@ -25,6 +25,7 @@ class ErrorType(str, Enum):
     TOPIC_LOCKED = "topic-locked"
     ROUND_LOCKED = "round-locked"
     NOT_FOUND = "not-found"
+    METHOD_NOT_ALLOWED = "method-not-allowed"
     EMAIL_TAKEN = "email-taken"
     USERNAME_TAKEN = "username-taken"
     ROUND_INCOMPLETE = "round-incomplete"
@@ -89,6 +90,7 @@ _HTTP_TYPES = {
     401: "unauthorized",
     403: "forbidden",
     404: "not-found",
+    405: "method-not-allowed",
     429: "rate-limited",
     503: "internal-error",  # DB/infrastructure unavailable — giữ nguyên 503, bọc envelope chuẩn
 }

@@ -35,7 +35,9 @@ data class LoginRequest(
 @Serializable
 data class LogoutRequest(
     val fcmToken: String? = null
-)
+) {
+    override fun toString(): String = "LogoutRequest(fcmToken=REDACTED)"
+}
 
 /**
  * User profile representation returned by auth endpoints per contract section 6.2.

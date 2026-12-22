@@ -69,9 +69,17 @@ class AuthResultDto(CamelModel):
 
 FcmToken = Annotated[
     str,
-    StringConstraints(strip_whitespace=True, min_length=1, max_length=4096),
+    StringConstraints(strip_whitespace=False, min_length=1, max_length=4096),
 ]
 
 
 class LogoutRequest(CamelModel):
     fcm_token: FcmToken | None = Field(default=None, repr=False)
+
+    @field_validator("fcm_token")
+    @classmethod
+    def _opaque_nonblank_token(cls, value: str | None) -> str | None:
+        # Keep nullable/omitted semantics, but never mutate a supplied identity.
+        if value is not None and value.isspace():
+            raise ValueError("Token must not be blank")
+        return value

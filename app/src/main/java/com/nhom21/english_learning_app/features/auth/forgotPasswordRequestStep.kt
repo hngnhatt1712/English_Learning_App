@@ -1,6 +1,8 @@
 package com.nhom21.english_learning_app.features.auth
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
+import androidx.compose.ui.res.stringResource
+import com.nhom21.english_learning_app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,7 +47,7 @@ fun ForgotPasswordRequestStep(
     onSendCodeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isOwlaDarkTheme()
     val focusManager = LocalFocusManager.current
 
     val surfaceColor = if (isDark) OwlaColors.DarkSurface else OwlaColors.LightSurface
@@ -160,10 +162,7 @@ fun ForgotPasswordRequestStep(
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(
-                    onDone = {
-                        focusManager.clearFocus()
-                        onSendCodeClick()
-                    }
+                    onDone = { focusManager.clearFocus() }
                 )
             )
 
@@ -178,13 +177,14 @@ fun ForgotPasswordRequestStep(
 
         // Nút 3D "Gửi mã xác nhận ✈"
         Owla3DButton(
-            text = "Gửi mã xác nhận  \u2708",
+            text = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
+                else "Gửi mã xác nhận  \u2708",
             onClick = {
                 focusManager.clearFocus()
                 onSendCodeClick()
             },
             isLoading = uiState.isLoading,
-            enabled = !uiState.isLoading,
+            enabled = !uiState.isLoading && uiState.retrySeconds == 0L,
             baseColor = deepTealColor,
             shadowColor = Color(0xFF02474B)
         )

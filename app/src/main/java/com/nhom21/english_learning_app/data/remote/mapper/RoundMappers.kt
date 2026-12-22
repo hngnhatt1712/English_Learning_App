@@ -71,7 +71,7 @@ internal fun RoundDetailDto.toDomain(): RoundDetail = RoundDetail(
     questions = questions.map(QuestionDto::toDomain),
 )
 
-private fun QuestionDto.toDomain(): Question {
+internal fun QuestionDto.toDomain(): Question {
     val content = when (this) {
         is LearnCardQuestionDto -> QuestionContent.LearnCard(vocabulary.toDomain())
         is MultipleChoiceQuestionDto -> QuestionContent.MultipleChoice(options.map(TextOptionDto::toDomain))
@@ -103,6 +103,7 @@ internal fun Answer.toDto(): AnswerDto = when (this) {
     is Answer.Matching -> MatchingAnswerDto(pairs.map(MatchingPair::toDto), attempts.map(MatchingPair::toDto))
     is Answer.FillBlank -> FillBlankAnswerDto(text)
     is Answer.Translate -> TranslateAnswerDto(tokenIds)
+    is Answer.TranslateText -> TranslateAnswerDto(text = text)
     is Answer.SentenceOrder -> SentenceOrderAnswerDto(tokenIds)
     is Answer.SentenceCorrection -> SentenceCorrectionAnswerDto(optionId)
     is Answer.SentenceCompletion -> SentenceCompletionAnswerDto(optionId)
@@ -121,7 +122,7 @@ private fun AnswerDto.toDomain(): Answer = when (this) {
     is PictureChoiceAnswerDto -> Answer.PictureChoice(optionId)
     is MatchingAnswerDto -> Answer.Matching(pairs.map(MatchingPairDto::toDomain), attempts.map(MatchingPairDto::toDomain))
     is FillBlankAnswerDto -> Answer.FillBlank(text)
-    is TranslateAnswerDto -> Answer.Translate(tokenIds)
+    is TranslateAnswerDto -> text?.let(Answer::TranslateText) ?: Answer.Translate(requireNotNull(tokenIds))
     is SentenceOrderAnswerDto -> Answer.SentenceOrder(tokenIds)
     is SentenceCorrectionAnswerDto -> Answer.SentenceCorrection(optionId)
     is SentenceCompletionAnswerDto -> Answer.SentenceCompletion(optionId)
@@ -157,7 +158,7 @@ internal fun RoundResultDto.toDomain() = RoundResult(
     streak = Streak(streak.current, streak.lastLearningDate, streak.learnedToday),
 )
 
-private fun VocabularyDto.toDomain() = Vocabulary(
+internal fun VocabularyDto.toDomain() = Vocabulary(
     id = id,
     topicId = topicId,
     levelId = levelId,
@@ -180,7 +181,7 @@ internal fun VocabularyAction.toDto(): VocabularyActionDto = when (this) {
 internal fun VocabularyActionResultDto.toDomain() =
     VocabularyActionResult(vocabularyId, status.toDomain(), isInFlashcard)
 
-private fun VocabularyStatusDto.toDomain(): VocabularyStatus = when (this) {
+internal fun VocabularyStatusDto.toDomain(): VocabularyStatus = when (this) {
     VocabularyStatusDto.NEW -> VocabularyStatus.NEW
     VocabularyStatusDto.SKIPPED -> VocabularyStatus.SKIPPED
     VocabularyStatusDto.IN_FLASHCARD -> VocabularyStatus.IN_FLASHCARD

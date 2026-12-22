@@ -3,7 +3,7 @@ package com.nhom21.english_learning_app.core.ui.components
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -55,11 +56,12 @@ fun OwlaBottomBar(
     modifier: Modifier = Modifier,
     hasPracticeNotification: Boolean = false
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isOwlaDarkTheme()
     val surface = if (isDark) OwlaColors.DarkSurface else OwlaColors.LightSurface
     val border = if (isDark) OwlaColors.DarkBorder else OwlaColors.LightBorder
     val active = if (isDark) OwlaBottomBarDefaults.DarkSelectedColor else OwlaBottomBarDefaults.SelectedColor
     val inactive = if (isDark) OwlaColors.DarkTextSecondary else OwlaColors.LightTextSecondary
+    val practiceDueDescription = stringResource(R.string.practice_tab_due)
 
     Surface(
         modifier = modifier.fillMaxWidth().testTag("OwlaBottomBar"),
@@ -91,7 +93,7 @@ fun OwlaBottomBar(
                             onClick = { onTabSelected(tab) }
                         )
                         .semantics {
-                            if (hasBadge) stateDescription = "Có từ cần ôn"
+                            if (hasBadge) stateDescription = practiceDueDescription
                         }
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -107,7 +109,7 @@ fun OwlaBottomBar(
                         if (hasBadge) {
                             Box(
                                 Modifier.size(8.dp).align(Alignment.TopEnd)
-                                    .background(OwlaColors.DangerBase, CircleShape)
+                                    .background(OwlaColors.ReviewAccent, CircleShape)
                             )
                         }
                     }

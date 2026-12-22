@@ -16,5 +16,10 @@ data class ApiFailure(
     val message: String,
     val fieldErrors: List<FieldError> = emptyList(),
     val httpStatus: Int? = null,
-    val traceId: String? = null
+    val traceId: String? = null,
+    val retryAfterSeconds: Long? = null,
+    val transportIssue: TransportIssue? = null,
 )
+
+/** Client-side classification only. These values are never sent as API error types. */
+enum class TransportIssue { CONNECTION, TIMEOUT, SECURE_CONNECTION, INVALID_RESPONSE }

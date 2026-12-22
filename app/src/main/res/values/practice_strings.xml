@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_title">Practice</string>
+    <string name="practice_subtitle">Keep learning, keep improving!</string>
+    <string name="practice_vocabulary_section">VOCABULARY</string>
+    <string name="practice_grammar_section">GRAMMAR</string>
+    <string name="practice_flashcards">Flashcards</string>
+    <string name="practice_flashcards_description">Review your saved words</string>
+    <string name="practice_vocabulary_quiz">Vocabulary Quiz</string>
+    <string name="practice_vocabulary_quiz_description">Test your vocabulary</string>
+    <string name="practice_grammar">Grammar</string>
+    <string name="practice_grammar_description">Learn grammar rules</string>
+    <string name="practice_grammar_quiz">Grammar Quiz</string>
+    <string name="practice_grammar_quiz_description">Test your grammar skills</string>
+    <string name="practice_coming_soon">Coming soon</string>
+    <string name="practice_caught_up">You\'re all caught up!</string>
+    <string name="practice_one_word_due">1 word due</string>
+    <plurals name="practice_words_due">
+        <item quantity="one">%d word due</item>
+        <item quantity="other">%d words due</item>
+    </plurals>
+    <string name="practice_last_known">Last known review count</string>
+    <string name="practice_loading">Checking words due…</string>
+    <string name="practice_network_error">Couldn\'t update words due. Check your connection and try again.</string>
+    <string name="practice_server_error">Couldn\'t update words due. Please try again.</string>
+    <string name="practice_retry">Try again</string>
+    <string name="practice_back">Back to Practice</string>
+    <string name="practice_flashcards_placeholder">Your saved words will be available here when the Flashcard Library is ready.</string>
+    <string name="practice_quiz_placeholder">Topic and question count selection will be available here when Vocabulary Quiz is ready.</string>
+    <string name="practice_tab_due">Words due for review</string>
+</resources>

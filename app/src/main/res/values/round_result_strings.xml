@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="round_result_passed_score">Đạt · %1$s%%</string>
+    <string name="round_result_failed_score">Chưa đạt · %1$s%%</string>
+    <string name="round_result_units">Đúng %1$d/%2$d</string>
+    <string name="round_result_new_best">Kỷ lục mới!</string>
+    <string name="round_result_topic_unlocked">Đã mở chủ đề tiếp theo</string>
+    <string name="round_result_level_unlocked">Đã mở cấp độ tiếp theo</string>
+    <string name="lesson_best_score">Điểm tốt nhất: %1$s%%</string>
+    <string name="lesson_attempts">Số lượt đã nộp: %1$d</string>
+    <string name="home_refresh_network">Mất kết nối. Dữ liệu đang có vẫn được giữ.</string>
+    <string name="home_refresh_failed">Chưa cập nhật được Home. Hãy thử lại.</string>
+</resources>

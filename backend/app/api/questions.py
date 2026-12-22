@@ -12,7 +12,7 @@ router = APIRouter(prefix="/questions", tags=["questions"])
 
 @router.post("/{questionId}/check", response_model=ApiResponse[CheckQuestionResultDto], responses={
     401: {"model": ApiResponse[None], "description": "unauthorized"},
-    403: {"model": ApiResponse[None], "description": "round-locked, topic-locked or forbidden"},
+    403: {"model": ApiResponse[None], "description": "round-locked, topic-locked, level-locked or forbidden"},
     404: {"model": ApiResponse[None], "description": "not-found"},
     422: {"model": ApiResponse[None], "description": "validation-error"},
     500: {"model": ApiResponse[None], "description": "internal-error"},

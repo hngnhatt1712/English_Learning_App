@@ -21,7 +21,7 @@ object PasswordPolicy {
     const val ERROR_NEW_TOO_SHORT = "Mật khẩu mới phải có tối thiểu 8 ký tự"
     const val ERROR_NEW_TOO_LONG = "Mật khẩu mới không được vượt quá 64 ký tự"
     const val ERROR_NEW_COMPLEXITY = "Mật khẩu mới phải chứa ít nhất 1 chữ cái và 1 chữ số"
-    const val ERROR_NEW_FORMAT_OR_SAME = "Mật khẩu mới phải có chữ, số và khác mật khẩu hiện tại"
+    const val ERROR_NEW_FORMAT_OR_SAME = "Mật khẩu mới phải chứa ít nhất 1 chữ cái và 1 chữ số"
     const val ERROR_NEW_INVALID = "Mật khẩu mới không hợp lệ"
 
     const val ERROR_CONFIRM_MISMATCH = "Mật khẩu xác nhận không khớp"

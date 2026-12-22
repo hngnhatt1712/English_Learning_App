@@ -1,6 +1,6 @@
 package com.nhom21.english_learning_app.features.lesson
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -109,7 +109,7 @@ object TopicThemes {
 
 @Composable
 fun rememberTopicTheme(themeKey: String?): TopicTheme {
-    val dark = isSystemInDarkTheme()
+    val dark = isOwlaDarkTheme()
     return remember(themeKey, dark) { TopicThemes.resolve(themeKey, dark) }
 }
 

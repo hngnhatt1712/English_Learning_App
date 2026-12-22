@@ -1,6 +1,6 @@
 package com.nhom21.english_learning_app.core.navigation
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Scaffold
@@ -34,7 +34,7 @@ fun MainScaffold(
 ) {
     val entry by navController.currentBackStackEntryAsState()
     val selectedTab = entry?.destination.mainTab()
-    val background = if (isSystemInDarkTheme()) OwlaColors.DarkBackground else OwlaColors.LightBackground
+    val background = if (isOwlaDarkTheme()) OwlaColors.DarkBackground else OwlaColors.LightBackground
 
     Scaffold(
         modifier = modifier,

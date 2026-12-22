@@ -2,18 +2,31 @@ package com.nhom21.english_learning_app.features.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nhom21.english_learning_app.core.network.ApiErrorParser
+import com.nhom21.english_learning_app.core.network.transportFailure
+import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.network.ApiResult
+import com.nhom21.english_learning_app.core.network.ApiFailure
+import com.nhom21.english_learning_app.core.network.ApiResponse
+import com.nhom21.english_learning_app.data.remote.dto.ProfileDto
 import com.nhom21.english_learning_app.data.remote.api.ProfileApi
 import com.nhom21.english_learning_app.data.remote.dto.UpdateProfileRequest
 import com.nhom21.english_learning_app.data.repository.AuthRepository
 import com.nhom21.english_learning_app.data.repository.ChangePasswordResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 import javax.inject.Inject
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
 
 /**
  * ViewModel quản lý dữ liệu và logic nghiệp vụ cho màn hình Profile (Hồ sơ).
@@ -21,61 +34,87 @@ import javax.inject.Inject
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val profileApi: ProfileApi,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val errors: ApiErrorParser = ApiErrorParser(Json { ignoreUnknownKeys = true }),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+    private var profileLoad: Job? = null
+    private var refreshPending = false
+    private var hasResumed = false
 
     init {
         loadProfile()
     }
 
-    /**
-     * Tải thông tin Profile người dùng từ GET /api/v1/profile
-     */
-    fun loadProfile() {
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+    fun onResume(isDirty: Boolean) {
+        val refresh = hasResumed || isDirty
+        hasResumed = true
+        if (refresh) loadProfile(refreshAfterCurrent = isDirty)
+    }
 
-        viewModelScope.launch {
-            try {
-                val response = profileApi.getProfile()
-                if (response.status && response.data != null) {
-                    val data = response.data
-                    val levelNameText = data.level?.name ?: "Level 1"
-
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            userId = data.id,
-                            username = data.username,
-                            email = data.email,
-                            levelName = levelNameText,
-                            totalStars = data.totalStars,
-                            maxStars = if (data.maxStars > 0) data.maxStars else ProfileConstants.DEFAULT_MAX_STARS,
-                            currentStreak = data.currentStreak,
-                            errorMessage = null
-                        )
-                    }
-                } else {
-                    // Trạng thái fallback offline/mẫu
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = response.message
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                // Fallback nếu lỗi kết nối mạng
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = e.message
-                    )
-                }
-            }
+    fun loadProfile(refreshAfterCurrent: Boolean = false) {
+        if (_uiState.value.isLoggingOut) return
+        if (profileLoad?.isActive == true) {
+            if (refreshAfterCurrent) refreshPending = true
+            return
         }
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        profileLoad = viewModelScope.launch {
+            do {
+                refreshPending = false
+                val result = requestProfile { profileApi.getProfile() }
+                ensureActive()
+                if (!refreshPending) {
+                    when (result) {
+                        is ApiResult.Success -> _uiState.update { it.withProfile(result.data) }
+                        is ApiResult.Failure -> _uiState.update {
+                            it.copy(isLoading = false, errorMessage = profileError(result.error.type))
+                        }
+                    }
+                }
+            } while (refreshPending)
+        }
+    }
+
+    fun dismissRefreshError() {
+        _uiState.update { if (it.userId.isNotEmpty()) it.copy(errorMessage = null) else it }
+    }
+
+    private suspend fun requestProfile(call: suspend () -> ApiResponse<ProfileDto>): ApiResult<ProfileDto> {
+        return try {
+            val response = call()
+            val data = response.data
+            if (response.status && data != null) {
+                ApiResult.Success(data)
+            } else {
+                ApiResult.Failure(ApiFailure(ApiErrorType.fromWire(response.error?.type), "Invalid profile response"))
+            }
+        } catch (error: HttpException) {
+            ApiResult.Failure(errors.parse(error))
+        } catch (error: IOException) {
+            ApiResult.Failure(transportFailure(error))
+        } catch (error: SerializationException) {
+            ApiResult.Failure(transportFailure(error))
+        }
+    }
+
+    private fun ProfileUiState.withProfile(data: ProfileDto) = copy(
+        isLoading = false,
+        userId = data.id,
+        username = data.username,
+        email = data.email,
+        levelName = data.level?.name.orEmpty(),
+        totalStars = data.totalStars,
+        maxStars = data.maxStars,
+        currentStreak = data.currentStreak,
+        errorMessage = null,
+    )
+
+    private fun profileError(type: ApiErrorType) = when (type) {
+        ApiErrorType.NETWORK -> "Không có kết nối. Kiểm tra mạng rồi thử lại."
+        else -> "Không tải được hồ sơ. Thử lại sau."
     }
 
     // --- DIALOG SHOW / HIDE ---
@@ -85,13 +124,19 @@ class ProfileViewModel @Inject constructor(
             it.copy(
                 showEditUsernameDialog = true,
                 editUsernameInput = it.username,
-                editUsernameError = null
+                editUsernameError = null,
+                editProfileError = null,
             )
         }
     }
 
     fun onCloseEditUsernameDialog() {
-        _uiState.update { it.copy(showEditUsernameDialog = false, editUsernameError = null) }
+        _uiState.update {
+            it.copy(
+                showEditUsernameDialog = false, editUsernameInput = "",
+                editUsernameError = null, editProfileError = null,
+            )
+        }
     }
 
     fun onOpenChangePasswordDialog() {
@@ -111,6 +156,10 @@ class ProfileViewModel @Inject constructor(
 
     fun onCloseChangePasswordDialog() {
         if (_uiState.value.isSaving) return
+        clearPasswordForm()
+    }
+
+    internal fun clearPasswordForm() {
         _uiState.update {
             it.copy(
                 showChangePasswordDialog = false,
@@ -159,56 +208,54 @@ class ProfileViewModel @Inject constructor(
     // --- ACTIONS ---
 
     fun onUsernameInputChange(input: String) {
-        _uiState.update { it.copy(editUsernameInput = input, editUsernameError = null) }
+        _uiState.update {
+            it.copy(editUsernameInput = input, editUsernameError = null, editProfileError = null)
+        }
     }
 
     /**
      * Cập nhật username qua PUT /api/v1/profile
      */
-    fun saveUsername() {
-        val newName = _uiState.value.editUsernameInput.trim()
+    fun saveUsername(onUpdated: () -> Unit = {}) {
+        val state = _uiState.value
+        if (!state.canSaveUsername) return
 
-        // Client-side validation: 3–30 ký tự, không chứa '@'
-        if (newName.length < 3 || newName.length > 30) {
-            _uiState.update { it.copy(editUsernameError = "Tên người dùng phải từ 3 đến 30 ký tự") }
-            return
-        }
-        if (newName.contains("@")) {
-            _uiState.update { it.copy(editUsernameError = "Tên người dùng không được chứa ký tự '@'") }
-            return
-        }
-
-        _uiState.update { it.copy(isSaving = true) }
+        val newName = state.editUsernameInput.trim()
+        _uiState.update { it.copy(isSaving = true, editUsernameError = null, editProfileError = null) }
 
         viewModelScope.launch {
-            try {
-                val response = profileApi.updateProfile(UpdateProfileRequest(username = newName))
-                if (response.status && response.data != null) {
+            val result = requestProfile { profileApi.updateProfile(UpdateProfileRequest(username = newName)) }
+            ensureActive()
+            when (result) {
+                is ApiResult.Success -> {
+                    profileLoad?.cancel()
+                    refreshPending = false
                     _uiState.update {
-                        it.copy(
+                        it.withProfile(result.data).copy(
                             isSaving = false,
-                            username = response.data.username,
                             showEditUsernameDialog = false,
                             snackbarMessage = "Đã cập nhật tên người dùng!"
                         )
                     }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isSaving = false,
-                            editUsernameError = response.message
-                        )
-                    }
+                    onUpdated()
                 }
-            } catch (e: Exception) {
-                // Giả lập cập nhật khi offline/dev server
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        username = newName,
-                        showEditUsernameDialog = false,
-                        snackbarMessage = "Đã cập nhật tên người dùng!"
-                    )
+                is ApiResult.Failure -> _uiState.update {
+                    val failure = result.error
+                    val usernameError = when {
+                        failure.type == ApiErrorType.USERNAME_TAKEN -> "Tên người dùng đã được sử dụng."
+                        failure.type == ApiErrorType.VALIDATION_ERROR &&
+                            failure.fieldErrors.any { field -> field.field == "username" } ->
+                            USERNAME_REQUIREMENTS
+                        else -> null
+                    }
+                    val formError = when {
+                        usernameError != null || failure.type == ApiErrorType.UNAUTHORIZED -> null
+                        failure.type == ApiErrorType.NETWORK -> profileError(failure.type)
+                        failure.type == ApiErrorType.VALIDATION_ERROR ->
+                            "Thông tin chưa hợp lệ. Kiểm tra rồi thử lại."
+                        else -> "Chưa lưu được thay đổi. Thử lại sau."
+                    }
+                    it.copy(isSaving = false, editUsernameError = usernameError, editProfileError = formError)
                 }
             }
         }
@@ -249,7 +296,7 @@ class ProfileViewModel @Inject constructor(
      */
     fun submitChangePassword() {
         val state = _uiState.value
-        if (state.isSaving) return
+        if (state.isSaving || !state.showChangePasswordDialog) return
 
         val current = state.currentPasswordInput
         val newPass = state.newPasswordInput
@@ -383,17 +430,19 @@ class ProfileViewModel @Inject constructor(
     fun logout(onLoggedOut: () -> Unit) {
         if (_uiState.value.isLoggingOut) return
         _uiState.update { it.copy(isLoggingOut = true) }
+        profileLoad?.cancel()
+        refreshPending = false
         viewModelScope.launch {
             try {
                 authRepository.logout()
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // Finish the local navigation flow after an unexpected repository error.
-            } finally {
-                _uiState.update { it.copy(isLoggingOut = false, showLogoutDialog = false) }
-                onLoggedOut()
+                // The repository clears the local session before its best-effort server request.
             }
+            ensureActive()
+            _uiState.value = ProfileUiState()
+            onLoggedOut()
         }
     }
 

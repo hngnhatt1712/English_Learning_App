@@ -4,14 +4,6 @@ import com.nhom21.english_learning_app.BuildConfig
 import com.nhom21.english_learning_app.features.home.HomeTab
 
 /**
- * Hằng số cấu hình chung cho Hồ sơ cá nhân (nguồn sự thật duy nhất).
- */
-object ProfileConstants {
-    const val ADMIN_EMAIL = "daonhat1712@gmail.com"
-    const val DEFAULT_MAX_STARS = 135
-}
-
-/**
  * Lựa chọn chế độ giao diện
  */
 enum class AppThemeMode {
@@ -29,6 +21,11 @@ enum class ContactCategory(val label: String) {
     OTHER("Khác")
 }
 
+internal const val USERNAME_REQUIREMENTS = "Dùng 3–30 ký tự gồm chữ cái A–Z, số, dấu _ hoặc dấu ."
+private val usernamePattern = Regex("[A-Za-z0-9_.]{3,30}")
+
+internal fun isValidUsername(input: String): Boolean = usernamePattern.matches(input.trim())
+
 /**
  * UI State cho màn hình Profile (Hồ sơ cá nhân) của Owla English.
  * Tất cả số liệu hiển thị được lấy trực tiếp từ State và không hardcode/tự bịa.
@@ -38,11 +35,11 @@ data class ProfileUiState(
     val userId: String = "",
     val username: String = "",
     val email: String = "",
-    val levelName: String = "Level 1",
+    val levelName: String = "",
     val totalStars: Int = 0,
-    val maxStars: Int = ProfileConstants.DEFAULT_MAX_STARS,
+    val maxStars: Int = 0,
     val currentStreak: Int = 0,
-    val adminEmail: String = ProfileConstants.ADMIN_EMAIL,
+    val adminEmail: String = BuildConfig.ADMIN_EMAIL,
 
     // Thông tin phiên bản kỹ thuật
     val appVersionName: String = BuildConfig.VERSION_NAME,
@@ -66,6 +63,7 @@ data class ProfileUiState(
     // Form data & Validation
     val editUsernameInput: String = "",
     val editUsernameError: String? = null,
+    val editProfileError: String? = null,
 
     val currentPasswordInput: String = "",
     val newPasswordInput: String = "",
@@ -87,6 +85,19 @@ data class ProfileUiState(
     val snackbarMessage: String? = null,
     val errorMessage: String? = null
 ) {
+    val hasUsernameChanges: Boolean
+        get() = editUsernameInput.trim() != username
+
+    val canSaveUsername: Boolean
+        get() = showEditUsernameDialog && !isSaving && hasUsernameChanges &&
+            isValidUsername(editUsernameInput)
+
+    val canChangePassword: Boolean
+        get() = showChangePasswordDialog && !isSaving &&
+            PasswordPolicy.validateCurrentPassword(currentPasswordInput) == null &&
+            PasswordPolicy.validateNewPassword(newPasswordInput) == null &&
+            PasswordPolicy.validateConfirmPassword(newPasswordInput, confirmPasswordInput) == null
+
     val currentPassword: String
         get() = currentPasswordInput
 

@@ -7,6 +7,9 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
+from fastapi import BackgroundTasks
+from sqlalchemy.orm import Session
+
 from app.core.config import settings
 from app.core.errors import AppError, ErrorType
 from app.core.mailer import EmailSender, get_email_sender
@@ -21,8 +24,6 @@ from app.schemas.password import (
     VerifyOtpResultDto,
 )
 from app.services.auth_service import normalize_email
-from fastapi import BackgroundTasks
-from sqlalchemy.orm import Session
 
 INVALID_OTP_DETAIL = "Invalid or expired OTP"
 INVALID_RESET_TOKEN_DETAIL = "Invalid or expired reset token"
@@ -244,24 +245,31 @@ def reset_password(
     user = None
     old_password_hash: str | None = None
     old_password_changed_at: datetime | None = None
+    old_auth_version: int | None = None
 
     try:
-        user_id = r_repo.consume_reset_token_atomic(token_hash, current_now)
+        user_id = r_repo.find_reset_token_user(token_hash, current_now)
         if user_id is None:
             session.rollback()
             raise AppError(400, ErrorType.INVALID_RESET_TOKEN, INVALID_RESET_TOKEN_DETAIL)
 
-        user = u_repo.get_by_id(user_id)
+        user = u_repo.get_for_update(user_id)
         if user is None:
+            session.rollback()
+            raise AppError(400, ErrorType.INVALID_RESET_TOKEN, INVALID_RESET_TOKEN_DETAIL)
+
+        if r_repo.consume_reset_token_atomic(token_hash, current_now) != user_id:
             session.rollback()
             raise AppError(400, ErrorType.INVALID_RESET_TOKEN, INVALID_RESET_TOKEN_DETAIL)
 
         old_password_hash = user.password_hash
         old_password_changed_at = user.password_changed_at
+        old_auth_version = user.auth_version
 
         new_hash = hash_password(payload.new_password)
         user.password_hash = new_hash
         user.password_changed_at = current_now
+        user.auth_version += 1
         r_repo.consume_all_open_for_user(user_id, current_now)
         session.commit()
     except AppError:
@@ -270,5 +278,7 @@ def reset_password(
         if user is not None and old_password_hash is not None:
             user.password_hash = old_password_hash
             user.password_changed_at = old_password_changed_at
+            if old_auth_version is not None:
+                user.auth_version = old_auth_version
         session.rollback()
         raise

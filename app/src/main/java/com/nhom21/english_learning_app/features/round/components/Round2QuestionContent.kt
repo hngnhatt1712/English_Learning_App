@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,21 +45,30 @@ import com.nhom21.english_learning_app.features.round.Round2UiState
 import com.nhom21.english_learning_app.features.round.Round2Variant
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 
+internal val LocalRoundQuestionImage = staticCompositionLocalOf<@Composable (String, Modifier) -> Unit> {
+    { url, modifier -> RoundWordImage(url, modifier) }
+}
+
 @Composable
 internal fun Round2QuestionContent(
     state: Round2UiState.Question,
     onSelect: (String) -> Unit,
     onAudio: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    finalReview: Boolean = false,
+    instruction: String? = null,
+    preservePrompt: Boolean = false,
+    audioLabel: String? = null,
+    pictureDescription: ((Int) -> String)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Round2Prompt(state.question, onAudio)
+        Round2Prompt(state.question, onAudio, finalReview, instruction, preservePrompt, audioLabel)
         if (state.question.variant == Round2Variant.Picture) {
-            Round2PictureOptions(state, onSelect)
+            Round2PictureOptions(state, onSelect, pictureDescription)
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -75,7 +85,7 @@ internal fun Round2QuestionContent(
 }
 
 @Composable
-private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit) {
+private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit, finalReview: Boolean, instructionLabel: String?, preservePrompt: Boolean, audioLabel: String?) {
     val colors = roundColors()
     val instruction = when (question.variant) {
         Round2Variant.Meaning -> R.string.round2_choose_meaning
@@ -83,9 +93,14 @@ private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit) {
         Round2Variant.Text -> R.string.round2_choose_answer
         Round2Variant.Picture -> R.string.round2_choose_picture
     }
-    Text(stringResource(instruction), style = OwlaType.h2, color = colors.ink, textAlign = TextAlign.Center)
+    Text(
+        instructionLabel ?: stringResource(instruction),
+        style = if (finalReview) OwlaType.caption else OwlaType.h2,
+        color = if (finalReview) colors.accentInk else colors.ink,
+        textAlign = TextAlign.Center,
+    )
     if (question.imageUrl != null) {
-        RoundWordImage(question.imageUrl, Modifier.fillMaxWidth().height(112.dp))
+        LocalRoundQuestionImage.current(question.imageUrl, Modifier.fillMaxWidth().height(112.dp))
     } else if (question.variant == Round2Variant.Meaning) {
         question.illustrationRes?.let { image ->
             Image(
@@ -104,9 +119,9 @@ private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            round2DisplayPrompt(question.prompt),
+            if (preservePrompt) question.prompt else round2DisplayPrompt(question.prompt),
             modifier = Modifier.weight(1f, fill = false),
-            style = OwlaType.display,
+            style = if (finalReview && question.variant == Round2Variant.Text) OwlaType.h1 else OwlaType.display,
             color = colors.accentInk,
             textAlign = TextAlign.Center
         )
@@ -118,7 +133,7 @@ private fun Round2Prompt(question: Round2Question, onAudio: () -> Unit) {
                 ) {
                     Icon(
                         Icons.AutoMirrored.Rounded.VolumeUp,
-                        stringResource(R.string.round_audio_play),
+                        audioLabel ?: stringResource(R.string.round_audio_play),
                         tint = colors.primaryLabel,
                         modifier = Modifier.size(22.dp)
                     )
@@ -145,7 +160,7 @@ internal fun round2DisplayPrompt(prompt: String): String {
 }
 
 @Composable
-private fun Round2PictureOptions(state: Round2UiState.Question, onSelect: (String) -> Unit) {
+private fun Round2PictureOptions(state: Round2UiState.Question, onSelect: (String) -> Unit, pictureDescription: ((Int) -> String)?) {
     Column(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -157,7 +172,8 @@ private fun Round2PictureOptions(state: Round2UiState.Question, onSelect: (Strin
                         Round2AnswerOption(
                             state = state,
                             option = option,
-                            optionDescription = stringResource(R.string.round2_picture_option, rowIndex * 2 + columnIndex + 1),
+                            optionDescription = pictureDescription?.invoke(rowIndex * 2 + columnIndex + 1)
+                                ?: stringResource(R.string.round2_picture_option, rowIndex * 2 + columnIndex + 1),
                             onClick = { onSelect(option.id) },
                             modifier = Modifier.weight(1f)
                         )
@@ -180,6 +196,7 @@ private fun Round2AnswerOption(
     val feedback = state.feedback
     val selected = state.selectedOptionId == option.id
     val optionState = when {
+        state.repair != null && feedback?.isCorrect == false -> if (selected) AnswerOptionState.Selected else AnswerOptionState.Locked
         feedback == null -> if (selected) AnswerOptionState.Selected else AnswerOptionState.Default
         selected && !feedback.isCorrect -> AnswerOptionState.Wrong
         option.id == feedback.correctOptionId || selected && feedback.isCorrect -> AnswerOptionState.Correct
@@ -191,8 +208,9 @@ private fun Round2AnswerOption(
         onClick = onClick,
         modifier = modifier,
         selected = selected,
-        enabled = !state.checking,
+        enabled = !state.checking && (state.repair == null || feedback == null),
         optionDescription = optionDescription,
+        neutralFeedback = state.repair != null,
         indicatorAlignment = if (isPicture) Alignment.TopEnd else Alignment.CenterEnd,
     ) {
         if (isPicture) {
@@ -213,7 +231,7 @@ internal fun Round2OptionImage(option: Round2Option, modifier: Modifier = Modifi
     val image = option.imageRes
     Box(modifier, contentAlignment = Alignment.Center) {
         when {
-            !option.imageUrl.isNullOrBlank() -> RoundWordImage(option.imageUrl, Modifier.fillMaxSize())
+            !option.imageUrl.isNullOrBlank() -> LocalRoundQuestionImage.current(option.imageUrl, Modifier.fillMaxSize())
             image != null -> Image(
                 painterResource(image),
                 contentDescription = null,

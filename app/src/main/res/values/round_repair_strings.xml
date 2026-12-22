@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="round_repair_title">Cùng sửa lỗi nhé</string>
+    <string name="round_repair_progress">Đã sửa %1$d/%2$d lỗi</string>
+    <string name="round_repair_try_again">Thử lại nhé</string>
+    <string name="round_repair_invalid">Chưa thể tải phần sửa lỗi. Bạn vẫn có thể xem kết quả đã lưu.</string>
+</resources>

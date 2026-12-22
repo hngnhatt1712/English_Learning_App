@@ -16,6 +16,7 @@ import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.features.round.Round1UiState
 import com.nhom21.english_learning_app.features.round.components.RoundCaption
 import com.nhom21.english_learning_app.ui.theme.roundColors
+import com.nhom21.english_learning_app.ui.theme.OwlaType
 
 @Composable
 internal fun Round1CompletionScreen(
@@ -31,6 +32,10 @@ internal fun Round1CompletionScreen(
         onAction = onContinue,
         modifier = modifier,
         details = {
+            result.result?.let {
+                Text(stringResource(R.string.lesson_best_stars, it.bestStars), style = OwlaType.body, color = roundColors().ink)
+                if (it.isNewBest) Text(stringResource(R.string.round_result_new_best), style = OwlaType.body, color = roundColors().ink)
+            }
             if (result.addedWords != null || result.skippedWords != null) {
                 val colors = roundColors()
                 val shape = RoundedCornerShape(20.dp)

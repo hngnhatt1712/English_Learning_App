@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Owla uses Vietnamese for recovery guidance in the default locale as well. -->
+    <string name="state_error_title">Chưa tải được</string>
+    <string name="state_error_general">Đã xảy ra lỗi. Bạn thử lại sau nhé.</string>
+    <string name="state_error_bad_request">Chưa thực hiện được yêu cầu này. Bạn kiểm tra lại nhé.</string>
+    <string name="state_error_wrong_password">Mật khẩu hiện tại không đúng.</string>
+    <string name="state_error_invalid_otp">Mã xác nhận không hợp lệ hoặc đã hết hạn.</string>
+    <string name="state_error_invalid_reset">Yêu cầu đặt lại mật khẩu đã hết hạn hoặc không còn hiệu lực.</string>
+    <string name="state_error_session">Phiên đăng nhập đã hết hạn. Bạn đăng nhập lại nhé.</string>
+    <string name="state_error_credentials">Tài khoản hoặc mật khẩu không đúng</string>
+    <string name="state_error_forbidden">Bạn chưa có quyền truy cập nội dung này.</string>
+    <string name="state_error_level_locked">Trình độ này chưa được mở khóa.</string>
+    <string name="state_error_topic_locked">Chủ đề này chưa được mở khóa.</string>
+    <string name="state_error_round_locked">Vòng này chưa được mở khóa.</string>
+    <string name="state_error_missing">Không tìm thấy nội dung này.</string>
+    <string name="state_error_email_taken">Email này đã được đăng ký.</string>
+    <string name="state_error_username_taken">Tên đăng nhập đã được sử dụng.</string>
+    <string name="state_error_incomplete">Còn thẻ chưa học. Bạn học hết thẻ rồi thử lại nhé.</string>
+    <string name="state_error_too_large">Nội dung gửi quá dài. Bạn rút ngắn rồi thử lại nhé.</string>
+    <string name="state_error_invalid_input">Bạn kiểm tra lại thông tin vừa nhập nhé.</string>
+    <string name="state_error_rate_limited">Bạn thao tác hơi nhanh. Chờ một chút rồi thử lại nhé.</string>
+    <string name="state_error_server">Máy chủ đang bận. Bạn thử lại sau ít phút nhé.</string>
+    <string name="state_error_connection">Không có kết nối. Kiểm tra mạng rồi thử lại.</string>
+    <string name="state_error_timeout">Chờ kết nối quá lâu. Bạn thử lại nhé.</string>
+    <string name="state_error_secure_connection">Chưa kết nối được an toàn. Bạn kiểm tra mạng rồi thử lại nhé.</string>
+    <string name="state_error_invalid_response">Chưa đọc được dữ liệu. Bạn thử lại nhé.</string>
+    <string name="state_field_required">Bạn điền thông tin này nhé.</string>
+    <string name="state_field_format">Thông tin chưa đúng định dạng.</string>
+    <string name="state_field_invalid">Thông tin này chưa hợp lệ.</string>
+    <string name="state_field_min_length">Thông tin này quá ngắn.</string>
+    <string name="state_field_max_length">Thông tin này quá dài.</string>
+    <string name="state_field_min_value">Giá trị này quá nhỏ.</string>
+    <string name="state_field_max_value">Giá trị này quá lớn.</string>
+    <string name="state_retry">Thử lại</string>
+    <string name="state_retry_wait">Thử lại sau %1$d giây</string>
+    <string name="state_trace">Mã hỗ trợ %1$s</string>
+    <string name="state_trace_copy">Sao chép mã hỗ trợ %1$s</string>
+    <string name="state_trace_copied">Đã sao chép mã hỗ trợ</string>
+    <string name="state_loading">Đang tải</string>
+</resources>

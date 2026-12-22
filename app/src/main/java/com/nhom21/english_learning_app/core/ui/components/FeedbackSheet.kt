@@ -1,9 +1,13 @@
 package com.nhom21.english_learning_app.core.ui.components
 
+import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,17 +56,31 @@ fun FeedbackSheet(
     correctAnswer: String? = null,
     answerVisual: (@Composable () -> Unit)? = null,
     explanation: String? = null,
+    neutralFeedback: Boolean = false,
+    continueLabel: String? = null,
+    headingLabel: String? = null,
+    correctAnswerPrefix: String? = null,
+    explanationLabel: String? = null,
 ) {
+    FeedbackEffect(
+        if (!visible) null else if (neutralFeedback) {
+            if (isCorrect) FeedbackEvent.RepairCorrect else FeedbackEvent.RepairWrong
+        } else if (isCorrect) FeedbackEvent.Correct else FeedbackEvent.Wrong,
+        visible,
+    )
     val colors = roundColors()
-    val face = if (isCorrect) OwlaColors.SuccessBase else OwlaColors.DangerBase
-    val shadow = if (isCorrect) OwlaColors.SuccessShadow else OwlaColors.DangerShadow
-    val statusInk = if (isCorrect) colors.successInk else colors.dangerInk
+    val motion = rememberOwlaSystemMotionEnabled()
+    val face = if (neutralFeedback) OwlaColors.SecondaryBase else if (isCorrect) OwlaColors.SuccessBase else OwlaColors.DangerBase
+    val shadow = if (neutralFeedback) OwlaColors.SecondaryShadow else if (isCorrect) OwlaColors.SuccessShadow else OwlaColors.DangerShadow
+    val statusInk = if (neutralFeedback) colors.ink else if (isCorrect) colors.successInk else colors.dangerInk
     val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     var continued by remember(visible) { mutableStateOf(false) }
     AnimatedVisibility(
         visible = visible,
         modifier = modifier.fillMaxWidth().clipToBounds(),
-        enter = slideInVertically(tween(200, easing = LinearOutSlowInEasing)) { it },
+        enter = if (motion && !neutralFeedback) {
+            slideInVertically(tween(200, easing = LinearOutSlowInEasing)) { it }
+        } else fadeIn(tween(120)),
         exit = ExitTransition.None,
     ) {
         Surface(
@@ -84,30 +103,30 @@ fun FeedbackSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            if (isCorrect) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
+                            if (isCorrect) Icons.Rounded.CheckCircle else if (neutralFeedback) Icons.Rounded.Refresh else Icons.Rounded.Cancel,
                             contentDescription = null,
                             tint = statusInk,
                             modifier = Modifier.size(24.dp),
                         )
                         Text(
-                            stringResource(if (isCorrect) R.string.feedback_correct else R.string.feedback_wrong),
+                            headingLabel ?: stringResource(if (isCorrect) R.string.feedback_correct else if (neutralFeedback) R.string.round_repair_try_again else R.string.feedback_wrong),
                             color = statusInk,
                             style = OwlaType.h2.copy(fontSize = 20.sp),
                         )
                     }
                     if (!isCorrect) {
                         correctAnswer?.takeIf { it.isNotBlank() }?.let {
-                            Text(stringResource(R.string.feedback_correct_answer, it), color = colors.ink, style = OwlaType.body)
+                            Text(correctAnswerPrefix?.let { prefix -> "$prefix $it" } ?: stringResource(R.string.feedback_correct_answer, it), color = colors.ink, style = OwlaType.body)
                         }
                         answerVisual?.invoke()
                     }
                     explanation?.takeIf { it.isNotBlank() }?.let {
-                        Text(stringResource(R.string.feedback_explanation), color = colors.ink, style = OwlaType.h2)
+                        Text(explanationLabel ?: stringResource(R.string.feedback_explanation), color = colors.ink, style = OwlaType.h2)
                         Text(it, color = colors.ink, style = OwlaType.body)
                     }
                 }
                 Owla3DButton(
-                    text = stringResource(R.string.feedback_continue),
+                    text = continueLabel ?: stringResource(R.string.feedback_continue),
                     onClick = {
                         if (!continued) {
                             continued = true

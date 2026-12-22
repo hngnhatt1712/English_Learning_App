@@ -1,4 +1,8 @@
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import com.google.gms.googleservices.GoogleServicesTask
+
 plugins {
+    alias(libs.plugins.google.services)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
@@ -21,6 +25,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "ADMIN_EMAIL", "\"daonhat1712@gmail.com\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -46,7 +51,22 @@ android {
     }
 }
 
+// Allow local debug builds without Firebase Messaging configuration.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        val variantName = variant.name.replaceFirstChar(Char::uppercaseChar)
+        tasks.named<GoogleServicesTask>("process${variantName}GoogleServices") {
+            missingGoogleServicesStrategy.set(MissingGoogleServicesStrategy.WARN)
+        }
+    }
+}
+
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
     implementation("androidx.navigation:navigation-compose:2.10.1")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -72,6 +92,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // DataStore
     implementation(libs.datastore.preferences)
+    implementation(libs.commonmark)
     // Test
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

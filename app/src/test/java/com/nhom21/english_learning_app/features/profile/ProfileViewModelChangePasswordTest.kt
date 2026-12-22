@@ -24,6 +24,10 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,13 +43,15 @@ class ProfileViewModelChangePasswordTest {
     private val testDispatcher = StandardTestDispatcher()
     private val testScope = TestScope(testDispatcher)
     private lateinit var authRepository: FakeAuthRepository
+    private lateinit var profileApi: FakeProfileApi
     private lateinit var viewModel: ProfileViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         authRepository = FakeAuthRepository()
-        viewModel = ProfileViewModel(FakeProfileApi(), authRepository)
+        profileApi = FakeProfileApi()
+        viewModel = ProfileViewModel(profileApi, authRepository)
         testScope.testScheduler.advanceUntilIdle()
     }
 
@@ -543,6 +549,57 @@ class ProfileViewModelChangePasswordTest {
         assertNull(viewModel.uiState.value.confirmPasswordError)
     }
 
+    @Test
+    fun `username rules match contract boundaries and trim`() {
+        listOf("abc", "a".repeat(30), " Ab_1. ").forEach { assertTrue(isValidUsername(it)) }
+        listOf("ab", "a".repeat(31), "a@b", "a b", "tên").forEach { assertFalse(isValidUsername(it)) }
+    }
+
+    @Test
+    fun `save requires a valid changed name and sends only trimmed username`() = testScope.runTest {
+        viewModel.onOpenEditUsernameDialog()
+        viewModel.onUsernameInputChange(" tester ")
+        assertFalse(viewModel.uiState.value.canSaveUsername)
+        viewModel.saveUsername()
+        viewModel.onUsernameInputChange("bad name")
+        assertFalse(viewModel.uiState.value.canSaveUsername)
+        viewModel.saveUsername()
+        assertNull(profileApi.lastUpdate)
+
+        viewModel.onUsernameInputChange(" New_Name ")
+        assertTrue(viewModel.uiState.value.canSaveUsername)
+        var updates = 0
+        viewModel.saveUsername { updates++ }
+        viewModel.saveUsername { updates++ }
+        advanceUntilIdle()
+
+        assertEquals("""{"username":"New_Name"}""", Json.encodeToString(
+            UpdateProfileRequest.serializer(), checkNotNull(profileApi.lastUpdate)
+        ))
+        assertEquals("New_Name", viewModel.uiState.value.username)
+        assertFalse(viewModel.uiState.value.showEditUsernameDialog)
+        assertNotNull(viewModel.uiState.value.snackbarMessage)
+        assertEquals(1, updates)
+    }
+
+    @Test
+    fun `duplicate username keeps input and clears field error on edit`() = testScope.runTest {
+        profileApi.updateFailure = HttpException(Response.error<ProfileDto>(
+            409, """{"status":false,"message":"Hidden","data":null,"error":{"type":"username-taken"}}"""
+                .toResponseBody()
+        ))
+        viewModel.onOpenEditUsernameDialog()
+        viewModel.onUsernameInputChange("another_user")
+        viewModel.saveUsername()
+        advanceUntilIdle()
+
+        assertEquals("another_user", viewModel.uiState.value.editUsernameInput)
+        assertEquals("Tên người dùng đã được sử dụng.", viewModel.uiState.value.editUsernameError)
+        assertNull(viewModel.uiState.value.editProfileError)
+        viewModel.onUsernameInputChange("different_user")
+        assertNull(viewModel.uiState.value.editUsernameError)
+    }
+
     private class FakeAuthRepository : AuthRepository {
         var changePasswordCallCount = 0
             private set
@@ -574,6 +631,9 @@ class ProfileViewModelChangePasswordTest {
     }
 
     private class FakeProfileApi : ProfileApi {
+        var lastUpdate: UpdateProfileRequest? = null
+        var updateFailure: HttpException? = null
+
         override suspend fun getProfile() = ApiResponse(
             status = true,
             message = "OK",
@@ -589,7 +649,12 @@ class ProfileViewModelChangePasswordTest {
             )
         )
 
-        override suspend fun updateProfile(request: UpdateProfileRequest): ApiResponse<ProfileDto> = error("Unused")
+        override suspend fun updateProfile(request: UpdateProfileRequest): ApiResponse<ProfileDto> {
+            lastUpdate = request
+            updateFailure?.let { throw it }
+            val current = getProfile()
+            return current.copy(data = checkNotNull(current.data).copy(username = checkNotNull(request.username)))
+        }
     }
 }
 

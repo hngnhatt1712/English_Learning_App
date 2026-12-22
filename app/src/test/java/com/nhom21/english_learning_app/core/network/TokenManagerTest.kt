@@ -1,9 +1,12 @@
 package com.nhom21.english_learning_app.core.network
 
+import com.nhom21.english_learning_app.core.notifications.RegistrationTokenReceiver
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -32,6 +35,43 @@ class TokenManagerTest {
         tokenManager.clearToken()
         val token = tokenManager.accessToken.first()
         assertNull(token)
+    }
+
+    @Test
+    fun remindersAreFencedByRegistrationAndSessionGeneration() = runTest {
+        tokenManager.saveToken("first-session")
+        val previous = tokenManager.snapshot()
+        var displayed: String? = null
+        tokenManager.withCurrentSession(Long.MAX_VALUE) { displayed = it.generation }
+        assertNull(displayed)
+
+        tokenManager.settle(previous, "synced")
+        val readyAt = requireNotNull(tokenManager.snapshot().notificationReadyAt)
+        tokenManager.withCurrentSession(readyAt - 1) { displayed = it.generation }
+        assertNull(displayed)
+        tokenManager.withCurrentSession(readyAt) { displayed = it.generation }
+        assertEquals(previous.session?.generation, displayed)
+
+        assertTrue(tokenManager.clearIfCurrent(requireNotNull(previous.session)))
+        tokenManager.saveToken("replacement-session")
+        assertFalse(tokenManager.clearIfCurrent(requireNotNull(previous.session)))
+        displayed = null
+        tokenManager.withCurrentSession(readyAt) { displayed = it.generation }
+        assertNull(displayed)
+    }
+
+    @Test
+    fun tokenRotationStillEnqueuesTheCurrentSessionOnce() = runTest {
+        tokenManager.saveToken("test-session")
+        tokenManager.settle(tokenManager.snapshot(), "synced")
+        val requests = mutableListOf<String>()
+        val receiver = RegistrationTokenReceiver(tokenManager) { requests.add(it) }
+
+        receiver.onNewToken("fixture-fcm-registration")
+        val pending = tokenManager.snapshot()
+        assertEquals("fixture-fcm-registration", pending.token)
+        assertEquals("pending", pending.status)
+        assertEquals(listOf(pending.requestId), requests)
     }
 
     @Test

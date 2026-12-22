@@ -12,6 +12,16 @@ from app.schemas.vocabulary import VocabularySort, VocabularyStatus
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
+
+
+def due_flashcard_predicate(user_id: UUID, cutoff: datetime) -> ColumnElement[bool]:
+    """The review queue's existing user/flag/instant rule, also used by statistics."""
+    return and_(
+        UserVocabularyProgress.user_id == user_id,
+        UserVocabularyProgress.is_in_flashcard.is_(True),
+        UserVocabularyProgress.next_review <= cutoff,
+    )
 
 
 class VocabularyRepository:
@@ -104,12 +114,9 @@ class VocabularyRepository:
         self, user_id: UUID, cutoff: datetime, *, offset: int, limit: int,
     ) -> tuple[list[tuple[Vocabulary, UserVocabularyProgress]], int]:
         progress = UserVocabularyProgress
-        due = (
-            progress.user_id == user_id,
-            progress.is_in_flashcard.is_(True),
-            progress.next_review <= cutoff,
+        cards = select(Vocabulary, progress).join(progress, progress.vocabulary_id == Vocabulary.id).where(
+            due_flashcard_predicate(user_id, cutoff),
         )
-        cards = select(Vocabulary, progress).join(progress, progress.vocabulary_id == Vocabulary.id).where(*due)
         total = self.db.scalar(
             select(func.count()).select_from(cards.with_only_columns(Vocabulary.id).subquery())
         ) or 0

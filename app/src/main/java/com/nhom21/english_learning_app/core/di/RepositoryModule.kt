@@ -24,6 +24,29 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
+    @Binds
+    @Singleton
+    abstract fun bindProgressRepository(
+        impl: com.nhom21.english_learning_app.data.repository.ProgressRepositoryImpl,
+    ): com.nhom21.english_learning_app.domain.repository.ProgressRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindGrammarRepository(
+        impl: com.nhom21.english_learning_app.data.repository.GrammarRepositoryImpl,
+    ): com.nhom21.english_learning_app.domain.repository.GrammarRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindVocabularyQuizRepository(
+        impl: com.nhom21.english_learning_app.data.repository.VocabularyQuizRepositoryImpl,
+    ): com.nhom21.english_learning_app.data.repository.VocabularyQuizRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFlashcardRepository(
+        impl: com.nhom21.english_learning_app.data.repository.FlashcardRepositoryImpl,
+    ): com.nhom21.english_learning_app.data.repository.FlashcardRepository
 
     @Binds
     @Singleton

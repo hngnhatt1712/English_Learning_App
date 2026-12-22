@@ -8,10 +8,11 @@ from uuid import UUID
 from app.core.errors import AppError, ErrorType
 from app.models.activity import Activity
 from app.models.progress import UserRoundProgress
-from app.models.question import Question
+from app.models.question import QUESTION_SOURCE_VALUES, Question
 from app.models.user import User
 from app.repositories.quiz_repository import VOCABULARY_QUIZ_TYPES
 from app.repositories.round_repository import RoundRepository
+from app.repositories.topic_repository import TopicRepository
 from app.repositories.vocabulary_repository import VocabularyRepository
 from app.schemas.enums import ContentStatus
 from app.schemas.lesson import RoundDto
@@ -30,6 +31,8 @@ from app.schemas.question import (
     MultipleChoiceAnswerDto,
     PictureChoiceAnswerDto,
     QuestionResultDto,
+    SentenceCompletionAnswerDto,
+    SentenceCorrectionAnswerDto,
     SentenceOrderAnswerDto,
     SubmitAnswerDto,
     SubmitQuestionResultDto,
@@ -56,6 +59,7 @@ from app.schemas.round import (
     VocabularyActionResultDto,
 )
 from app.services.level_progress_provider import get_user_level_progress
+from app.services.grammar_service import GRAMMAR_QUESTION_TYPES, require_grammar_lesson
 from app.services.quiz_service import (
     require_vocabulary_quiz_topic,
     vocabulary_quiz_payload,
@@ -72,10 +76,21 @@ from app.services.topic_service import get_topic_states_for_level
 from app.utils.answer_text import normalize_answer_text
 from sqlalchemy.orm import Session
 
+RECOGNITION_TYPES = frozenset({"multiple_choice", "picture_choice"})
+MATCHING_TYPES = frozenset({"matching"})
+APPLICATION_TYPES = frozenset({"fill_blank", "translate", "sentence_order"})
 GRADED_QUESTION_TYPES_BY_ROUND = {
-    "recognition": frozenset({"multiple_choice", "picture_choice"}),
-    "matching": frozenset({"matching"}),
-    "application": frozenset({"fill_blank", "translate", "sentence_order"}),
+    "recognition": RECOGNITION_TYPES,
+    "matching": MATCHING_TYPES,
+    "application": APPLICATION_TYPES,
+    "review": RECOGNITION_TYPES | MATCHING_TYPES | APPLICATION_TYPES,
+}
+
+_TextChoiceAnswer = MultipleChoiceAnswerDto | SentenceCorrectionAnswerDto | SentenceCompletionAnswerDto
+_TEXT_CHOICE_ANSWER_MODELS: dict[str, type[_TextChoiceAnswer]] = {
+    "multiple_choice": MultipleChoiceAnswerDto,
+    "sentence_correction": SentenceCorrectionAnswerDto,
+    "sentence_completion": SentenceCompletionAnswerDto,
 }
 
 
@@ -126,19 +141,25 @@ def _matches_tokens(payload: TokenSequencePayload, token_ids: list[str], field: 
 def grade_question(
     question: Question, payload: QuestionPayload, answer: CheckAnswerDto | SubmitAnswerDto | None, field: str,
 ) -> QuestionResultDto:
+    """Grade validated content without persistence; callers own access checks."""
     if answer is not None and answer.type != question.type:
         raise invalid(field + ".type", "Answer type must match question type")
 
     correct_answer: CorrectAnswerDto
     if isinstance(payload, (TextChoicePayload, PictureChoicePayload)):
-        option = answer.option_id if isinstance(answer, (MultipleChoiceAnswerDto, PictureChoiceAnswerDto)) else None
+        option = answer.option_id if isinstance(answer, (
+            MultipleChoiceAnswerDto, PictureChoiceAnswerDto, SentenceCorrectionAnswerDto, SentenceCompletionAnswerDto,
+        )) else None
         if option is not None and option not in {item.id for item in payload.options}:
             raise invalid(field + ".optionId", "Option does not belong to this question")
         is_correct = option == payload.correct_option_id
         if isinstance(payload, PictureChoicePayload):
             correct_answer = PictureChoiceAnswerDto(type="picture_choice", option_id=payload.correct_option_id)
         else:
-            correct_answer = MultipleChoiceAnswerDto(type="multiple_choice", option_id=payload.correct_option_id)
+            answer_model = _TEXT_CHOICE_ANSWER_MODELS.get(question.type)
+            if answer_model is None:
+                raise content_error()
+            correct_answer = answer_model.model_validate({"type": question.type, "optionId": payload.correct_option_id})
     elif isinstance(payload, FillBlankPayload):
         is_correct = isinstance(answer, FillBlankAnswerDto) and _matches_text(answer.text, payload.accepted_answers)
         correct_answer = FillBlankCorrectAnswerDto(type="fill_blank", text=payload.accepted_answers[0])
@@ -152,6 +173,13 @@ def grade_question(
             is_correct = isinstance(answer, TranslateAnswerDto) and _matches_tokens(payload, answer.token_ids, field)
         correct_answer = TranslateAnswerDto(type="translate", token_ids=payload.accepted_sequences[0])
     else:
+        raise content_error()
+
+    if question.source == "grammar" and not is_correct and (
+        not isinstance(question.explanation, str) or not question.explanation.strip()
+    ):
+        # Broken server content is not a client validation error. Never invent
+        # feedback or expose a Pydantic input dump containing internal answers.
         raise content_error()
 
     return QuestionResultDto(
@@ -278,10 +306,14 @@ class RoundService:
         question = self.rounds.question_by_id(question_id)
         if question is None:
             raise AppError(404, ErrorType.NOT_FOUND, "Question not found")
+        if question.source not in QUESTION_SOURCE_VALUES:
+            raise content_error()
+        if question.source == "grammar":
+            return self._check_grammar(user, question, body.answer)
         if question.source == "vocabulary_quiz":
             return self._check_vocabulary_quiz(user, question, body.answer)
         if question.source != "round" or question.activity_id is None:
-            # Sources without a runtime access policy must not return feedback.
+            # Keep the existing Round owner guard; Grammar uses the Level policy above.
             raise AppError(403, ErrorType.FORBIDDEN, "Question source is not available")
         current = self._accessible_round(user, question.activity_id)
         payload = stored_payload(question)
@@ -300,11 +332,27 @@ class RoundService:
             )
         # Recognition questions retain their existing check behavior.
         if question.type not in GRADED_QUESTION_TYPES_BY_ROUND["recognition"] and (
-            current.activity.round_type != "application"
+            current.activity.round_type not in ("application", "review")
             or question.type not in GRADED_QUESTION_TYPES_BY_ROUND["application"]
         ):
             raise invalid("answer.type", "Question checking is not available for this type")
         return grade_question(question, payload, body.answer, "answer")
+
+    def _check_grammar(self, user: User, question: Question, answer: CheckAnswerDto) -> QuestionResultDto:
+        if question.grammar_lesson_id is None:
+            raise content_error()
+        try:
+            require_grammar_lesson(self.db, user, question.grammar_lesson_id)
+        except AppError as exc:
+            if exc.status_code == 404:
+                # A question with a missing owner is broken server content, not a missing user resource.
+                raise content_error() from None
+            raise
+        if question.purpose not in ("practice", "quiz") or any(
+            value is not None for value in (question.activity_id, question.topic_id)
+        ) or question.type not in GRAMMAR_QUESTION_TYPES:
+            raise content_error()
+        return grade_question(question, stored_payload(question), answer, "answer")
 
     def _check_vocabulary_quiz(self, user: User, question: Question, answer: CheckAnswerDto) -> QuestionResultDto:
         if question.topic_id is None or any(
@@ -374,8 +422,9 @@ class RoundService:
         elif row.status != "completed":
             row.status = "unlocked"
 
+        is_review = activity.round_type == "review"
         next_id = None
-        if first_pass:
+        if first_pass and not is_review:
             activities = self.rounds.get_by_lesson(activity.lesson_id)
             following = next((a for a in activities if a.round_number == activity.round_number + 1), None)
             if following is not None:
@@ -383,14 +432,51 @@ class RoundService:
                 if following_progress.status == "locked":
                     following_progress.status = "unlocked"
                     next_id = following.id
+        unlocks = UnlocksDto(next_round_id=next_id, topic_completed=False, next_topic_id=None,
+                             level_completed=False, next_level_id=None)
+        if is_review and row.status == "completed":
+            unlocks = self._review_unlocks(user, activity)
+        streak = touch(user)
         return RoundResultDto(
             round_id=activity.id, total_questions=total, correct_count=correct,
             score_percent=percent, passed=passed, stars=stars,
             best_stars=row.stars, best_score_percent=float(row.best_score) if row.best_score is not None else None,
             attempts=row.attempts, is_new_best=new_best, results=results,
-            unlocks=UnlocksDto(next_round_id=next_id, topic_completed=False, next_topic_id=None,
-                               level_completed=False, next_level_id=None),
-            streak=touch(user),
+            unlocks=unlocks,
+            streak=streak,
+        )
+
+    def _review_unlocks(self, user: User, activity: Activity) -> UnlocksDto:
+        # Autoflush is disabled. Both snapshots must observe all preceding writes.
+        self.db.flush()
+        context = self.rounds.get_context(activity.id)
+        if context is None:
+            raise content_error()
+        topic = context[2]
+        before = get_user_level_progress(self.db, user)
+        previous_topics = get_topic_states_for_level(self.db, user.id, topic.level_id, snapshot=before)
+        completed = TopicRepository(self.db).complete(user.id, topic.id)
+        self.db.flush()
+        after = get_user_level_progress(self.db, user)
+        current_topics = get_topic_states_for_level(self.db, user.id, topic.level_id, snapshot=after)
+        next_topic = next((
+            current.topic.id for previous, current in zip(previous_topics, current_topics, strict=True)
+            if previous.status == ContentStatus.LOCKED and current.status == ContentStatus.UNLOCKED
+        ), None)
+        following_level = next((
+            level for previous, level in zip(after.levels, after.levels[1:])
+            if previous.id == topic.level_id
+        ), None)
+        next_level = (
+            following_level.id if following_level is not None
+            and before.status_of(following_level.id) == ContentStatus.LOCKED
+            and after.status_of(following_level.id) == ContentStatus.UNLOCKED else None
+        )
+        return UnlocksDto(
+            next_round_id=None, topic_completed=completed, next_topic_id=next_topic,
+            level_completed=topic.level_id not in before.completed_level_ids
+            and topic.level_id in after.completed_level_ids,
+            next_level_id=next_level,
         )
 
     def vocabulary_action(

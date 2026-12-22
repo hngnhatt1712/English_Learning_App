@@ -15,7 +15,7 @@ from app.schemas.flashcard import (
 )
 from app.services import streak_service
 from app.services.round_content import content_error, vocabulary_dto
-from app.services.spaced_repetition_service import calculate_review
+from app.services.spaced_repetition_service import SrsStateError, calculate_review
 
 
 def list_flashcard_library(
@@ -81,10 +81,14 @@ def rate_flashcard(
             raise AppError(404, ErrorType.NOT_FOUND, "Flashcard not found")
 
         now = datetime.now(timezone.utc)
-        schedule = calculate_review(
-            repetition_count=card.repetition_count, interval_days=card.interval,
-            ease_factor=card.ease_factor, rating=body.rating, reviewed_at=now,
-        )
+        try:
+            schedule = calculate_review(
+                repetition_count=card.repetition_count, interval_days=card.interval,
+                ease_factor=card.ease_factor, rating=body.rating, reviewed_at=now,
+                last_reviewed_at=card.last_reviewed,
+            )
+        except SrsStateError:
+            raise content_error() from None
         card.status = schedule.status
         card.repetition_count = schedule.repetition_count
         card.interval = schedule.interval_days

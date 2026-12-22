@@ -16,6 +16,8 @@ val Pink40 = Color(0xFF7D5260)
  * Luôn dùng cặp base & shadow cùng nhau cho các phần tử bấm được (3D elevation).
  */
 object OwlaColors {
+    // Accent for review notifications, from owla-design-system section 3.1.
+    val ReviewAccent = Color(0xFFFF602E)
     // Primary Teal
     val PrimaryBase = Color(0xFF1CB0A6)
     val PrimaryShadow = Color(0xFF148F87)

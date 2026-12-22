@@ -1,6 +1,7 @@
 package com.nhom21.english_learning_app.data.repository
 
 import com.nhom21.english_learning_app.core.network.ApiErrorParser
+import com.nhom21.english_learning_app.core.network.transportFailure
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiFailure
 import com.nhom21.english_learning_app.core.network.ApiResult
@@ -27,7 +28,11 @@ class LevelRepositoryImpl @Inject constructor(
             val response = levelApi.getLevels()
             val data = response.data
             if (response.status && data != null) {
-                ApiResult.Success(data.items.map { Level(it.id, it.name, it.description, it.orderIndex) })
+                ApiResult.Success(data.items.map {
+                    Level(it.id, it.name, it.description, it.orderIndex,
+                        com.nhom21.english_learning_app.domain.model.ContentStatus.fromRaw(it.status.name.lowercase()),
+                        it.stars, it.maxStars, it.topicsCompleted, it.topicsTotal)
+                })
             } else {
                 ApiResult.Failure(ApiFailure(
                     type = ApiErrorType.fromWire(response.error?.type),
@@ -38,11 +43,11 @@ class LevelRepositoryImpl @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
-            ApiResult.Failure(errorParser.parse(e.response()?.errorBody()?.string(), e.code()))
-        } catch (_: IOException) {
-            ApiResult.Failure(ApiFailure(ApiErrorType.NETWORK, "Network error"))
-        } catch (_: SerializationException) {
-            ApiResult.Failure(ApiFailure(ApiErrorType.UNKNOWN, "Invalid level response"))
+            ApiResult.Failure(errorParser.parse(e))
+        } catch (error: IOException) {
+            ApiResult.Failure(transportFailure(error))
+        } catch (error: SerializationException) {
+            ApiResult.Failure(transportFailure(error))
         }
     }
 }
