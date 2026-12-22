@@ -21,6 +21,20 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+internal fun createReminderChannel(context: Context, type: ReminderType) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val (name, description) = when (type) {
+        ReminderType.DAILY -> R.string.notification_daily_channel to R.string.notification_daily_description
+        ReminderType.REVIEW -> R.string.notification_review_channel to R.string.notification_review_description
+    }
+    val channel = NotificationChannel(
+        type.channelId,
+        context.getString(name),
+        NotificationManager.IMPORTANCE_DEFAULT
+    ).apply { this.description = context.getString(description) }
+    context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+}
+
 @Singleton
 class NotificationSession @Inject constructor(
     @param:ApplicationContext private val context: Context
@@ -43,7 +57,7 @@ class NotificationSession @Inject constructor(
             )
         ) return
         val type = payload.type
-        createChannel(type)
+        createReminderChannel(context, type)
         val contentIntent = Intent(context, MainActivity::class.java)
             .setAction(ACTION_OPEN_NOTIFICATION)
             .setData(Uri.parse(type.target.uri))
@@ -75,20 +89,6 @@ class NotificationSession @Inject constructor(
         } catch (_: SecurityException) {
             // The system can revoke the permission between the check and notify.
         }
-    }
-
-    private fun createChannel(type: ReminderType) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val (name, description) = when (type) {
-            ReminderType.DAILY -> R.string.notification_daily_channel to R.string.notification_daily_description
-            ReminderType.REVIEW -> R.string.notification_review_channel to R.string.notification_review_description
-        }
-        val channel = NotificationChannel(
-            type.channelId,
-            context.getString(name),
-            NotificationManager.IMPORTANCE_DEFAULT
-        ).apply { this.description = context.getString(description) }
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
     companion object {

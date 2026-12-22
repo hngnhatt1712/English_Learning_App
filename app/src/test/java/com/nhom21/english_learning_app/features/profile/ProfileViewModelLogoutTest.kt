@@ -217,31 +217,32 @@ class ProfileViewModelLogoutTest {
         viewModel = ProfileViewModel(api, authRepository)
         advanceUntilIdle()
         viewModel.onOpenEditUsernameDialog()
-        viewModel.onUsernameInputChange("updated-name")
+        viewModel.onUsernameInputChange("updated_name")
         var updated = 0
         viewModel.saveUsername { updated++ }
         advanceUntilIdle()
         assertEquals(0, updated)
         assertEquals("tester", viewModel.uiState.value.username)
-        assertEquals("updated-name", viewModel.uiState.value.editUsernameInput)
+        assertEquals("updated_name", viewModel.uiState.value.editUsernameInput)
         assertTrue(viewModel.uiState.value.showEditUsernameDialog)
-        assertTrue(viewModel.uiState.value.editUsernameError != null)
+        assertEquals(null, viewModel.uiState.value.editUsernameError)
+        assertTrue(viewModel.uiState.value.editProfileError != null)
     }
 
     @Test
     fun `confirmed username write publishes the server profile once`() = testScope.runTest {
         val api = FakeProfileApi()
-        api.saveAction = { api.fixture.copy(username = "server-name", currentStreak = 3) }
+        api.saveAction = { api.fixture.copy(username = "server_name", currentStreak = 3) }
         viewModel = ProfileViewModel(api, authRepository)
         advanceUntilIdle()
         viewModel.onOpenEditUsernameDialog()
-        viewModel.onUsernameInputChange("updated-name")
+        viewModel.onUsernameInputChange("updated_name")
         var updated = 0
         viewModel.saveUsername { updated++ }
         viewModel.saveUsername { updated++ }
         advanceUntilIdle()
         assertEquals(1, updated)
-        assertEquals("server-name", viewModel.uiState.value.username)
+        assertEquals("server_name", viewModel.uiState.value.username)
         assertEquals(3, viewModel.uiState.value.currentStreak)
         assertFalse(viewModel.uiState.value.showEditUsernameDialog)
     }

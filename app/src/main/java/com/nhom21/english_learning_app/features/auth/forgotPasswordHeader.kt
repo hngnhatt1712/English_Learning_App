@@ -2,7 +2,7 @@ package com.nhom21.english_learning_app.features.auth
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +36,7 @@ fun ForgotPasswordHeader(
     // Nếu ở trang cuối (SUCCESS), ẩn hoàn toàn logo nhỏ + chữ OWLA ENGLISH để nhường chỗ cho logo to
     if (currentStep == ForgotPasswordStep.SUCCESS) return
 
-    val isDark = isSystemInDarkTheme()
+    val isDark = isOwlaDarkTheme()
     val deepTealColor = Color(0xFF036268)
     val borderColor = if (isDark) OwlaColors.DarkBorder else OwlaColors.LightBorder
 

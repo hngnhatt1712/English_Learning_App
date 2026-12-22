@@ -1,5 +1,9 @@
 package com.nhom21.english_learning_app.features.round.components
 
+import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+import com.nhom21.english_learning_app.core.feedback.StarFeedback
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas as BitmapCanvas
@@ -8,7 +12,6 @@ import android.graphics.RectF
 import android.util.Base64
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,15 +43,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +60,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.RewardStar
+import com.nhom21.english_learning_app.core.ui.components.rememberOwlaMotionActive
+import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.nhom21.english_learning_app.features.round.Round3UiState
 import com.nhom21.english_learning_app.features.review.RoundResultDetails
 import com.nhom21.english_learning_app.features.review.presentation
@@ -229,6 +236,7 @@ internal fun MatchingResult(
     onRepair: () -> Unit,
 ) {
     val result = state.result
+    FeedbackEffect(if (result.passed) FeedbackEvent.Pass else FeedbackEvent.Fail, state.resultId)
     val colors = matchingColors
     val presentation = result.presentation(state.repairedCount, state.repairTotal)
     BoxWithConstraints(
@@ -311,18 +319,24 @@ private fun MatchingMascot(size: Int, framed: Boolean = false) {
     }
 }
 
-private val StarPoints = listOf(
-    25f to 0f, 32.34f to 15.9f, 49.73f to 17.97f, 36.87f to 29.86f, 40.28f to 47.03f,
-    25f to 38.48f, 9.72f to 47.03f, 13.13f to 29.86f, 0.27f to 17.97f, 17.66f to 15.9f,
-)
-
 @Composable
 private fun MatchingStars(stars: Int, resultId: Long) {
     val colors = matchingColors
     val earned = stars.coerceIn(0, 3)
+    StarFeedback(earned, resultId, cadenceMillis = 110L)
     val scales = remember(resultId, earned) { List(earned) { Animatable(1f) } }
-    LaunchedEffect(scales) {
-        if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
+    val motionEnabled = rememberOwlaSystemMotionEnabled()
+    val moving = rememberOwlaMotionActive(Lifecycle.State.STARTED)
+    var played by rememberSaveable(resultId) { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { played = true }
+    LaunchedEffect(scales, moving, motionEnabled) {
+        if (!moving) {
+            if (!motionEnabled) played = true
+            scales.forEach { it.snapTo(1f) }
+            return@LaunchedEffect
+        }
+        if (played) return@LaunchedEffect
+        played = true
         scales.forEachIndexed { index, scale ->
             launch {
                 delay(index * 110L)
@@ -340,29 +354,16 @@ private fun MatchingStars(stars: Int, resultId: Long) {
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         repeat(3) { index ->
-            Canvas(Modifier.size(50.dp, 48.dp).graphicsLayer {
-                val scale = scales.getOrNull(index)?.value ?: 1f
-                scaleX = scale
-                scaleY = scale
-            }) {
-                val path = Path().apply {
-                    StarPoints.forEachIndexed { point, (x, y) ->
-                        val px = x / 50f * size.width
-                        val py = y / 48f * size.height
-                        if (point == 0) moveTo(px, py) else lineTo(px, py)
-                    }
-                    close()
-                }
-                if (index < earned) {
-                    drawPath(path, Brush.verticalGradient(listOf(Color(0xFFFFE18A), Color(0xFFF7AE36))))
-                } else {
-                    drawPath(path, colors.track)
-                }
-                drawPath(
-                    path, if (index < earned) Color(0xFFDCA045) else colors.border,
-                    style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round),
-                )
-            }
+            RewardStar(
+                earned = index < earned,
+                modifier = Modifier.size(50.dp, 48.dp).graphicsLayer {
+                    val scale = if (moving) scales.getOrNull(index)?.value ?: 1f else 1f
+                    scaleX = scale
+                    scaleY = scale
+                },
+                emptyFill = colors.track,
+                emptyOutline = colors.border,
+            )
         }
     }
 }

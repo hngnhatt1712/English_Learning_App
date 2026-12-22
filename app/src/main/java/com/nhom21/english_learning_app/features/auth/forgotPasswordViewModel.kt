@@ -1,6 +1,8 @@
 package com.nhom21.english_learning_app.features.auth
 
 import androidx.lifecycle.ViewModel
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.startRetryCountdown
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiFailure
@@ -142,7 +144,7 @@ class ForgotPasswordViewModel @Inject constructor(
     // Bước 1: Gửi mã xác nhận (POST /api/v1/auth/forgot-password)
     fun sendVerificationCode() {
         val state = _uiState.value
-        if (state.isLoading) return
+        if (state.isLoading || state.retrySeconds > 0L) return
 
         val trimmedEmail = state.emailOrPhone.trim()
         val emailErr = validateEmail(trimmedEmail)
@@ -183,6 +185,7 @@ class ForgotPasswordViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isLoading = true,
+                responseError = null,
                 emailError = null,
                 captchaError = null,
                 errorMessage = null,
@@ -275,7 +278,7 @@ class ForgotPasswordViewModel @Inject constructor(
     // Gửi lại OTP khi hết thời gian chờ (A-05, A-08)
     fun resendOtp() {
         val state = _uiState.value
-        if (state.isLoading || state.resendCooldownSeconds > 0 || !state.isResendEnabled) {
+        if (state.isLoading || state.retrySeconds > 0L || state.resendCooldownSeconds > 0 || !state.isResendEnabled) {
             return
         }
 
@@ -295,6 +298,7 @@ class ForgotPasswordViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isLoading = true,
+                responseError = null,
                 otpError = null,
                 errorMessage = null,
                 successMessage = null
@@ -340,7 +344,7 @@ class ForgotPasswordViewModel @Inject constructor(
     // Bước 2: Xác nhận mã OTP (POST /api/v1/auth/forgot-password/verify-otp)
     fun verifyOtpCode() {
         val state = _uiState.value
-        if (state.isLoading) return
+        if (state.isLoading || state.retrySeconds > 0L) return
 
         val trimmedOtp = state.otpInput.trim()
         val otpErr = validateOtp(trimmedOtp)
@@ -359,6 +363,7 @@ class ForgotPasswordViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isLoading = true,
+                responseError = null,
                 otpError = null,
                 errorMessage = null,
                 successMessage = null
@@ -413,7 +418,7 @@ class ForgotPasswordViewModel @Inject constructor(
     // Bước 3: Đặt lại mật khẩu mới (POST /api/v1/auth/reset-password)
     fun resetPassword(onSuccess: () -> Unit = {}) {
         val state = _uiState.value
-        if (state.isLoading) return
+        if (state.isLoading || state.retrySeconds > 0L) return
 
         val rawNewPassword = state.newPassword
         val rawConfirmPassword = state.confirmNewPassword
@@ -445,6 +450,7 @@ class ForgotPasswordViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isLoading = true,
+                responseError = null,
                 newPasswordError = null,
                 confirmPasswordError = null,
                 errorMessage = null,
@@ -500,7 +506,7 @@ class ForgotPasswordViewModel @Inject constructor(
      */
     fun goToPreviousStep() {
         val state = _uiState.value
-        if (state.isLoading) return
+        if (state.isLoading || state.retrySeconds > 0L) return
 
         when (state.currentStep) {
             ForgotPasswordStep.VERIFY_OTP,
@@ -584,7 +590,16 @@ class ForgotPasswordViewModel @Inject constructor(
         }
     }
 
+    private fun showMappedError(failure: ApiFailure) {
+        val mapped = ErrorMapper.map(failure)
+        _uiState.update { it.copy(responseError = mapped) }
+        viewModelScope.startRetryCountdown(mapped) { seconds ->
+            _uiState.update { it.copy(retrySeconds = seconds) }
+        }
+    }
+
     private fun handleRequestOtpFailure(failure: ApiFailure) {
+        showMappedError(failure)
         when (failure.type) {
             ApiErrorType.VALIDATION_ERROR -> {
                 var emailErr: String? = null
@@ -634,6 +649,7 @@ class ForgotPasswordViewModel @Inject constructor(
     }
 
     private fun handleVerifyOtpFailure(failure: ApiFailure) {
+        showMappedError(failure)
         when (failure.type) {
             ApiErrorType.INVALID_OTP -> {
                 _uiState.update {
@@ -696,6 +712,7 @@ class ForgotPasswordViewModel @Inject constructor(
     }
 
     private fun handleResetPasswordFailure(failure: ApiFailure) {
+        showMappedError(failure)
         when (failure.type) {
             ApiErrorType.INVALID_RESET_TOKEN -> {
                 handleExpiredResetSession()

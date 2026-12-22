@@ -1,6 +1,11 @@
 package com.nhom21.english_learning_app.features.grammar.practice
 
 import androidx.activity.compose.BackHandler
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
@@ -110,20 +116,16 @@ internal fun GrammarPracticeRoute(
             header = { RoundHeading(title, lessonTitle, requestExit, closeDescription = closeLabel) },
         ) {
             when (current) {
-                GrammarPracticeUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    GrammarStatus(stringResource(R.string.grammar_practice_loading)) {
-                        CircularProgressIndicator(Modifier.size(28.dp), color = roundColors().accentInk)
-                    }
+                GrammarPracticeUiState.Loading -> LoadingSkeleton(Modifier.fillMaxWidth().padding(16.dp), shimmer = true) {
+                    SkeletonBlock(48.dp, Modifier.fillMaxWidth())
+                    repeat(3) { SkeletonBlock(64.dp, Modifier.fillMaxWidth()) }
                 }
-                GrammarPracticeUiState.Empty -> GrammarStatus(stringResource(R.string.grammar_detail_practice_empty)) {
-                    OwlaMascot(OwlaExpression.Sad, Modifier.size(160.dp))
-                    RoundPrimaryButton(stringResource(R.string.grammar_practice_back_to_lesson), exit)
-                }
-                is GrammarPracticeUiState.LoadError -> GrammarStatus(
-                    stringResource(grammarGameError(current.type, R.string.grammar_practice_load_error)),
-                ) {
-                    RoundPrimaryButton(stringResource(R.string.grammar_retry), viewModel::reload)
-                }
+                GrammarPracticeUiState.Empty -> EmptyState(
+                    title = stringResource(R.string.grammar_detail_practice_empty),
+                    actionLabel = stringResource(R.string.grammar_practice_back_to_lesson),
+                    onAction = exit,
+                )
+                is GrammarPracticeUiState.LoadError -> ErrorState(ErrorMapper.map(current.type), onRetry = viewModel::reload)
                 else -> Unit
             }
         }

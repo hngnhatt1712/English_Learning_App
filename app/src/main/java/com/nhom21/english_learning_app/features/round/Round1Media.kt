@@ -3,6 +3,7 @@ package com.nhom21.english_learning_app.features.round
 import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import com.nhom21.english_learning_app.core.feedback.PronunciationActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,6 +101,7 @@ internal class Round1Audio(private var url: String?) {
     fun isSource(source: String) = source == url
     private val idle get() = if (url.isNullOrBlank()) VocabularyAudioState.Unavailable else VocabularyAudioState.Ready
     private var player: MediaPlayer? = null
+    private var speechClaimed = false
     var state by mutableStateOf(idle)
         private set
 
@@ -113,6 +115,8 @@ internal class Round1Audio(private var url: String?) {
     fun play() {
         if (url.isNullOrBlank() || player != null) return
         state = VocabularyAudioState.Loading
+        speechClaimed = true
+        PronunciationActivity.begin()
         try {
             val audio = MediaPlayer()
             player = audio
@@ -150,6 +154,10 @@ internal class Round1Audio(private var url: String?) {
         val active = player
         player = null
         active?.release()
+        if (speechClaimed) {
+            speechClaimed = false
+            PronunciationActivity.end()
+        }
         state = idle
     }
 

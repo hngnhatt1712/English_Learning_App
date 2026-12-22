@@ -69,7 +69,8 @@ class LessonViewModelTest {
         repo.offline = true
         vm.refreshRound("round-1")
         advanceUntilIdle()
-        assertEquals(before, vm.uiState.value)
+        // Failed refresh preserves content and records the existing pending retry flag.
+        assertEquals(before.copy(refreshPending = true), vm.uiState.value)
         repo.offline = false
         vm.onRetry()
         advanceUntilIdle()
@@ -87,9 +88,9 @@ class LessonViewModelTest {
 private class FakeLevelRepository : LevelRepository {
     override suspend fun getLevels(): ApiResult<List<Level>> = ApiResult.Success(
         listOf(
-            Level("level-1", "Level 1", null, 1),
-            Level("level-2", "Level 2", null, 2),
-            Level("level-3", "Level 3", null, 3),
+            Level("level-1", "Level 1", null, 1, status = ContentStatus.UNLOCKED),
+            Level("level-2", "Level 2", null, 2, status = ContentStatus.LOCKED),
+            Level("level-3", "Level 3", null, 3, status = ContentStatus.LOCKED),
         ),
     )
 }

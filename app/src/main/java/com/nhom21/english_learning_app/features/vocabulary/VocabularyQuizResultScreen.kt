@@ -1,5 +1,8 @@
 package com.nhom21.english_learning_app.features.vocabulary
 
+import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +25,7 @@ import java.math.BigDecimal
 
 @Composable
 internal fun VocabularyQuizResultScreen(result: QuizResult, onContinue: () -> Unit, onTryAgain: () -> Unit) {
+    FeedbackEffect(if (result.passed) FeedbackEvent.Pass else FeedbackEvent.Fail, result.quizAttemptId)
     BackHandler(onBack = onContinue)
     val colors = roundColors()
     RoundFrame(header = { QuizPageHeader(onContinue) }, footer = {

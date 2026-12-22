@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiResult
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.startRetryCountdown
 import com.nhom21.english_learning_app.data.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -115,7 +117,7 @@ class SignupViewModel @Inject constructor(
         val current = _uiState.value
 
         // Step 1: Prevent double-tap while loading (D-C10)
-        if (current.isLoading) return
+        if (current.isLoading || current.retrySeconds > 0) return
 
         // Step 2: Client-side validation of all fields in order (D-C3, D-C4)
         val trimmedUsername = current.username.trim()
@@ -170,6 +172,7 @@ class SignupViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isLoading = true,
+                responseError = null,
                 usernameError = null,
                 emailError = null,
                 passwordError = null,
@@ -196,6 +199,11 @@ class SignupViewModel @Inject constructor(
 
                 is ApiResult.Failure -> {
                     val failure = result.error
+                    val mapped = ErrorMapper.map(failure)
+                    _uiState.update { it.copy(responseError = mapped) }
+                    viewModelScope.startRetryCountdown(mapped) { seconds ->
+                        _uiState.update { it.copy(retrySeconds = seconds) }
+                    }
                     when (failure.type) {
                         ApiErrorType.EMAIL_TAKEN -> {
                             _uiState.update {

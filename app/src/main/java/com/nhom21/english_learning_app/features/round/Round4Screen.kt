@@ -1,10 +1,9 @@
 package com.nhom21.english_learning_app.features.round
 
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
+import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -50,7 +49,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -62,7 +60,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -86,11 +83,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.answerFeedbackMotion
+import com.nhom21.english_learning_app.core.ui.components.rememberOwlaMotionActive
+import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.core.ui.components.WordChip
 import com.nhom21.english_learning_app.core.ui.components.WordChipColors
 import com.nhom21.english_learning_app.core.ui.components.ProgressPill
+import com.nhom21.english_learning_app.core.ui.components.ProgressPillMotionScope
 import com.nhom21.english_learning_app.core.ui.components.ProgressPillTone
 import com.nhom21.english_learning_app.features.round.components.MatchingExitDialog
 import com.nhom21.english_learning_app.domain.model.QuestionContent
@@ -157,14 +158,6 @@ internal fun Round4Screen(
 ) {
     var confirmExit by rememberSaveable { mutableStateOf(false) }
     val repairing = state is Round4UiState.RepairIntro || (state is Round4UiState.Question && state.repair != null)
-    val activity = LocalActivity.current as? ComponentActivity
-    if (!finalReview) {
-        DisposableEffect(activity) {
-            val light = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.DKGRAY)
-            activity?.enableEdgeToEdge(statusBarStyle = light, navigationBarStyle = light)
-            onDispose { activity?.enableEdgeToEdge() }
-        }
-    }
     BackHandler(enabled = !confirmExit && state != Round4UiState.Exited) {
         if (state is Round4UiState.Completed || state is Round4UiState.Message) onExit()
         else confirmExit = true
@@ -184,20 +177,22 @@ internal fun Round4Screen(
                     mascot = R.drawable.owla_mascot,
                 )
             }
-            is Round4UiState.Question -> key(state.question.id) {
-                val id = state.question.id
-                Round4Question(
-                    state,
-                    onToken = { onToken(id, it) },
-                    onText = { onText(id, it) },
-                    onMode = { onMode(id) },
-                    onCheck = { onCheck(id) },
-                    onRetryAnswer = { onRetryAnswer(id) },
-                    onNext = { onNext(id) },
-                    onExit = { confirmExit = true },
-                    imageContent = imageContent,
-                    finalReview = finalReview,
-                )
+            is Round4UiState.Question -> ProgressPillMotionScope {
+                key(state.question.id) {
+                    val id = state.question.id
+                    Round4Question(
+                        state,
+                        onToken = { onToken(id, it) },
+                        onText = { onText(id, it) },
+                        onMode = { onMode(id) },
+                        onCheck = { onCheck(id) },
+                        onRetryAnswer = { onRetryAnswer(id) },
+                        onNext = { onNext(id) },
+                        onExit = { confirmExit = true },
+                        imageContent = imageContent,
+                        finalReview = finalReview,
+                    )
+                }
             }
             is Round4UiState.Message -> RoundStatus(state.reason, onExit, onRetry)
             is Round4UiState.Submitting -> if (state.error == null) {
@@ -216,6 +211,7 @@ internal fun Round4Screen(
                 val result = state.result
                 RoundResultScreen(
                     resultId = state.resultId,
+                    passed = result.passed,
                     summary = stringResource(if (result.passed) R.string.round3_passed else R.string.round3_failed),
                     stars = result.stars,
                     actionLabel = stringResource(if (result.passed) R.string.round_back_to_lesson else R.string.round_retry),
@@ -260,6 +256,15 @@ private fun Round4Question(
     val content = state.question.content
     val reviewColors = LocalApplicationReviewColors.current
     val feedback = state.feedback
+    val motionEnabled = rememberOwlaSystemMotionEnabled()
+    FeedbackEffect(
+        feedback?.let {
+            if (state.repair != null) {
+                if (it.isCorrect) FeedbackEvent.RepairCorrect else FeedbackEvent.RepairWrong
+            } else if (it.isCorrect) FeedbackEvent.Correct else FeedbackEvent.Wrong
+        },
+        "${state.question.id}/${feedback != null}/${state.repair != null}",
+    )
     val editable = !state.checking && feedback == null
     val canCheck = editable && state.answer() != null
     val focusManager = LocalFocusManager.current
@@ -351,8 +356,10 @@ private fun Round4Question(
                         AnimatedContent(
                             targetState = word,
                             transitionSpec = {
-                                (slideInVertically(spring(stiffness = Spring.StiffnessMedium)) { it / 4 } + fadeIn())
-                                    .togetherWith(slideOutVertically { -it / 4 } + fadeOut())
+                                if (motionEnabled) {
+                                    (slideInVertically(spring(stiffness = Spring.StiffnessMedium)) { it / 4 } + fadeIn())
+                                        .togetherWith(slideOutVertically { -it / 4 } + fadeOut())
+                                } else fadeIn().togetherWith(fadeOut())
                             },
                             label = "FillBlankWordChange",
                         ) { selectedWord ->
@@ -367,14 +374,19 @@ private fun Round4Question(
                     )
                     else -> Unit
                 }
-                if (state.keyboard) {
-                    Round4TextInput(state, editable, onText, check)
-                } else {
-                    if (content !is QuestionContent.FillBlank) {
-                        Round4AnswerTray(state, editable, onToken)
-                    }
-                    if (feedback == null || content is QuestionContent.FillBlank) {
-                        Round4WordBank(state, editable, onToken)
+                Column(
+                    Modifier.then(answerFeedbackMotion(state.question.id, feedback?.isCorrect, neutral = state.repair != null)),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (state.keyboard) {
+                        Round4TextInput(state, editable, onText, check)
+                    } else {
+                        if (content !is QuestionContent.FillBlank) {
+                            Round4AnswerTray(state, editable, onToken)
+                        }
+                        if (feedback == null || content is QuestionContent.FillBlank) {
+                            Round4WordBank(state, editable, onToken)
+                        }
                     }
                 }
                 if (content is QuestionContent.Translate && editable) {
@@ -449,7 +461,10 @@ internal fun Round4QuizInput(
     wordBankLabel: String,
 ) {
     CompositionLocalProvider(LocalApplicationReviewColors provides roundColors()) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            answerFeedbackMotion(state.question.id, state.feedback?.isCorrect),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             if (state.keyboard) Round4TextInput(state, editable, onText, onCheck, answerLabel)
             else {
                 if (state.question.content !is QuestionContent.FillBlank) Round4AnswerTray(state, editable, onToken, answerLabel)
@@ -526,6 +541,8 @@ private fun Round4TextInput(
     label: String? = null,
 ) {
     val colors = LocalApplicationReviewColors.current
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val requester = remember { FocusRequester() }
     val bringIntoView = remember { BringIntoViewRequester() }
     var focused by remember { mutableStateOf(false) }
@@ -561,7 +578,11 @@ private fun Round4TextInput(
             capitalization = KeyboardCapitalization.Sentences,
             imeAction = ImeAction.Done,
         ),
-        keyboardActions = KeyboardActions(onDone = { onCheck() }),
+        keyboardActions = KeyboardActions(onDone = {
+            focus.clearFocus()
+            keyboard?.hide()
+            onCheck()
+        }),
     )
 }
 
@@ -682,21 +703,24 @@ private fun Round4TokenMotion(
     enabled: Boolean,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val inspection = LocalInspectionMode.current
-    val progress = remember { Animatable(if (appear && !inspection) 0f else 1f) }
+    val moving = rememberOwlaMotionActive()
+    var appeared by rememberSaveable { mutableStateOf(!appear) }
+    val progress = remember { Animatable(1f) }
     var previousSelection by remember { mutableStateOf(selected) }
-    LaunchedEffect(selected, enabled) {
+    LaunchedEffect(selected, enabled, moving) {
         val changed = previousSelection != selected
+        val entering = !appeared
+        appeared = true
         previousSelection = selected
-        if (inspection || !enabled || coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
+        if (!moving || !enabled) {
             progress.snapTo(1f)
-        } else if ((appear && progress.value < 1f) || changed) {
+        } else if (entering || changed) {
             progress.snapTo(0f)
             progress.animateTo(1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 800f))
         }
     }
     content(Modifier.graphicsLayer {
-        val amount = progress.value
+        val amount = if (moving) progress.value else 1f
         translationY = (1f - amount) * (if (appear) 12.dp.toPx() else -4.dp.toPx())
         scaleX = 0.94f + 0.06f * amount
         scaleY = scaleX

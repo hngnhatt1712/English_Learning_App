@@ -53,8 +53,9 @@ import com.nhom21.english_learning_app.features.profile.ProfileViewModel
 import com.nhom21.english_learning_app.features.profile.ChangePasswordScreen
 import com.nhom21.english_learning_app.features.profile.EditProfileScreen
 import com.nhom21.english_learning_app.features.profile.ProfileRoute
-import com.nhom21.english_learning_app.features.profile.ProfileItem
-import com.nhom21.english_learning_app.features.profile.ProfilePlaceholder
+import com.nhom21.english_learning_app.features.profile.AppearanceSettingsScreen
+import com.nhom21.english_learning_app.features.profile.NotificationSettingsScreen
+import com.nhom21.english_learning_app.features.profile.ContactUsScreen
 import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryRoute
 import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryViewModel
 import com.nhom21.english_learning_app.features.flashcard.FlashcardReviewRoute
@@ -223,9 +224,9 @@ fun AppNavHost(
                         if (navController.currentBackStackEntry == entry) navController.popBackStack()
                     }
                 },
-                profileNotifications = { ProfilePlaceholder(ProfileItem.Notifications) { navController.popBackStack() } },
-                profileAppearance = { ProfilePlaceholder(ProfileItem.Appearance) { navController.popBackStack() } },
-                profileContact = { ProfilePlaceholder(ProfileItem.Contact) { navController.popBackStack() } },
+                profileNotifications = { NotificationSettingsScreen(onBack = { navController.popBackStack() }) },
+                profileAppearance = { AppearanceSettingsScreen(onBack = { navController.popBackStack() }) },
+                profileContact = { ContactUsScreen(onBack = { navController.popBackStack() }) },
                 statistics = {
                     ProgressRoute(
                         home = homeViewModel,

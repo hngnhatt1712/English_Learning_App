@@ -1,5 +1,8 @@
 package com.nhom21.english_learning_app.features.grammar.quiz.result
 
+import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +61,7 @@ internal fun GrammarQuizResultScreen(
     onRetake: () -> Unit,
 ) {
     val result = submitted.result
+    FeedbackEffect(if (result.passed) FeedbackEvent.Pass else FeedbackEvent.Fail, result.quizAttemptId)
     val colors = roundColors()
     var reviewOpen by rememberSaveable(result.quizAttemptId) { mutableStateOf(false) }
     val review = remember(submitted) { grammarQuizReview(submitted.questions, submitted.answers, result) }

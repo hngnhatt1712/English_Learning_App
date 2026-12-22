@@ -1,6 +1,8 @@
 package com.nhom21.english_learning_app.features.auth
 
 import android.content.res.Configuration
+import androidx.compose.ui.res.stringResource
+import com.nhom21.english_learning_app.core.ui.UiErrorKind
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -12,7 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -73,7 +76,7 @@ fun ForgotPasswordScreen(
     onNavigateToLogin: () -> Unit = {},
     onGoToPreviousStep: () -> Unit = {}
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isOwlaDarkTheme()
     val backgroundColor = if (isDark) OwlaColors.DarkBackground else OwlaColors.LightBackground
     val borderColor = if (isDark) OwlaColors.DarkBorder else OwlaColors.LightBorder
     val deepTealColor = Color(0xFF036268)
@@ -113,6 +116,7 @@ fun ForgotPasswordScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -180,7 +184,10 @@ fun ForgotPasswordScreen(
                     exit = fadeOut()
                 ) {
                     val isError = uiState.errorMessage != null
-                    val message = uiState.errorMessage ?: uiState.successMessage ?: ""
+                    val message = uiState.errorMessage?.let { original ->
+                        val remote = uiState.responseError
+                        if (remote != null && remote.kind != UiErrorKind.FIELD) stringResource(remote.message) else original
+                    } ?: uiState.successMessage.orEmpty()
                     val msgColor = if (isError) OwlaColors.DangerBase else OwlaColors.SuccessBase
 
                     Text(

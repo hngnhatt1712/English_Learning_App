@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.core.ui.UiError
+
 /**
  * Các bước trong luồng Quên / Đặt lại mật khẩu.
  */
@@ -31,6 +33,8 @@ data class ForgotPasswordUiState(
     val resendTimerSeconds: Int = resendCooldownSeconds,
     val isResendEnabled: Boolean = false,
     val isLoading: Boolean = false,
+    val retrySeconds: Long = 0L,
+    val responseError: UiError? = null,
     val emailError: String? = null,
     val captchaError: String? = null,
     val otpError: String? = null,

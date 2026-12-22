@@ -60,6 +60,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.core.navigation.ProfileAppearance
 import com.nhom21.english_learning_app.core.navigation.ProfileChangePassword
 import com.nhom21.english_learning_app.core.navigation.ProfileContact
@@ -127,14 +132,9 @@ private fun ProfileScreen(
                 )
                 when {
                     hasProfile -> ProfileHeaderCard(uiState)
-                    uiState.errorMessage != null -> ProfileCard {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(uiState.errorMessage, style = OwlaType.body, color = colors.ink)
-                            TextButton(onClick = onRetryProfile, enabled = !uiState.isLoggingOut) {
-                                Text("Thử lại", color = colors.accentInk)
-                            }
-                        }
-                    }
+                    uiState.errorMessage != null -> ErrorState(
+                        ErrorMapper.map(ApiErrorType.UNKNOWN), message = uiState.errorMessage, onRetry = onRetryProfile,
+                    )
                     else -> ProfileHeaderSkeleton()
                 }
                 ProfileOptionList(enabled = !uiState.isLoggingOut, onItemClick = onItemClick)
@@ -157,7 +157,9 @@ private fun ProfileHeaderCard(uiState: ProfileUiState) {
                 Modifier.size(96.dp).background(colors.background, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                OwlaMascot(OwlaExpression.Idle, Modifier.size(80.dp))
+                OwlaMascot(
+                    OwlaExpression.Idle, Modifier.size(80.dp), animationsEnabled = !uiState.isLoggingOut,
+                )
             }
             Text(
                 uiState.username, style = OwlaType.h1, color = colors.ink,
@@ -203,20 +205,14 @@ private fun ProfileHeaderCard(uiState: ProfileUiState) {
 
 @Composable
 private fun ProfileHeaderSkeleton() {
-    val border = roundColors().border
     ProfileCard {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp)
-                .semantics { contentDescription = "Đang tải hồ sơ" },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(Modifier.size(96.dp).background(border, CircleShape))
-            Box(Modifier.width(144.dp).height(32.dp).background(border, CircleShape))
-            Box(Modifier.width(184.dp).height(20.dp).background(border, CircleShape))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.width(52.dp).height(36.dp).background(border, CircleShape))
-                Box(Modifier.width(112.dp).height(36.dp).background(border, CircleShape))
+        LoadingSkeleton(Modifier.fillMaxWidth().padding(16.dp), shimmer = true) {
+            SkeletonBlock(96.dp, Modifier.align(Alignment.CenterHorizontally).width(96.dp), 48.dp)
+            SkeletonBlock(32.dp, Modifier.align(Alignment.CenterHorizontally).width(144.dp), 16.dp)
+            SkeletonBlock(20.dp, Modifier.align(Alignment.CenterHorizontally).width(184.dp), 10.dp)
+            Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SkeletonBlock(36.dp, Modifier.width(52.dp), 18.dp)
+                SkeletonBlock(36.dp, Modifier.width(112.dp), 18.dp)
             }
         }
     }
@@ -374,23 +370,5 @@ internal fun ProfileRoute(
             onConfirmLogout = { viewModel.logout(onLoggedOut) },
             onDismissRequest = viewModel::onCloseLogoutDialog,
         )
-    }
-}
-
-@Composable
-internal fun ProfilePlaceholder(item: ProfileItem, onBack: () -> Unit) {
-    val colors = roundColors()
-    Box(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier.widthIn(max = 600.dp).fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(item.title, style = OwlaType.h1, color = colors.ink)
-            OwlaMascot(OwlaExpression.Idle, Modifier.size(96.dp))
-            Text("Sắp có", style = OwlaType.body, color = colors.ink)
-            Owla3DButton(text = "Quay lại", onClick = onBack)
-        }
     }
 }

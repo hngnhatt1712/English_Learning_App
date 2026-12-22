@@ -1,5 +1,8 @@
 package com.nhom21.english_learning_app.features.review
 
+import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -26,14 +29,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
 import com.nhom21.english_learning_app.core.ui.components.StarRating
@@ -56,8 +58,10 @@ internal fun RoundResultScreen(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
     details: (@Composable () -> Unit)? = null,
-    secondaryAction: (@Composable () -> Unit)? = null
+    secondaryAction: (@Composable () -> Unit)? = null,
+    passed: Boolean = true,
 ) {
+    FeedbackEffect(if (passed) FeedbackEvent.Pass else FeedbackEvent.Fail, resultId)
     val colors = roundColors()
     BoxWithConstraints(modifier.fillMaxSize().background(colors.background).safeDrawingPadding()) {
         val availableHeight = maxHeight
@@ -107,6 +111,7 @@ internal fun Round5ResultScreen(
     onExit: () -> Unit,
 ) {
     val colors = roundColors()
+    FeedbackEffect(if (result.passed) FeedbackEvent.Pass else FeedbackEvent.Fail, result)
     val facts = result.presentation(repaired?.count ?: 0, repaired?.total ?: 0)
     val celebrate = facts.stars == 3
     val expression = when {
@@ -167,10 +172,9 @@ internal fun Round5ResultScreen(
 
 @Composable
 private fun Round5Streak(days: Int, previous: Int?) {
-    val inspecting = LocalInspectionMode.current
     var played by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val motion = !inspecting && (scope.coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f
+    val motion = rememberOwlaSystemMotionEnabled()
     val count = remember(days, previous) {
         Animatable((streakCountUpStart(days, previous, played, motion) ?: days).toFloat())
     }
@@ -188,5 +192,5 @@ private fun Round5Streak(days: Int, previous: Int?) {
             count.snapTo(days.toFloat())
         }
     }
-    Round5Fact(stringResource(R.string.round5_streak, count.value.toInt()))
+    Round5Fact(stringResource(R.string.round5_streak, if (motion) count.value.toInt() else days))
 }

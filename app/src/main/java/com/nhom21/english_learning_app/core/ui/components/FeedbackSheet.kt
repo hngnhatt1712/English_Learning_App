@@ -1,9 +1,13 @@
 package com.nhom21.english_learning_app.core.ui.components
 
+import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
+import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +62,14 @@ fun FeedbackSheet(
     correctAnswerPrefix: String? = null,
     explanationLabel: String? = null,
 ) {
+    FeedbackEffect(
+        if (!visible) null else if (neutralFeedback) {
+            if (isCorrect) FeedbackEvent.RepairCorrect else FeedbackEvent.RepairWrong
+        } else if (isCorrect) FeedbackEvent.Correct else FeedbackEvent.Wrong,
+        visible,
+    )
     val colors = roundColors()
+    val motion = rememberOwlaSystemMotionEnabled()
     val face = if (neutralFeedback) OwlaColors.SecondaryBase else if (isCorrect) OwlaColors.SuccessBase else OwlaColors.DangerBase
     val shadow = if (neutralFeedback) OwlaColors.SecondaryShadow else if (isCorrect) OwlaColors.SuccessShadow else OwlaColors.DangerShadow
     val statusInk = if (neutralFeedback) colors.ink else if (isCorrect) colors.successInk else colors.dangerInk
@@ -67,7 +78,9 @@ fun FeedbackSheet(
     AnimatedVisibility(
         visible = visible,
         modifier = modifier.fillMaxWidth().clipToBounds(),
-        enter = slideInVertically(tween(200, easing = LinearOutSlowInEasing)) { it },
+        enter = if (motion && !neutralFeedback) {
+            slideInVertically(tween(200, easing = LinearOutSlowInEasing)) { it }
+        } else fadeIn(tween(120)),
         exit = ExitTransition.None,
     ) {
         Surface(

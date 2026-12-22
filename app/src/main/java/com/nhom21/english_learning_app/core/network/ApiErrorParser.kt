@@ -4,6 +4,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import retrofit2.HttpException
+import retrofit2.Response
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,6 +20,15 @@ class ApiErrorParser @Inject constructor(
     /**
      * Parses the error body string and HTTP status code into an [ApiFailure].
      */
+    internal fun parse(error: HttpException): ApiFailure =
+        error.response()?.let(::parse) ?: parse(null, error.code())
+
+    internal fun parse(response: Response<*>): ApiFailure {
+        val parsed = parse(response.errorBody()?.use { it.string() }, response.code())
+        if (parsed.type != ApiErrorType.RATE_LIMITED && response.code() != 429) return parsed
+        return parsed.copy(retryAfterSeconds = retryAfterSeconds(response.headers()))
+    }
+
     fun parse(body: String?, httpStatus: Int?): ApiFailure {
         if (body.isNullOrBlank()) {
             return ApiFailure(
@@ -87,8 +98,8 @@ class ApiErrorParser @Inject constructor(
             fieldErrors = error.errors.orEmpty().mapNotNull { item ->
                 val field = item.field
                 val fieldMessage = item.message
-                if (field != null && fieldMessage != null) {
-                    FieldError(field, fieldMessage, item.code)
+                if (!field.isNullOrBlank() && (fieldMessage != null || item.code != null)) {
+                    FieldError(field, fieldMessage.orEmpty(), item.code)
                 } else null
             },
             httpStatus = httpStatus,

@@ -1,6 +1,7 @@
 package com.nhom21.english_learning_app.features.auth
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +51,7 @@ fun ForgotPasswordResetStep(
     onResetPasswordClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isOwlaDarkTheme()
     val focusManager = LocalFocusManager.current
 
     val surfaceColor = if (isDark) OwlaColors.DarkSurface else OwlaColors.LightSurface
@@ -191,10 +192,7 @@ fun ForgotPasswordResetStep(
                 imeAction = ImeAction.Done
             ),
             keyboardActions = KeyboardActions(
-                onDone = {
-                    focusManager.clearFocus()
-                    onResetPasswordClick()
-                }
+                onDone = { focusManager.clearFocus() }
             )
         )
 
@@ -202,13 +200,14 @@ fun ForgotPasswordResetStep(
 
         // Nút 3D "Đổi mật khẩu ➔"
         Owla3DButton(
-            text = "Đổi mật khẩu  \u2794",
+            text = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
+                else "Đổi mật khẩu  \u2794",
             onClick = {
                 focusManager.clearFocus()
                 onResetPasswordClick()
             },
             isLoading = uiState.isLoading,
-            enabled = !uiState.isLoading,
+            enabled = !uiState.isLoading && uiState.retrySeconds == 0L,
             baseColor = deepTealColor,
             shadowColor = Color(0xFF02474B)
         )

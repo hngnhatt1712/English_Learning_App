@@ -30,6 +30,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -37,6 +38,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -395,6 +397,36 @@ class AuthRepositoryChangePasswordTest {
         assertTrue(blankTokenResult is ChangePasswordResult.Unknown)
         assertEquals(0, dataStore.updateCount)
         assertEquals("old-token", tokenManager.accessToken.first())
+    }
+
+    @Test
+    fun `unauthorized response for old request preserves the rotated session and pending registration`() = runTest {
+        val tokenManager = TokenManager(InMemoryPreferencesDataStore())
+        tokenManager.saveToken("old-token")
+        val previous = tokenManager.snapshot()
+        val oldSession = checkNotNull(previous.session)
+        val client = OkHttpClient.Builder()
+            .addInterceptor(AuthInterceptor(tokenManager, SessionEvents(), errorParser))
+            .addInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                runBlocking { assertTrue(tokenManager.replaceTokenIfCurrent(oldSession, "new-token")) }
+                response
+            }
+            .build()
+        mockWebServer.enqueue(MockResponse().setResponseCode(401).setBody(
+            """{"status":false,"message":"Unauthorized","data":null,"error":{"type":"unauthorized"}}"""
+        ))
+
+        client.newCall(Request.Builder().url(mockWebServer.url("/api/v1/auth/me")).build())
+            .execute().use { assertEquals(401, it.code) }
+
+        assertEquals("Bearer old-token", mockWebServer.takeRequest().getHeader("Authorization"))
+        val updated = tokenManager.snapshot()
+        assertEquals("new-token", updated.session?.accessToken)
+        assertTrue(updated.session?.generation != oldSession.generation)
+        assertEquals("pending", updated.status)
+        assertNotNull(updated.requestId)
+        assertTrue(updated.requestId != previous.requestId)
     }
 
     // 9. Coroutine cancellation -> CancellationException is rethrown

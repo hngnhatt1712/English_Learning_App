@@ -18,6 +18,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
+import com.nhom21.english_learning_app.core.ui.ErrorMapper
+import com.nhom21.english_learning_app.core.ui.components.ErrorState
+import com.nhom21.english_learning_app.core.ui.components.EmptyState
+import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
+import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
+import com.nhom21.english_learning_app.core.ui.components.rememberRetrySeconds
 import com.nhom21.english_learning_app.core.ui.components.*
 import com.nhom21.english_learning_app.features.round.components.RoundFrame
 import com.nhom21.english_learning_app.ui.theme.OwlaType
@@ -31,8 +37,12 @@ internal fun VocabularyQuizSetupScreen(state: VocabularyQuizUiState, onBack: () 
     val moreLabel = stringResource(R.string.quiz_more)
     RoundFrame(header = { QuizPageHeader(onBack) }, footer = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuizError(state.error, state.invalidContent)
-            QuizAction(stringResource(R.string.quiz_start), onStart, enabled = state.canStart, loading = state.starting)
+            if (state.topics.isNotEmpty()) QuizError(state.error, state.invalidContent)
+            val waiting = state.error?.let { rememberRetrySeconds(ErrorMapper.map(it)) } ?: 0L
+            QuizAction(
+                if (waiting > 0L) stringResource(R.string.state_retry_wait, waiting) else stringResource(R.string.quiz_start),
+                onStart, enabled = state.canStart && waiting == 0L, loading = state.starting,
+            )
         }
     }) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
@@ -44,17 +54,17 @@ internal fun VocabularyQuizSetupScreen(state: VocabularyQuizUiState, onBack: () 
                 color = colors.ink, textAlign = TextAlign.Center)
             Text(stringResource(R.string.quiz_choose_topic), Modifier.semantics { heading() }, style = OwlaType.h2, color = colors.ink)
             when {
-                state.loadingTopics -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(28.dp), color = colors.primaryFace)
-                    Text(stringResource(R.string.quiz_loading), style = OwlaType.body, color = colors.ink)
+                state.loadingTopics && state.topics.isEmpty() -> LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
+                    repeat(3) { SkeletonBlock(72.dp, Modifier.fillMaxWidth()) }
                 }
-                state.error != null && state.topics.isEmpty() -> QuizAction(stringResource(R.string.quiz_retry), onRetryTopics, secondary = true)
-                state.topics.isEmpty() -> {
-                    OwlaMascot(OwlaExpression.Sad, Modifier.size(160.dp).align(Alignment.CenterHorizontally))
-                    Text(stringResource(R.string.quiz_empty_title), style = OwlaType.h2, color = colors.ink)
-                    Text(stringResource(R.string.quiz_empty_body), style = OwlaType.body, color = colors.ink)
-                    QuizAction(stringResource(R.string.quiz_go_lesson), onLesson)
-                }
+                state.error != null && state.topics.isEmpty() ->
+                    ErrorState(ErrorMapper.map(state.error), onRetry = onRetryTopics)
+                state.topics.isEmpty() -> EmptyState(
+                    title = stringResource(R.string.quiz_empty_title),
+                    description = stringResource(R.string.quiz_empty_body),
+                    actionLabel = stringResource(R.string.quiz_go_lesson),
+                    onAction = onLesson,
+                )
                 else -> Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.topics.forEach { item ->
                         val selected = item.topic.id == state.selectedTopicId

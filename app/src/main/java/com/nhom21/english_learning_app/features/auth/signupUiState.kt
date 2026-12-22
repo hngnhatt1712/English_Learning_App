@@ -1,4 +1,5 @@
 package com.nhom21.english_learning_app.features.auth
+import com.nhom21.english_learning_app.core.ui.UiError
 
 /**
  * Immutable UI state for the Signup screen (D-C12).
@@ -19,6 +20,8 @@ data class SignUpUiState(
     val isConfirmPasswordVisible: Boolean = false,
     val isTermsAccepted: Boolean = false,
     val isLoading: Boolean = false,
+    val retrySeconds: Long = 0,
+    val responseError: UiError? = null,
     val usernameError: String? = null,
     val emailError: String? = null,
     val passwordError: String? = null,
