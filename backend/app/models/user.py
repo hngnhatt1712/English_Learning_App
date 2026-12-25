@@ -21,6 +21,7 @@ from app.database.base import Base
 
 if TYPE_CHECKING:
     from app.models.progress import UserRoundProgress, UserVocabularyProgress
+    from app.models.review_log import ReviewLog
 
 
 class User(Base):
@@ -61,6 +62,7 @@ class User(Base):
     vocabulary_progress: Mapped[list["UserVocabularyProgress"]] = relationship(
         back_populates="user", passive_deletes="all",
     )
+    review_logs: Mapped[list["ReviewLog"]] = relationship(back_populates="user", passive_deletes="all")
 
     def __repr__(self) -> str:
         return f"<User(id={self.id}, username='{self.username}', email='{self.email}')>"

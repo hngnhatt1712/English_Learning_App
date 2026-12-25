@@ -128,6 +128,16 @@ class VocabularyRepository:
         )
         return [(word, state) for word, state in rows], total
 
+    def get_flashcard(self, user_id: UUID, vocabulary_id: UUID) -> tuple[Vocabulary, UserVocabularyProgress] | None:
+        progress = UserVocabularyProgress
+        row = self.db.execute(
+            select(Vocabulary, progress).join(progress, progress.vocabulary_id == Vocabulary.id).where(
+                progress.user_id == user_id, progress.vocabulary_id == vocabulary_id,
+                progress.is_in_flashcard.is_(True),
+            )
+        ).one_or_none()
+        return None if row is None else (row[0], row[1])
+
     def lock_flashcard_for_review(self, user: User, vocabulary_id: UUID) -> UserVocabularyProgress | None:
         # Serialize streak writes with Round submissions before locking the card for rating/Undo.
         self.db.refresh(user, with_for_update=True)

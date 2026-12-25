@@ -8,6 +8,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Double,
     ForeignKey,
     Index,
     Integer,
@@ -32,6 +33,19 @@ VOCABULARY_STATUS_VALUES: tuple[str, ...] = (
     "new", "skipped", "in_flashcard", "learning", "review", "mastered",
 )
 MAX_STARS_PER_TOPIC: int = 15
+
+
+def memory_state_check(stability: str, difficulty: str) -> str:
+    """Return the CHECK for one FSRS stability/difficulty column pair.
+
+    Keep IS NOT NULL: PostgreSQL accepts a CHECK that evaluates to NULL, so without
+    it stability could be stored while difficulty is missing. Bounds equal fsrs_core.
+    """
+    return (
+        f"({stability} IS NULL AND {difficulty} IS NULL) OR "
+        f"({stability} IS NOT NULL AND {difficulty} IS NOT NULL "
+        f"AND {stability} BETWEEN 0.001 AND 36500 AND {difficulty} BETWEEN 1 AND 10)"
+    )
 
 
 class UserTopicProgress(Base):
@@ -138,6 +152,7 @@ class UserVocabularyProgress(Base):
             "(status IN ('in_flashcard', 'learning', 'review', 'mastered') AND is_in_flashcard = true)",
             name="status_flashcard_consistent",
         ),
+        CheckConstraint(memory_state_check("stability", "difficulty"), name="memory_state_valid"),
         Index("ix_user_vocabulary_progress_vocabulary_id", "vocabulary_id"),
     )
 
@@ -173,6 +188,9 @@ class UserVocabularyProgress(Base):
     added_to_flashcard_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, default=None,
     )
+    # FSRS memory state; both stay NULL until FSRS first schedules the card.
+    stability: Mapped[float | None] = mapped_column(Double, nullable=True)
+    difficulty: Mapped[float | None] = mapped_column(Double, nullable=True)
 
     user: Mapped["User"] = relationship(back_populates="vocabulary_progress")
     vocabulary: Mapped["Vocabulary"] = relationship(back_populates="vocabulary_progress")

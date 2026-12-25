@@ -503,6 +503,7 @@ class RoundService:
                     row.status, row.is_in_flashcard = "in_flashcard", True
                     row.repetition_count, row.interval, row.ease_factor = 0, 0, Decimal("2.5")
                     row.last_reviewed, row.next_review = None, now
+                    row.stability, row.difficulty = None, None
                 if row.added_to_flashcard_at is None:
                     row.added_to_flashcard_at = now
             elif row.status == "new" or (
@@ -511,6 +512,7 @@ class RoundService:
                 row.status, row.is_in_flashcard = "skipped", False
                 row.repetition_count, row.interval, row.ease_factor = 0, 0, Decimal("2.5")
                 row.last_reviewed, row.next_review, row.added_to_flashcard_at = None, None, None
+                row.stability, row.difficulty = None, None
             result = VocabularyActionResultDto.model_validate({
                 "vocabulary_id": row.vocabulary_id, "status": row.status, "is_in_flashcard": row.is_in_flashcard,
             })

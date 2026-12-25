@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,7 +13,7 @@ class Settings(BaseSettings):
   APP_NAME: str = "Owla English API"
   API_V1_PREFIX: str = "/api/v1"
   ENV: str = "production"
-  MEDIA_BASE_URL: str = "http://192.168.1.6:8000/static/"
+  MEDIA_BASE_URL: str = "http://10.0.2.2:8000/static/"
 
   @field_validator("MEDIA_BASE_URL")
   @classmethod
@@ -24,6 +25,9 @@ class Settings(BaseSettings):
   JWT_SECRET_KEY: str
   JWT_ALGORITHM: str = "HS256"
   ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080
+
+  # Flashcard scheduler (contract 9.4.7). Any other value stops the app at startup.
+  SRS_ALGORITHM: Literal["fsrs", "sm2"] = "fsrs"
 
   FCM_CREDENTIALS_PATH: str = ""
 
