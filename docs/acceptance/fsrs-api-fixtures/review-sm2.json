@@ -1,0 +1,20 @@
+{
+  "status": true,
+  "message": "OK",
+  "data": {
+    "vocabularyId": "00000000-0000-4000-8000-000000000003",
+    "status": "learning",
+    "repetitionCount": 1,
+    "intervalDays": 1,
+    "easeFactor": 2.5,
+    "nextReviewAt": "2026-12-24T17:00:00Z",
+    "streak": {
+      "current": 1,
+      "lastLearningDate": "2026-12-24",
+      "learnedToday": true
+    },
+    "memory": null,
+    "memoryLevel": null
+  },
+  "error": null
+}
