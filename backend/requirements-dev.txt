@@ -1,0 +1,4 @@
+-r requirements.txt
+# Test-only reference for app/services/fsrs_core.py. Never import it from app/,
+# and do not add the [optimizer] extra: it pulls in PyTorch.
+fsrs==6.3.4

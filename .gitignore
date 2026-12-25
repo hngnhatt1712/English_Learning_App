@@ -35,10 +35,8 @@ google-services.json
 plan.md
 system_promt.md
 owla-design-system-skill.md
-api-contract.md
 task.md
 AGENTS.md
-/backend/tests/
 # Python
 __pycache__/
 *.py[cod]
@@ -55,6 +53,10 @@ __pycache__/
 service-account-key.json
 # Virtual Environment
 .venv/
+.venv-*/
+# Raw Anki review data: licensed for study, never redistributed
+*.parquet
+*.revlog
 # Caches
 .pytest_cache/
 .ruff_cache/
@@ -65,7 +67,21 @@ service-account-key.json
 /backend/backups/
 
 owla-backend.json
-/docs/
+
+# Local docs stay ignored. Only the backend guides and FSRS evidence below are shared.
+# Each parent folder is reopened first: Git skips "!" rules inside an ignored folder.
+/docs/*
+!/docs/backend/
+/docs/backend/*
+!/docs/backend/running-tests.md
+!/docs/backend/fsrs-runbook.md
+!/docs/acceptance/
+/docs/acceptance/*
+!/docs/acceptance/fsrs-api-fixtures/
+!/docs/acceptance/fsrs-be-07/
+!/docs/acceptance/fsrs-be-08/
+!/docs/acceptance/fsrs-ev-01/
+
 /app/src/androidTest/
 /app/src/test//app/google-services (2).json
 app/src/androidTest/
