@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Flashcard library -->
+    <string name="flashcard_back">Quay lại</string>
+    <string name="flashcard_library_title">Kho từ</string>
+    <string name="flashcard_library_description">Ôn lại các từ bạn đã lưu</string>
+    <string name="flashcard_library_play">Nghe phát âm %1$s</string>
+    <string name="flashcard_word_spoken">%1$s, %2$s</string>
+    <string name="flashcard_word_memory_spoken">%1$s, %2$s, %3$s</string>
+    <string name="flashcard_due_loading">Đang kiểm tra từ cần ôn…</string>
+    <string name="flashcard_due_none">Hôm nay không còn từ nào cần ôn!</string>
+    <string name="flashcard_due_unknown">Chưa xem được số từ cần ôn. Bạn bấm Làm mới để thử lại nhé.</string>
+    <plurals name="flashcard_due_words">
+        <item quantity="other">Hôm nay có %1$d từ cần ôn</item>
+    </plurals>
+    <string name="flashcard_review_today">Ôn hôm nay</string>
+    <string name="flashcard_refresh">Làm mới</string>
+    <string name="flashcard_refreshing">Đang cập nhật…</string>
+    <string name="flashcard_refresh_error">Chưa cập nhật được kho từ. Danh sách đang xem vẫn còn đây.</string>
+    <string name="flashcard_search">Tìm từ…</string>
+    <string name="flashcard_clear_search">Xóa ô tìm từ</string>
+    <string name="flashcard_all_topics">Tất cả chủ đề</string>
+    <string name="flashcard_loading_topics">Đang tải các chủ đề…</string>
+    <string name="flashcard_retry_topics">Chưa tải được hết chủ đề. Thử lại</string>
+    <plurals name="flashcard_words">
+        <item quantity="other">%1$d từ</item>
+    </plurals>
+    <string name="flashcard_no_results">Không tìm thấy từ nào</string>
+    <string name="flashcard_no_results_hint">Bạn thử tìm từ khác hoặc chọn chủ đề khác nhé.</string>
+    <string name="flashcard_clear_filters">Xóa bộ lọc</string>
+    <string name="flashcard_empty_library">Chưa có từ nào</string>
+    <string name="flashcard_empty_library_hint">Bạn thêm từ khi học để ôn lại ở đây nhé.</string>
+    <string name="flashcard_more">Xem thêm từ</string>
+    <string name="flashcard_loading_more">Đang tải thêm từ…</string>
+    <string name="flashcard_append_error">Chưa tải thêm được. Các từ đã tải vẫn còn đây.</string>
+    <string name="flashcard_end">Bạn đã xem hết kho từ rồi</string>
+
+    <!-- Review screen, and strings both screens use -->
+    <string name="flashcard_close">Đóng phiên ôn</string>
+    <string name="flashcard_play">Phát âm từ %1$s</string>
+    <string name="flashcard_audio_playing">Đang phát âm</string>
+    <string name="flashcard_audio_loading">Đang tải phát âm</string>
+    <string name="flashcard_audio_ready">Sẵn sàng phát</string>
+    <string name="flashcard_audio_failed">Chưa có phát âm</string>
+    <string name="flashcard_audio_error">Chưa phát âm được. Bạn chạm vào loa để thử lại nhé.</string>
+    <string name="flashcard_image_unavailable">Chưa có hình ảnh</string>
+    <string name="flashcard_go_lesson">Đến Lesson</string>
+    <string name="flashcard_review_title">Ôn Flashcard</string>
+    <string name="flashcard_front_hint">Chạm để lật thẻ</string>
+    <string name="flashcard_back_hint">Chạm để lật lại</string>
+    <string name="flashcard_flip">Lật thẻ</string>
+    <string name="flashcard_show_answer">Xem đáp án</string>
+    <string name="flashcard_remember">Bạn nhớ từ này thế nào?</string>
+    <string name="flashcard_again">Quên</string>
+    <string name="flashcard_hard">Khó</string>
+    <string name="flashcard_good">Tốt</string>
+    <string name="flashcard_easy">Dễ</string>
+    <string name="flashcard_interval_today">Hôm nay</string>
+    <plurals name="flashcard_interval_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <plurals name="flashcard_interval_months">
+        <item quantity="other">%1$d tháng</item>
+    </plurals>
+    <plurals name="flashcard_interval_years">
+        <item quantity="other">%1$d năm</item>
+    </plurals>
+    <string name="flashcard_rating_due_today">%1$s, ôn lại hôm nay</string>
+    <string name="flashcard_rating_due_later">%1$s, ôn lại sau %2$s</string>
+    <string name="flashcard_saving">Đang lưu kết quả…</string>
+    <string name="flashcard_rating_error">Kết quả chưa được lưu. Bạn xem lại thẻ rồi thử lại nhé.</string>
+    <string name="flashcard_rating_uncertain">Chưa rõ kết quả vừa rồi đã được lưu chưa. Bạn kiểm tra lại nhé, kết quả sẽ không bị gửi hai lần.</string>
+    <string name="flashcard_try_again">Thử lại</string>
+    <string name="flashcard_check_again">Kiểm tra lại</string>
+    <string name="flashcard_checking">Đang kiểm tra từ còn cần ôn…</string>
+    <string name="flashcard_ratings_saved">Kết quả đã lưu.</string>
+    <string name="flashcard_review_forgotten">Ôn lại từ vừa quên nhé</string>
+    <string name="flashcard_review_more">Vẫn còn từ cần ôn. Bạn ôn tiếp nhé.</string>
+    <string name="flashcard_previous_removed">Từ trước không còn trong Flashcard nên đã được bỏ qua.</string>
+    <string name="flashcard_return_library">Về kho từ</string>
+    <string name="flashcard_completed">Ôn xong rồi!</string>
+    <plurals name="flashcard_completed_words">
+        <item quantity="other">Bạn đã ôn xong %1$d từ trong phiên này. Giỏi lắm!</item>
+    </plurals>
+    <string name="flashcard_completed_none">Bạn đã ôn hết lượt này. Những từ vừa quên sẽ sớm quay lại nhé.</string>
+    <string name="flashcard_continue">Tiếp tục</string>
+    <string name="flashcard_empty_review">Chưa có từ cần ôn</string>
+    <string name="flashcard_empty_review_hint">Hiện chưa có từ nào đến hạn. Bạn học tiếp ở Lesson nhé.</string>
+    <string name="flashcard_exit_title">Rời phiên ôn này?</string>
+    <string name="flashcard_exit_description">Kết quả đã chấm vẫn được lưu. Bạn có thể ôn tiếp các từ còn lại sau.</string>
+    <string name="flashcard_leave">Rời phiên ôn</string>
+    <string name="flashcard_stay">Ôn tiếp</string>
+</resources>

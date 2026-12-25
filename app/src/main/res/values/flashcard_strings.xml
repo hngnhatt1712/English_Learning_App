@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Flashcard library -->
     <string name="flashcard_back">Back</string>
+    <string name="flashcard_library_title">Flashcards</string>
+    <string name="flashcard_library_description">Review your saved words</string>
+    <string name="flashcard_library_play">Listen to %1$s</string>
+    <string name="flashcard_word_spoken">%1$s, %2$s</string>
+    <string name="flashcard_word_memory_spoken">%1$s, %2$s, %3$s</string>
+    <string name="flashcard_due_loading">Checking words due…</string>
+    <string name="flashcard_due_none">You\'re all caught up!</string>
     <string name="flashcard_close">Close review</string>
     <string name="flashcard_play">Play pronunciation for %1$s</string>
     <string name="flashcard_audio_playing">Playing pronunciation</string>
@@ -10,18 +18,23 @@
     <string name="flashcard_audio_failed">Pronunciation unavailable</string>
     <string name="flashcard_review_today">REVIEW TODAY</string>
     <string name="flashcard_due_unknown">Review count unavailable. Refresh to try again.</string>
-    <string name="flashcard_one_due_today">1 word due today</string>
-    <string name="flashcard_due_today">%1$d words due today</string>
+    <plurals name="flashcard_due_words">
+        <item quantity="one">%1$d word due today</item>
+        <item quantity="other">%1$d words due today</item>
+    </plurals>
     <string name="flashcard_refresh">Refresh</string>
-    <string name="flashcard_search">Search words...</string>
+    <string name="flashcard_refreshing">Updating…</string>
+    <string name="flashcard_refresh_error">Couldn\'t update your words. The list you see is still here.</string>
+    <string name="flashcard_search">Search words…</string>
     <string name="flashcard_clear_search">Clear search</string>
     <string name="flashcard_all_topics">All topics</string>
     <string name="flashcard_loading_topics">Loading saved topics…</string>
     <string name="flashcard_retry_topics">Couldn\'t load all topics. Try again</string>
-    <string name="flashcard_one_word">1 word</string>
-    <string name="flashcard_word_count">%1$d words</string>
+    <plurals name="flashcard_words">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
     <string name="flashcard_audio_error">Pronunciation is unavailable. Tap the speaker to try again.</string>
-    <string name="flashcard_load_error">Couldn\'t load your flashcards. Please try again.</string>
     <string name="flashcard_no_results">No words found</string>
     <string name="flashcard_no_results_hint">Try another word or topic.</string>
     <string name="flashcard_clear_filters">Clear filters</string>
@@ -29,6 +42,7 @@
     <string name="flashcard_empty_library_hint">Save words while learning to review them later.</string>
     <string name="flashcard_go_lesson">GO TO LESSON</string>
     <string name="flashcard_more">More words</string>
+    <string name="flashcard_loading_more">Loading more words…</string>
     <string name="flashcard_end">You\'ve reached the end</string>
     <string name="flashcard_append_error">Couldn\'t load more words. Your loaded words are still here.</string>
     <string name="flashcard_review_title">Flashcard Review</string>
@@ -40,12 +54,38 @@
     <string name="flashcard_hard">Hard</string>
     <string name="flashcard_good">Good</string>
     <string name="flashcard_easy">Easy</string>
+    <string name="flashcard_interval_today">Today</string>
+    <plurals name="flashcard_interval_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="flashcard_interval_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="flashcard_interval_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <string name="flashcard_rating_due_today">%1$s, review again today</string>
+    <string name="flashcard_rating_due_later">%1$s, review again in %2$s</string>
     <string name="flashcard_saving">Saving your rating…</string>
     <string name="flashcard_rating_error">Your rating wasn\'t saved. Check the card and try again.</string>
-    <string name="flashcard_rating_uncertain">We couldn\'t confirm this rating. Return to the library to refresh saved progress. This rating will not be sent again here.</string>
+    <string name="flashcard_rating_uncertain">We couldn\'t confirm this rating. Check again to see whether it was saved. It will not be sent a second time.</string>
+    <string name="flashcard_try_again">TRY AGAIN</string>
+    <string name="flashcard_check_again">CHECK AGAIN</string>
+    <string name="flashcard_checking">Checking for words still to review…</string>
+    <string name="flashcard_ratings_saved">Your ratings are saved.</string>
+    <string name="flashcard_review_forgotten">Let\'s go over the words you just forgot</string>
+    <string name="flashcard_review_more">There are more words to review. Keep going!</string>
+    <string name="flashcard_previous_removed">The previous word is no longer in your flashcards, so it was skipped.</string>
     <string name="flashcard_return_library">Return to library</string>
     <string name="flashcard_completed">Review complete!</string>
-    <string name="flashcard_completed_hint">Great job reviewing your words! %1$d reviewed in this session.</string>
+    <plurals name="flashcard_completed_words">
+        <item quantity="one">Great job! You reviewed %1$d word in this session.</item>
+        <item quantity="other">Great job! You reviewed %1$d words in this session.</item>
+    </plurals>
+    <string name="flashcard_completed_none">You finished this review. The words you forgot will come back soon.</string>
     <string name="flashcard_continue">CONTINUE</string>
     <string name="flashcard_empty_review">No words to review</string>
     <string name="flashcard_empty_review_hint">There are no words due right now. You can keep learning in Lesson.</string>

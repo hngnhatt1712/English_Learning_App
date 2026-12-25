@@ -98,3 +98,7 @@ app/src/testDebug/
 
 # Keep the feedback resource/lifecycle regression suite versionable.
 !/app/src/androidTest/java/com/nhom21/english_learning_app/core/feedback/FeedbackDeviceTest.kt
+
+# Keep the Flashcard review and library regression suites versionable.
+!/app/src/androidTest/java/com/nhom21/english_learning_app/features/flashcard/FlashcardReviewUiTest.kt
+!/app/src/androidTest/java/com/nhom21/english_learning_app/features/flashcard/FlashcardLibraryUiTest.kt

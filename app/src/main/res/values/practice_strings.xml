@@ -20,10 +20,8 @@
         <item quantity="other">%d words due</item>
     </plurals>
     <string name="practice_last_known">Last known review count</string>
-    <string name="practice_loading">Checking words due…</string>
     <string name="practice_network_error">Couldn\'t update words due. Check your connection and try again.</string>
     <string name="practice_server_error">Couldn\'t update words due. Please try again.</string>
-    <string name="practice_retry">Try again</string>
     <string name="practice_back">Back to Practice</string>
     <string name="practice_flashcards_placeholder">Your saved words will be available here when the Flashcard Library is ready.</string>
     <string name="practice_quiz_placeholder">Topic and question count selection will be available here when Vocabulary Quiz is ready.</string>

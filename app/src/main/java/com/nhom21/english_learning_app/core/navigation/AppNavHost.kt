@@ -250,6 +250,10 @@ fun AppNavHost(
                     }
                 },
                 flashcardReview = {
+                    val library = remember {
+                        navController.previousBackStackEntry?.takeIf { it.destination.hasRoute<FlashcardLibrary>() }
+                    }
+                    val libraryViewModel = library?.let { hiltViewModel<FlashcardLibraryViewModel>(it) }
                     FlashcardReviewRoute(hiltViewModel<FlashcardViewModel>(),
                         onBack = { navController.popBackStack() },
                         onLesson = {
@@ -257,6 +261,7 @@ fun AppNavHost(
                             navController.selectMainTab(MainTab.LESSON)
                         },
                         onChanged = { owner, confirmed ->
+                            libraryViewModel?.markReviewed(owner)
                             if (homeViewModel?.invalidateFlashcards(owner) == true && confirmed) {
                                 mainEntry?.savedStateHandle?.set(PROFILE_DIRTY_OWNER, owner)
                             }

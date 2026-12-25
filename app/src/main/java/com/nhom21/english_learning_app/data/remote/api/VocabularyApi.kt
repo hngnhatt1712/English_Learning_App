@@ -4,10 +4,13 @@ import com.nhom21.english_learning_app.core.network.ApiResponse
 import com.nhom21.english_learning_app.core.network.PaginatedData
 import com.nhom21.english_learning_app.data.remote.dto.FlashcardDto
 import com.nhom21.english_learning_app.data.remote.dto.FlashcardLibraryItemDto
+import com.nhom21.english_learning_app.data.remote.dto.FlashcardMemoryDto
 import com.nhom21.english_learning_app.core.network.SessionRequest
 import com.nhom21.english_learning_app.core.network.RequestReplayPolicy
 import com.nhom21.english_learning_app.data.remote.dto.FlashcardReviewRequest
 import com.nhom21.english_learning_app.data.remote.dto.FlashcardReviewResultDto
+import com.nhom21.english_learning_app.data.remote.dto.MemorySimulationDto
+import com.nhom21.english_learning_app.data.remote.dto.MemorySimulationRequest
 import com.nhom21.english_learning_app.data.remote.dto.VocabularyActionRequest
 import com.nhom21.english_learning_app.data.remote.dto.VocabularyActionResultDto
 import retrofit2.Response
@@ -55,6 +58,19 @@ interface VocabularyApi {
         @Tag session: SessionRequest? = null,
         @Tag replayPolicy: RequestReplayPolicy = RequestReplayPolicy.NO_REPLAY,
     ): Response<ApiResponse<FlashcardReviewResultDto>>
+
+    @GET("flashcards/{vocabularyId}/memory")
+    suspend fun getFlashcardMemory(
+        @Path("vocabularyId") vocabularyId: String,
+        @Tag session: SessionRequest? = null,
+    ): Response<ApiResponse<FlashcardMemoryDto>>
+
+    @POST("flashcards/memory/simulate")
+    suspend fun simulateMemory(
+        @Body request: MemorySimulationRequest,
+        @Tag session: SessionRequest? = null,
+        @Tag replayPolicy: RequestReplayPolicy = RequestReplayPolicy.NO_REPLAY,
+    ): Response<ApiResponse<MemorySimulationDto>>
 
     @POST("rounds/{roundId}/vocabulary-action")
     suspend fun vocabularyAction(

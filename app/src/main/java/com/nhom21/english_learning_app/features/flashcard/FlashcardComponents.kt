@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.flashcard
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -35,8 +36,8 @@ internal fun FlashcardAction(text: String, onClick: () -> Unit, modifier: Modifi
 internal fun rememberFlashcardAudio(): Round1Audio = rememberRound1Audio(null)
 
 @Composable
-internal fun FlashcardAudioButton(word: String, url: String, player: Round1Audio) {
-    val label = stringResource(R.string.flashcard_play, word)
+internal fun FlashcardAudioButton(word: String, url: String, player: Round1Audio, @StringRes spokenLabel: Int = R.string.flashcard_play) {
+    val label = stringResource(spokenLabel, word)
     val state = if (player.isSource(url)) player.state else VocabularyAudioState.Ready
     val status = stringResource(when (state) {
         VocabularyAudioState.Playing -> R.string.flashcard_audio_playing

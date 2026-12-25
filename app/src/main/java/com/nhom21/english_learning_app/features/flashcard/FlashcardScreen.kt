@@ -21,17 +21,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.R
-import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.ui.ErrorMapper
 import com.nhom21.english_learning_app.core.ui.components.ErrorState
 import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
@@ -39,12 +40,14 @@ import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.core.ui.components.ProgressPill
 import com.nhom21.english_learning_app.core.ui.components.VocabularyAudioState
 import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
-import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.domain.model.FlashcardRating
 import com.nhom21.english_learning_app.domain.model.Vocabulary
 import com.nhom21.english_learning_app.features.round.Round1Audio
 import com.nhom21.english_learning_app.features.round.RoundWordImage
 import com.nhom21.english_learning_app.ui.theme.*
+import kotlinx.coroutines.delay
+
+private const val CheckingNoticeDelayMillis = 300L
 
 @Composable
 internal fun FlashcardReviewRoute(
@@ -59,7 +62,7 @@ internal fun FlashcardReviewRoute(
         viewModel.consumeChange()?.let { (owner, confirmed) -> onChanged(owner, confirmed) }
     }
     LaunchedEffect(changes, state.ownerGeneration) { notify() }
-    FlashcardScreen(state, viewModel::flip, viewModel::rate, viewModel::load,
+    FlashcardScreen(state, viewModel::flip, viewModel::rate, viewModel::retry,
         onBack = { notify(); onBack() }, onLesson = { notify(); onLesson() })
 }
 
@@ -73,11 +76,12 @@ internal fun FlashcardScreen(
     onLesson: () -> Unit,
 ) {
     val colors = practiceColors()
-    val currentCard = state.card
+    val phase = state.phase
+    val submitting = phase is ReviewPhase.Submitting
     var exitDialog by rememberSaveable { mutableStateOf(false) }
     val requestExit = {
-        if (!state.submitting) {
-            if (state.card != null && !state.uncertain) exitDialog = true else onBack()
+        if (!submitting) {
+            if (phase is ReviewPhase.Reviewing) exitDialog = true else onBack()
         }
     }
     BackHandler { requestExit() }
@@ -94,57 +98,169 @@ internal fun FlashcardScreen(
     Box(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 800.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(requestExit, enabled = !state.submitting, modifier = Modifier.size(48.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(requestExit, enabled = !submitting, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Rounded.Close, stringResource(R.string.flashcard_close), tint = colors.ink)
                 }
-                if (state.loaded && state.cards.isNotEmpty()) {
-                    ProgressPill(state.reviewed, state.cards.size, null, null, Modifier.weight(1f),
+                val progress = state.progress
+                if (progress.total > 0) {
+                    ProgressPill(progress.done, progress.total, null, null, Modifier.weight(1f),
                         fillColor = PracticePalette.PrimaryFace)
-                    Text("${state.reviewed}/${state.cards.size}", Modifier.padding(start = 8.dp), color = colors.ink)
+                    Text("${progress.done}/${progress.total}", Modifier.padding(start = 8.dp), color = colors.ink)
                 }
             }
             Text(stringResource(R.string.flashcard_review_title), style = OwlaType.h1, color = colors.ink)
-            when {
-                state.loading -> LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
+            when (phase) {
+                ReviewPhase.Loading -> LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
                     SkeletonBlock(16.dp, Modifier.fillMaxWidth(), 8.dp)
                     SkeletonBlock(256.dp, Modifier.fillMaxWidth(), 28.dp)
                 }
-                state.complete -> FlashcardEmpty(stringResource(R.string.flashcard_completed),
-                    stringResource(R.string.flashcard_completed_hint, state.reviewed), onBack, complete = true)
-                state.empty -> FlashcardEmpty(stringResource(R.string.flashcard_empty_review),
+                is ReviewPhase.LoadFailed -> ErrorState(ErrorMapper.map(phase.error), onRetry = onRetry)
+                ReviewPhase.Empty -> FlashcardEmpty(stringResource(R.string.flashcard_empty_review),
                     stringResource(R.string.flashcard_empty_review_hint), onLesson)
-                currentCard == null -> ErrorState(
-                    ErrorMapper.map(state.error ?: ApiErrorType.UNKNOWN), onRetry = onRetry,
-                )
-                else -> {
-                    val word = currentCard.vocabulary
-                    val eventKey = state.cardKey
-                    key(eventKey) {
-                        FlippableFlashcard(word, state.back, state.submitting || state.uncertain || state.stale,
-                            audio, { eventKey?.let(onFlip) }) { revealed ->
-                            if (revealed && !state.uncertain && !state.stale) {
-                                Text(stringResource(R.string.flashcard_remember), style = OwlaType.body.copy(fontWeight = FontWeight.Medium), color = colors.ink)
-                                FlashcardRatingButtons(state.submitting) { rating -> eventKey?.let { onRate(it, rating) } }
-                            }
-                        }
+                ReviewPhase.Complete -> FlashcardEmpty(stringResource(R.string.flashcard_completed),
+                    completedText(state.progress.done), onBack, complete = true)
+                is ReviewPhase.CheckFailed -> CheckFailed(phase, state.progress, onRetry, onBack)
+                is ReviewPhase.Reviewing, is ReviewPhase.Submitting,
+                is ReviewPhase.Unconfirmed, is ReviewPhase.Checking -> {
+                    phase.pass?.let { pass ->
+                        ReviewCard(phase, pass, state.cardKey, audio, onFlip, onRate)
                     }
-                    if (audio.state == VocabularyAudioState.Error) Text(stringResource(R.string.flashcard_audio_error), color = colors.ink)
-                    if (state.submitting) {
-                        CircularProgressIndicator(color = PracticePalette.PrimaryFace)
-                        Text(stringResource(R.string.flashcard_saving), color = colors.ink)
-                    }
-                    if (state.error != null) {
-                        Text(stringResource(if (state.uncertain) R.string.flashcard_rating_uncertain else R.string.flashcard_rating_error), color = colors.ink)
-                        if (!state.uncertain && !state.stale) state.selected?.let { rating ->
-                            FlashcardAction(stringResource(R.string.practice_retry), { state.cardKey?.let { onRate(it, rating) } }, enabled = !state.submitting)
-                        }
-                        FlashcardAction(stringResource(R.string.flashcard_return_library), onBack, enabled = !state.submitting)
-                    }
+                    ReviewStatus(phase, state.cardKey, onRate, onRetry, onBack)
+                }
+            }
+        }
+        // Last, so it is on top: accessibility services never see a node covered by the scrolling content.
+        ReviewAnnouncer(state, Modifier.align(Alignment.TopStart))
+    }
+}
+
+@Composable
+private fun ReviewCard(
+    phase: ReviewPhase,
+    pass: ReviewPass,
+    cardKey: ReviewCardKey?,
+    audio: Round1Audio,
+    onFlip: (ReviewCardKey) -> Unit,
+    onRate: (ReviewCardKey, FlashcardRating) -> Unit,
+) {
+    val colors = practiceColors()
+    val reviewing = phase as? ReviewPhase.Reviewing
+    // Every other phase with a card follows a rating, so the answer side is showing.
+    val back = reviewing?.back ?: true
+    if (pass.kind == ReviewPassKind.Forgotten && pass.position == 0) {
+        Text(stringResource(R.string.flashcard_review_forgotten), color = colors.ink,
+            style = OwlaType.body.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
+    }
+    if (reviewing?.previousRemoved == true) {
+        Text(stringResource(R.string.flashcard_previous_removed), color = colors.muted, style = OwlaType.body,
+            textAlign = TextAlign.Center)
+    }
+    key(cardKey) {
+        FlippableFlashcard(pass.card.vocabulary, back, locked = reviewing == null,
+            audio, { cardKey?.let(onFlip) }) { revealed ->
+            if (revealed && phase !is ReviewPhase.Unconfirmed) {
+                Text(stringResource(R.string.flashcard_remember), style = OwlaType.body.copy(fontWeight = FontWeight.Medium), color = colors.ink,
+                    textAlign = TextAlign.Center)
+                FlashcardRatingButtons(pass.card.intervalPreview, enabled = reviewing != null) { rating ->
+                    cardKey?.let { onRate(it, rating) }
                 }
             }
         }
     }
+    if (audio.state == VocabularyAudioState.Error) Text(stringResource(R.string.flashcard_audio_error),
+        color = colors.ink, textAlign = TextAlign.Center)
+}
+
+/** What is happening to the last rating, shown under the card. */
+@Composable
+private fun ReviewStatus(
+    phase: ReviewPhase,
+    cardKey: ReviewCardKey?,
+    onRate: (ReviewCardKey, FlashcardRating) -> Unit,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+) {
+    when (phase) {
+        is ReviewPhase.Submitting -> BusyNotice(stringResource(R.string.flashcard_saving))
+        // A retry has no card to look at, so it answers the tap at once.
+        is ReviewPhase.Checking -> DelayedContent(if (phase.pass == null) 0 else CheckingNoticeDelayMillis) {
+            BusyNotice(stringResource(R.string.flashcard_checking))
+        }
+        is ReviewPhase.Unconfirmed -> {
+            StatusText(stringResource(R.string.flashcard_rating_uncertain))
+            FlashcardAction(stringResource(R.string.flashcard_check_again), onRetry)
+            FlashcardAction(stringResource(R.string.flashcard_return_library), onBack)
+        }
+        is ReviewPhase.Reviewing -> phase.rejected?.let { rejected ->
+            StatusText(stringResource(R.string.flashcard_rating_error))
+            FlashcardAction(stringResource(R.string.flashcard_try_again), { cardKey?.let { onRate(it, rejected.rating) } })
+            FlashcardAction(stringResource(R.string.flashcard_return_library), onBack)
+        }
+        else -> Unit
+    }
+}
+
+@Composable
+private fun CheckFailed(phase: ReviewPhase.CheckFailed, progress: ReviewProgress, onRetry: () -> Unit, onBack: () -> Unit) {
+    if (phase.unconfirmed != null) {
+        StatusText(stringResource(R.string.flashcard_rating_uncertain))
+    } else if (progress.ratings > 0) {
+        StatusText(stringResource(R.string.flashcard_ratings_saved))
+    }
+    ErrorState(ErrorMapper.map(phase.error), onRetry = onRetry,
+        secondaryLabel = stringResource(R.string.flashcard_return_library), onSecondary = onBack)
+}
+
+@Composable
+private fun StatusText(text: String) = Text(text,
+    Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = practiceColors().ink,
+    style = OwlaType.body.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
+
+@Composable
+private fun BusyNotice(text: String) {
+    CircularProgressIndicator(color = PracticePalette.PrimaryFace)
+    Text(text, color = practiceColors().ink, textAlign = TextAlign.Center)
+}
+
+/** Fast answers finish before the notice would appear, so it never flashes. */
+@Composable
+private fun DelayedContent(delayMillis: Long, content: @Composable () -> Unit) {
+    var visible by remember { mutableStateOf(delayMillis == 0L) }
+    LaunchedEffect(Unit) {
+        delay(delayMillis)
+        visible = true
+    }
+    if (visible) content()
+}
+
+@Composable
+private fun completedText(words: Int): String =
+    if (words == 0) stringResource(R.string.flashcard_completed_none)
+    else pluralStringResource(R.plurals.flashcard_completed_words, words, words)
+
+/**
+ * One permanent live region. TalkBack announces it when its text changes, which happens once per new
+ * pass and once on completion; it is cleared while waiting so that two passes in a row both speak.
+ */
+@Composable
+private fun ReviewAnnouncer(state: FlashcardUiState, modifier: Modifier) {
+    val phase = state.phase
+    val message = when {
+        phase == ReviewPhase.Complete ->
+            stringResource(R.string.flashcard_completed) + " " + completedText(state.progress.done)
+        phase is ReviewPhase.Reviewing && phase.pass.position == 0 && phase.rejected == null -> when (phase.pass.kind) {
+            ReviewPassKind.First -> ""
+            ReviewPassKind.Forgotten -> stringResource(R.string.flashcard_review_forgotten)
+            ReviewPassKind.Mixed -> stringResource(R.string.flashcard_review_more)
+        }
+        else -> ""
+    }
+    Box(modifier.size(1.dp).semantics {
+        liveRegion = LiveRegionMode.Polite
+        // Left out while empty, so TalkBack has nothing to stop on.
+        if (message.isNotEmpty()) contentDescription = message
+    })
 }
 
 @Composable
@@ -196,32 +312,4 @@ private fun FlippableFlashcard(
     }
     if (!back && settled) FlashcardAction(stringResource(R.string.flashcard_show_answer), flip, enabled = !locked)
     ratingContent(back && showBack && settled)
-}
-
-@Composable
-private fun FlashcardRatingButtons(submitting: Boolean, onRate: (FlashcardRating) -> Unit) {
-    val ratings = listOf(
-        Triple(FlashcardRating.AGAIN, R.string.flashcard_again, OwlaColors.DangerBase to OwlaColors.DangerShadow),
-        Triple(FlashcardRating.HARD, R.string.flashcard_hard, PracticePalette.AccentFace to PracticePalette.AccentShadow),
-        Triple(FlashcardRating.GOOD, R.string.flashcard_good, PracticePalette.PrimaryFace to PracticePalette.PrimaryShadow),
-        Triple(FlashcardRating.EASY, R.string.flashcard_easy, PracticePalette.SuccessFace to PracticePalette.SuccessShadow),
-    )
-    val labels = ratings.map { stringResource(it.second) }
-    val style = OwlaType.button.copy(fontSize = 18.sp)
-    val measure = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val widest = with(density) { labels.maxOf { measure.measure(it, style).size.width }.toDp() + 32.dp }
-    val height = with(density) { labels.maxOf { measure.measure(it, style).size.height }.toDp() + 24.dp }.coerceAtLeast(56.dp)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth >= widest.coerceAtLeast(96.dp) * 4 + 36.dp) 4 else 2
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ratings.chunked(columns).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { (rating, label, palette) ->
-                    Owla3DButton(stringResource(label), { onRate(rating) }, Modifier.weight(1f),
-                        baseColor = palette.first, shadowColor = palette.second, textColor = OwlaColors.LightSurface,
-                        enabled = !submitting, height = height, labelStyle = style)
-                }
-            } }
-        }
-    }
 }

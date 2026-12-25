@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +38,10 @@ import androidx.compose.ui.unit.sp
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.Baloo2
 
+/**
+ * [supporting] sits under the label, inside the face; the caller sizes [height] for it.
+ * [contentDescription] replaces everything inside the button for screen readers.
+ */
 @Composable
 fun Owla3DButton(
     text: String,
@@ -54,7 +61,9 @@ fun Owla3DButton(
         fontFamily = Baloo2,
         letterSpacing = 0.5.sp
     ),
-    leadingIcon: (@Composable () -> Unit)? = null
+    leadingIcon: (@Composable () -> Unit)? = null,
+    contentDescription: String? = null,
+    supporting: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -110,13 +119,22 @@ fun Owla3DButton(
                     strokeWidth = 3.dp
                 )
             } else {
+                val spoken = if (contentDescription == null) Modifier
+                    else Modifier.clearAndSetSemantics { this.contentDescription = contentDescription }
                 Row(
-                    modifier = Modifier.padding(horizontal = 6.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp).then(spoken),
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     leadingIcon?.invoke()
-                    Text(text, color = textColor, style = labelStyle, textAlign = TextAlign.Center)
+                    if (supporting == null) {
+                        Text(text, color = textColor, style = labelStyle, textAlign = TextAlign.Center)
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(text, color = textColor, style = labelStyle, textAlign = TextAlign.Center)
+                            supporting()
+                        }
+                    }
                 }
             }
         }
