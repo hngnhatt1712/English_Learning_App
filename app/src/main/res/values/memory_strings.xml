@@ -9,4 +9,86 @@
     <string name="memory_level_percent">%1$s · %2$d%%</string>
     <!-- "percent" has no plural form. -->
     <string name="memory_level_percent_spoken" tools:ignore="PluralsCandidate">%1$s, %2$d percent</string>
+
+    <!-- Word memory screen -->
+    <!-- Language of the dates and decimals in this file, so that they always match the words around them -->
+    <string name="memory_format_language">en</string>
+    <string name="memory_date_pattern">MMM d, yyyy</string>
+    <string name="memory_open">See how well you remember it</string>
+    <string name="memory_title">Word memory</string>
+    <string name="memory_loading">Loading word memory…</string>
+    <string name="memory_percent">%1$d%%</string>
+    <!-- What Owla says. The number is a prediction, so never write it as a fact. -->
+    <string name="memory_guess">Owla guesses you still remember this word: %1$s</string>
+    <string name="memory_guess_due">Owla guesses you still remember this word: %1$s. A quick review will make it stronger!</string>
+    <string name="memory_guess_review_today">Review this word today to remember it longer!</string>
+    <string name="memory_guess_unavailable">Owla has no data to guess how well you remember this word. Your review plan still works as usual.</string>
+    <string name="memory_first_review_title">You haven\'t reviewed this word yet</string>
+    <string name="memory_first_review_hint">Review it once so Owla can start guessing!</string>
+    <plurals name="memory_due_in">
+        <item quantity="one">Review in %1$d day</item>
+        <item quantity="other">Review in %1$d days</item>
+    </plurals>
+    <plurals name="memory_due_in_on">
+        <item quantity="one">Review in %1$d day · %2$s</item>
+        <item quantity="other">Review in %1$d days · %2$s</item>
+    </plurals>
+    <string name="memory_due_today">Due for review today</string>
+    <plurals name="memory_overdue">
+        <item quantity="one">Due %1$d day ago</item>
+        <item quantity="other">Due %1$d days ago</item>
+    </plurals>
+
+    <!-- Forgetting curve -->
+    <string name="memory_chart_title">Your memory over time</string>
+    <string name="memory_chart_axis">Days since your last review</string>
+    <string name="memory_chart_target">Goal %1$d%%</string>
+    <string name="memory_chart_today">Today · %1$d%%</string>
+    <string name="memory_chart_today_due">Today, due · %1$d%%</string>
+    <string name="memory_chart_due">Due</string>
+    <!-- What accessibility services read for the chart: whole sentences, one after another -->
+    <string name="memory_chart_spoken">Memory chart.</string>
+    <!-- "percent" has no plural form. -->
+    <string name="memory_chart_spoken_today" tools:ignore="PluralsCandidate">%1$d percent today.</string>
+    <string name="memory_chart_spoken_review_today">Review again today.</string>
+    <string name="memory_chart_spoken_due_today">Due for review today.</string>
+    <plurals name="memory_chart_spoken_due_in">
+        <item quantity="one">Due for review in %1$d day.</item>
+        <item quantity="other">Due for review in %1$d days.</item>
+    </plurals>
+    <plurals name="memory_chart_spoken_overdue">
+        <item quantity="one">Due %1$d day ago.</item>
+        <item quantity="other">Due %1$d days ago.</item>
+    </plurals>
+
+    <!-- Details for parents -->
+    <string name="memory_details">See details</string>
+    <string name="memory_details_open">Open</string>
+    <string name="memory_details_closed">Closed</string>
+    <string name="memory_stability">Memory strength</string>
+    <plurals name="memory_stability_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="memory_stability_short">Less than 1 day</string>
+    <plurals name="memory_stability_hint">
+        <item quantity="one">After about %1$d day, the chance of remembering is about 90%%.</item>
+        <item quantity="other">After about %1$d days, the chance of remembering is about 90%%.</item>
+    </plurals>
+    <string name="memory_stability_short_hint" formatted="false">In less than 1 day, the chance of remembering drops to about 90%.</string>
+    <string name="memory_difficulty">Difficulty</string>
+    <string name="memory_difficulty_value">%1$s/10</string>
+    <string name="memory_difficulty_hint">The higher the number, the harder the word is for you.</string>
+    <string name="memory_history">Review history</string>
+    <string name="memory_history_empty">No review has been recorded yet.</string>
+    <string name="memory_history_guess">Owla guessed %1$d%%</string>
+    <string name="memory_history_next">Next review: in %1$s</string>
+    <string name="memory_history_next_today">Next review: the same day</string>
+
+    <string name="memory_refresh_error">Couldn\'t update this word. What you see is still here.</string>
+    <string name="memory_error_title">Couldn\'t load this word\'s memory</string>
+    <string name="memory_error_connection">Check your connection and try again.</string>
+    <string name="memory_error_other">Please try again in a few minutes.</string>
+    <string name="memory_gone_title">This word is no longer in your flashcards</string>
+    <string name="memory_gone_hint">Go back to see the words you have now.</string>
 </resources>

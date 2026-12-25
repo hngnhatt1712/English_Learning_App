@@ -80,8 +80,22 @@ internal class FakeFlashcardServer(vararg words: String, private val forgottenSt
         return ApiResult.Success(data)
     }
 
-    override suspend fun memory(session: SessionSnapshot, vocabularyId: String): ApiResult<WordMemory> =
-        error("Not used by the review screen")
+    /** Memory details by word ID. A missing word is no longer a flashcard. */
+    val memories = mutableMapOf<String, WordMemory>()
+    val memoryReads = mutableListOf<String>()
+    var onMemory: suspend () -> ApiFailure? = { null }
+
+    /** Runs after the answer was built, so its content is already fixed. */
+    var afterMemory: suspend () -> Unit = {}
+
+    override suspend fun memory(session: SessionSnapshot, vocabularyId: String): ApiResult<WordMemory> {
+        memoryReads += vocabularyId
+        onMemory()?.let { return ApiResult.Failure(it) }
+        val word = memories[vocabularyId]
+        afterMemory()
+        return word?.let { ApiResult.Success(it) } ?: ApiResult.Failure(http(404, ApiErrorType.NOT_FOUND))
+    }
+
     override suspend fun simulate(session: SessionSnapshot, input: MemorySimulationInput): ApiResult<MemorySimulation> =
         error("Not used by the review screen")
 

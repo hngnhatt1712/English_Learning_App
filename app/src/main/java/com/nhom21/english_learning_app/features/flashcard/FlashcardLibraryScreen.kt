@@ -60,6 +60,7 @@ internal fun FlashcardLibraryRoute(
     onBack: () -> Unit,
     onReview: () -> Unit,
     onLesson: () -> Unit,
+    onWordClick: (FlashcardWord) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val shared by home.uiState.collectAsStateWithLifecycle()
@@ -70,7 +71,7 @@ internal fun FlashcardLibraryRoute(
     }
     FlashcardLibraryScreen(state, PracticeHubUiState.from(shared).reviewCount.takeIf { shared.refreshError == null }, shared.isLoading,
         onBack, onReview, onLesson, viewModel::search, viewModel::topic,
-        viewModel::append, { viewModel.refresh(); home.refresh() }, viewModel::clearFilters, viewModel::loadTopics)
+        viewModel::append, { viewModel.refresh(); home.refresh() }, viewModel::clearFilters, viewModel::loadTopics, onWordClick)
 }
 
 @Composable
@@ -219,11 +220,12 @@ private fun FlashcardWordRow(word: FlashcardWord, audio: Round1Audio, onClick: (
     val memory = remember(word) { word.memoryDisplay }
     val description = if (memory == null) stringResource(R.string.flashcard_word_spoken, word.word, word.meaning)
         else stringResource(R.string.flashcard_word_memory_spoken, word.word, word.meaning, memory.spoken())
+    val openLabel = stringResource(R.string.memory_open)
     Surface(color = colors.surface, border = BorderStroke(2.dp, colors.border), shape = RoundedCornerShape(20.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             FlashcardAudioButton(word.word, word.audioUrl, audio, spokenLabel = R.string.flashcard_library_play)
             Column(Modifier.weight(1f)
-                .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button) { onClick(word) })
+                .then(if (onClick == null) Modifier else Modifier.clickable(onClickLabel = openLabel, role = Role.Button) { onClick(word) })
                 .clearAndSetSemantics { contentDescription = description }
                 .padding(horizontal = 8.dp)) {
                 Text(word.word, style = OwlaType.h2.copy(fontSize = 20.sp), color = colors.ink)

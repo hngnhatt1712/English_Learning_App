@@ -68,6 +68,17 @@ class FlashcardLibraryViewModelTest {
         assertEquals(emptyList<Int>(), server.listPages)
     }
 
+    /** Another device removed it. The word memory screen found out. */
+    @Test
+    fun aWordThatIsGoneLeavesTheList() = runTest {
+        open(words(3))
+        server.library.removeAt(1)
+        viewModel.markWordGone(owner())
+        assertTrue(viewModel.onResume()); advanceUntilIdle()
+        assertEquals(listOf("w00", "w02"), ids)
+        assertFalse(viewModel.onResume())
+    }
+
     /** The answer was lost, so nobody knows whether the server saved the rating. */
     @Test
     fun anUnconfirmedRatingAlsoCounts() = runTest {

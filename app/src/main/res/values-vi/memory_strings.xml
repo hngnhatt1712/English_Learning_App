@@ -7,4 +7,75 @@
     <string name="memory_strong">Nhớ chắc</string>
     <string name="memory_level_percent">%1$s · %2$d%%</string>
     <string name="memory_level_percent_spoken">%1$s, %2$d phần trăm</string>
+
+    <!-- Word memory screen -->
+    <string name="memory_format_language">vi</string>
+    <string name="memory_date_pattern">dd/MM/yyyy</string>
+    <string name="memory_open">Xem trí nhớ của từ</string>
+    <string name="memory_title">Trí nhớ của từ</string>
+    <string name="memory_loading">Đang tải trí nhớ của từ…</string>
+    <string name="memory_percent">%1$d%%</string>
+    <string name="memory_guess">Owla đoán bạn còn nhớ từ này %1$s</string>
+    <string name="memory_guess_due">Owla đoán bạn còn nhớ từ này %1$s. Ôn lại một chút để nhớ lâu hơn nhé!</string>
+    <string name="memory_guess_review_today">Ôn lại từ này hôm nay để nhớ lâu hơn nhé!</string>
+    <string name="memory_guess_unavailable">Owla chưa có dữ liệu để đoán trí nhớ của từ này. Lịch ôn của bạn vẫn như bình thường.</string>
+    <string name="memory_first_review_title">Bạn chưa ôn từ này</string>
+    <string name="memory_first_review_hint">Ôn lần đầu để Owla bắt đầu đoán nhé!</string>
+    <plurals name="memory_due_in">
+        <item quantity="other">Ôn lại sau %1$d ngày</item>
+    </plurals>
+    <plurals name="memory_due_in_on">
+        <item quantity="other">Ôn lại sau %1$d ngày · %2$s</item>
+    </plurals>
+    <string name="memory_due_today">Đến hạn ôn hôm nay</string>
+    <plurals name="memory_overdue">
+        <item quantity="other">Đã đến hạn từ %1$d ngày trước</item>
+    </plurals>
+
+    <!-- Forgetting curve -->
+    <string name="memory_chart_title">Trí nhớ theo thời gian</string>
+    <string name="memory_chart_axis">Số ngày từ lần ôn gần nhất</string>
+    <string name="memory_chart_target">Mục tiêu %1$d%%</string>
+    <string name="memory_chart_today">Hôm nay · %1$d%%</string>
+    <string name="memory_chart_today_due">Hôm nay, đến hạn · %1$d%%</string>
+    <string name="memory_chart_due">Đến hạn</string>
+    <string name="memory_chart_spoken">Biểu đồ trí nhớ.</string>
+    <string name="memory_chart_spoken_today">Hôm nay còn %1$d phần trăm.</string>
+    <string name="memory_chart_spoken_review_today">Cần ôn lại hôm nay.</string>
+    <string name="memory_chart_spoken_due_today">Đến hạn ôn hôm nay.</string>
+    <plurals name="memory_chart_spoken_due_in">
+        <item quantity="other">Đến hạn ôn sau %1$d ngày.</item>
+    </plurals>
+    <plurals name="memory_chart_spoken_overdue">
+        <item quantity="other">Đã đến hạn từ %1$d ngày trước.</item>
+    </plurals>
+
+    <!-- Details for parents -->
+    <string name="memory_details">Xem chi tiết</string>
+    <string name="memory_details_open">Đang mở</string>
+    <string name="memory_details_closed">Đang đóng</string>
+    <string name="memory_stability">Độ bền trí nhớ</string>
+    <plurals name="memory_stability_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <string name="memory_stability_short">Chưa tới 1 ngày</string>
+    <plurals name="memory_stability_hint">
+        <item quantity="other">Sau khoảng %1$d ngày, khả năng nhớ còn khoảng 90%%.</item>
+    </plurals>
+    <string name="memory_stability_short_hint" formatted="false">Chưa tới 1 ngày, khả năng nhớ đã giảm còn khoảng 90%.</string>
+    <string name="memory_difficulty">Độ khó</string>
+    <string name="memory_difficulty_value">%1$s/10</string>
+    <string name="memory_difficulty_hint">Số càng cao, từ càng khó với bạn.</string>
+    <string name="memory_history">Lịch sử ôn</string>
+    <string name="memory_history_empty">Chưa có lượt ôn nào được ghi lại.</string>
+    <string name="memory_history_guess">Owla đoán %1$d%%</string>
+    <string name="memory_history_next">Lần ôn tiếp: sau %1$s</string>
+    <string name="memory_history_next_today">Lần ôn tiếp: trong ngày</string>
+
+    <string name="memory_refresh_error">Chưa cập nhật được từ này. Thông tin đang xem vẫn còn đây.</string>
+    <string name="memory_error_title">Chưa tải được trí nhớ của từ</string>
+    <string name="memory_error_connection">Bạn kiểm tra kết nối mạng rồi thử lại nhé.</string>
+    <string name="memory_error_other">Bạn thử lại sau ít phút nhé.</string>
+    <string name="memory_gone_title">Từ này không còn trong Flashcard</string>
+    <string name="memory_gone_hint">Bạn quay về kho từ để xem các từ đang có nhé.</string>
 </resources>

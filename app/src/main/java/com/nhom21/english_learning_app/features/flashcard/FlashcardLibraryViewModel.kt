@@ -10,8 +10,8 @@ import com.nhom21.english_learning_app.core.network.TokenManager
 import com.nhom21.english_learning_app.data.repository.FlashcardRepository
 import com.nhom21.english_learning_app.domain.model.FlashcardPage
 import com.nhom21.english_learning_app.domain.model.FlashcardWord
+import com.nhom21.english_learning_app.domain.model.vietnamDay
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.TimeZone
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -46,10 +46,6 @@ data class FlashcardLibraryUiState(
     val noResults: Boolean get() = !loading && !refreshing && error == null && refreshError == null && total == 0 && filtered
 }
 
-/** The day the server counts by. A word is remembered a little less every day, even without a review. */
-private fun vietnamDay(millis: Long): Long =
-    (millis + TimeZone.getTimeZone("Asia/Ho_Chi_Minh").getOffset(millis)).floorDiv(24 * 60 * 60 * 1000L)
-
 @HiltViewModel
 internal class FlashcardLibraryViewModel internal constructor(
     private val repository: FlashcardRepository,
@@ -69,10 +65,10 @@ internal class FlashcardLibraryViewModel internal constructor(
     private var queryVersion = 0L
     private enum class Load { INITIAL, REFRESH, APPEND }
 
-    /** Everything that changes the memory levels. Taken when a request starts, so a late answer never looks newer than it is. */
-    private data class Freshness(val ratings: Long, val day: Long)
-    private var ratings = 0L
-    private val latest get() = Freshness(ratings, vietnamDay(now()))
+    /** Everything that changes the words or their memory levels. Taken when a request starts, so a late answer never looks newer than it is. */
+    private data class Freshness(val changes: Long, val day: Long)
+    private var changes = 0L
+    private val latest get() = Freshness(changes, vietnamDay(now()))
     private var requested: Freshness? = null
     private var loaded: Freshness? = null
 
@@ -128,8 +124,13 @@ internal class FlashcardLibraryViewModel internal constructor(
     }
 
     /** A rating that was saved, or may have been. A delayed one must never touch the replacement account's words. */
-    fun markReviewed(ownerGeneration: String) {
-        if (session?.generation == ownerGeneration) ratings++
+    fun markReviewed(ownerGeneration: String) = markChanged(ownerGeneration)
+
+    /** The server said that a word of this list is no longer a flashcard. */
+    fun markWordGone(ownerGeneration: String) = markChanged(ownerGeneration)
+
+    private fun markChanged(ownerGeneration: String) {
+        if (session?.generation == ownerGeneration) changes++
     }
 
     /** Reads the words again only when they can have changed. Returns whether that was needed. */

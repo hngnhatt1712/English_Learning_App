@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | **v1.7.3 — User chốt F1–F10 (FSRS-6) ngày 2026-12-22, G1–G4 và H1–H3 ngày 2026-12-23, H2 mới và I1–I2 ngày 2026-12-24, xem §1.3.** Phần đánh dấu 🚧 là thiết kế đã chốt nhưng **chưa triển khai**; backend FSRS không còn phần nào như vậy, chỉ còn DTO và màn hình Android (§11.5). Từ FSRS-BE-04, `POST /flashcards/review` chạy FSRS-6 và quay về SM-2 được bằng `SRS_ALGORITHM` (§9.4.7). Từ FSRS-BE-05, API trả mức nhớ, khoảng ôn lại và chi tiết trí nhớ của từ. Từ FSRS-BE-06, có API mô phỏng. Chưa có Git PR/approve/merge cho v1.6.0 đến v1.7.3 (§12).<br>**Nền v1.5.4 — đã review kỹ thuật và chốt nội dung Sprint 10 ngày 2026-12-06 theo ủy quyền trực tiếp của User ở S10-BE-13.** Canonical health là GET /health tại root; /api/v1 dành cho nghiệp vụ. Receipt tại docs/backend/sprint-10-be13-review-runtime.md. Không gán phê duyệt của Backend/Android teammate, không tuyên bố Git PR đã mở/approve/merge. Quy trình Git ở §12 chưa được thực hiện. §16.6 và changelog cũ là lịch sử. |
+| **Trạng thái** | **v1.7.4 — User chốt F1–F10 (FSRS-6) ngày 2026-12-22, G1–G4 và H1–H3 ngày 2026-12-23, H2 mới và I1–I2 ngày 2026-12-24, xem §1.3.** Phần đánh dấu 🚧 là thiết kế đã chốt nhưng **chưa triển khai**; backend FSRS không còn phần nào như vậy, chỉ còn DTO và màn hình Android (§11.5). Từ FSRS-BE-04, `POST /flashcards/review` chạy FSRS-6 và quay về SM-2 được bằng `SRS_ALGORITHM` (§9.4.7). Từ FSRS-BE-05, API trả mức nhớ, khoảng ôn lại và chi tiết trí nhớ của từ. Từ FSRS-BE-06, có API mô phỏng. Chưa có Git PR/approve/merge cho v1.6.0 đến v1.7.4 (§12).<br>**Nền v1.5.4 — đã review kỹ thuật và chốt nội dung Sprint 10 ngày 2026-12-06 theo ủy quyền trực tiếp của User ở S10-BE-13.** Canonical health là GET /health tại root; /api/v1 dành cho nghiệp vụ. Receipt tại docs/backend/sprint-10-be13-review-runtime.md. Không gán phê duyệt của Backend/Android teammate, không tuyên bố Git PR đã mở/approve/merge. Quy trình Git ở §12 chưa được thực hiện. §16.6 và changelog cũ là lịch sử. |
 | **Owner** | Project Leader (merge thay đổi sau khi cả Backend Dev và Android Dev review) |
 | **Áp dụng cho** | Backend (FastAPI + Pydantic v2 + SQLAlchemy) · Android (Kotlin + Retrofit + Kotlin Serialization) |
 
@@ -2236,7 +2236,7 @@ DTO mới dùng đúng tên ở §6.11, nullable theo §7.7. Riêng `Sm2Simulate
 | Phiên ôn sau khi bấm Quên | Thẻ `again` vẫn đến hạn trên server. `FlashcardViewModel` hiện nạp trước cả hàng đợi và cho mỗi thẻ chấm đúng một lần, nên hết lượt **chưa chắc** đã hết thẻ. Hết lượt thì gọi lại `GET /flashcards/review`: `total > 0` ⇒ cho ôn tiếp, `total = 0` ⇒ màn hoàn thành. Không tự chèn lại thẻ cũ vì `intervalPreview` của nó đã lỗi thời |
 | `easeFactor` | Giữ trong DTO, không hiển thị |
 
-**Chuỗi khoảng ôn.** `n` là số ngày server trả. Ngôn ngữ theo màn đang dùng: màn Flashcard hiện dùng tiếng Anh trong `flashcard_strings.xml`, nên bản tiếng Anh là chuỗi cần thêm.
+**Chuỗi khoảng ôn.** `n` là số ngày server trả. Ngôn ngữ theo thiết bị: màn ôn và kho từ đã có đủ tiếng Anh (`values/`) và tiếng Việt (`values-vi/`), nên chuỗi mới phải thêm ở cả hai.
 
 | `n` | Tiếng Việt | Tiếng Anh |
 |---|---|---|
@@ -2627,6 +2627,7 @@ OR (algorithm = 'sm2' AND stability_after IS NULL
 
 | Phiên bản | Ngày | Thay đổi | Người duyệt |
 |---|---|---|---|
+| 1.7.4 | 2026-12-25 | **FSRS-AND-03 (chỉ tài liệu):** sửa câu về ngôn ngữ ở §11.5 vì màn ôn và kho từ Flashcard đã có tiếng Việt. Không đổi endpoint, field, công thức hay `error.type`. | User yêu cầu ở FSRS-AND-03. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |
 | 1.7.3 | 2026-12-25 | **FSRS-BE-08 (chỉ tài liệu):** đối chiếu mục 16 với database dev. Thêm `users.auth_version`; sửa lý do của `users.password_changed_at` cho khớp §4.1; ghi đúng cách bảo đảm duy nhất của `device_tokens` và `user_round_progress`; liệt kê sáu bảng đã có mà mục 16 chưa nêu. Ghi rõ backend FSRS không còn phần 🚧. Không đổi endpoint, field, công thức, migration hay `error.type`. | User yêu cầu bổ sung `auth_version` và đối chiếu mục 16 ở FSRS-BE-08. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |
 | 1.7.2 | 2026-12-24 | **FSRS-EV-01 (chỉ tài liệu):** bổ sung bằng chứng trên dữ liệu Anki thật cho F8 (§1.3), quyết định giữ nguyên. Không đổi endpoint, field, công thức, tham số mặc định, migration hay `error.type`. | User yêu cầu bổ sung bằng chứng cho F8 ở FSRS-EV-01. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |
 | 1.7.1 | 2026-12-24 | **FSRS-BE-07 (chỉ tài liệu):** giữ nguyên quyết định F8, ghi rõ lý do và nơi đặt bộ tối ưu offline (§1.3). Không đổi endpoint, field, công thức, migration hay `error.type`. | User yêu cầu sửa lý do F8 ở FSRS-BE-07. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |

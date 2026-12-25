@@ -60,6 +60,8 @@ import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryRoute
 import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryViewModel
 import com.nhom21.english_learning_app.features.flashcard.FlashcardReviewRoute
 import com.nhom21.english_learning_app.features.flashcard.FlashcardViewModel
+import com.nhom21.english_learning_app.features.flashcard.WordMemoryRoute
+import com.nhom21.english_learning_app.features.flashcard.WordMemoryViewModel
 import com.nhom21.english_learning_app.features.round.RoundRoute
 import com.nhom21.english_learning_app.features.progress.ProgressRoute
 
@@ -246,7 +248,8 @@ fun AppNavHost(
                             onLesson = {
                                 navController.popBackStack(FlashcardLibrary, inclusive = true)
                                 navController.selectMainTab(MainTab.LESSON)
-                            })
+                            },
+                            onWordClick = { navController.openWordMemory(it.id) })
                     }
                 },
                 flashcardReview = {
@@ -266,6 +269,14 @@ fun AppNavHost(
                                 mainEntry?.savedStateHandle?.set(PROFILE_DIRTY_OWNER, owner)
                             }
                         })
+                },
+                wordMemory = {
+                    val library = remember {
+                        navController.previousBackStackEntry?.takeIf { it.destination.hasRoute<FlashcardLibrary>() }
+                    }
+                    val libraryViewModel = library?.let { hiltViewModel<FlashcardLibraryViewModel>(it) }
+                    WordMemoryRoute(hiltViewModel<WordMemoryViewModel>(), onBack = navController::closeWordMemory,
+                        onWordGone = { owner -> libraryViewModel?.markWordGone(owner) })
                 },
                 vocabularyQuizSetup = {
                     VocabularyQuizRoute(
@@ -496,6 +507,16 @@ private fun NavHostController.openFromHome(destination: Any) {
     if (currentDestination?.hasRoute<Home>() == true) {
         navigate(destination) { launchSingleTop = true }
     }
+}
+
+/** A second tap, on this word or another one, arrives before the library has left the screen. */
+internal fun NavHostController.openWordMemory(vocabularyId: String) {
+    if (currentDestination?.hasRoute<FlashcardLibrary>() == true) navigate(WordMemoryPage(vocabularyId)) { launchSingleTop = true }
+}
+
+/** A second tap on Back must not leave the library too. */
+internal fun NavHostController.closeWordMemory() {
+    if (currentDestination?.hasRoute<WordMemoryPage>() == true) popBackStack()
 }
 
 private fun NavHostController.openGrammarCatalog(mode: GrammarListMode) {

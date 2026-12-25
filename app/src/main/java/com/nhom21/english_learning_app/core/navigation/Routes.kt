@@ -53,6 +53,10 @@ data object FlashcardLibrary
 @Serializable
 data object FlashcardReview
 
+/** Only the ID: everything on that screen comes from the server. */
+@Serializable
+internal data class WordMemoryPage(val vocabularyId: String)
+
 @Serializable
 data object VocabularyQuizSetup
 
