@@ -1,0 +1,897 @@
+{
+  "notice": "Offline research on real Anki histories. Measures prediction, not learning.",
+  "dataset": "open-spaced-repetition/anki-revlogs-10k",
+  "revision": "75299740cff05894ef42d7ad990666691efdd2da",
+  "planSha256": "cdcbeed71db7d89dca7fe6512b5424806e321efefc6743e6066b5fa372b1adbf",
+  "configSha256": "dc91e2762de05d1d477aa8a8e5a441ae0dab82921a2fa1845cf34b3590ed9da1",
+  "sm2Variant": "power/all/scaled",
+  "lam": 0.0078125,
+  "settings": {
+    "seed": 20261224,
+    "tune_users": 20,
+    "report_users": 50,
+    "max_reviews": 100000,
+    "min_scored_train": 1000,
+    "min_scored_test": 200,
+    "lambdas": [
+      0.5,
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "max_lambda_extensions": 3,
+    "review_levels": [
+      100,
+      500,
+      2000,
+      10000
+    ],
+    "resamples": 10000,
+    "checked_cards": 3
+  },
+  "environment": {
+    "python": "3.14.6",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pyarrow": "27.0.0"
+  },
+  "filters": {
+    "groups": {
+      "tuning": {
+        "users": 20,
+        "raw_cards": 179300,
+        "raw_reviews": 1395521,
+        "compared_days": 1216221,
+        "different_days": 0,
+        "cards_without_start": 0,
+        "reviews_without_start": 0,
+        "resets": 0,
+        "invalid_ratings": 0,
+        "reviews_after_invalid_start": 0,
+        "clean_cards": 179300,
+        "clean_reviews": 1395521,
+        "kept_cards": 136093,
+        "kept_reviews": 906148,
+        "scoredTrain": 412978,
+        "scoredTest": 102102,
+        "differentDayShare": 0.0,
+        "usersOverDayLimit": [],
+        "cappedUsers": [
+          "C07",
+          "C11",
+          "C12",
+          "C18",
+          "C19"
+        ]
+      },
+      "report": {
+        "users": 50,
+        "raw_cards": 425444,
+        "raw_reviews": 3236234,
+        "compared_days": 2810790,
+        "different_days": 0,
+        "cards_without_start": 0,
+        "reviews_without_start": 0,
+        "resets": 0,
+        "invalid_ratings": 0,
+        "reviews_after_invalid_start": 0,
+        "clean_cards": 425444,
+        "clean_reviews": 3236234,
+        "kept_cards": 328906,
+        "kept_reviews": 2216258,
+        "scoredTrain": 991335,
+        "scoredTest": 277547,
+        "differentDayShare": 0.0,
+        "usersOverDayLimit": [],
+        "cappedUsers": [
+          "U16",
+          "U21",
+          "U29",
+          "U32",
+          "U34",
+          "U35",
+          "U37",
+          "U41",
+          "U42",
+          "U47",
+          "U48",
+          "U49"
+        ]
+      }
+    },
+    "replaced": [
+      {
+        "code": "U47",
+        "scoredTrain": 1415,
+        "scoredTest": 111
+      },
+      {
+        "code": "U47",
+        "scoredTrain": 844,
+        "scoredTest": 576
+      }
+    ]
+  },
+  "methods": {
+    "AVG": {
+      "logLoss": {
+        "users": 50,
+        "mean": 0.43007055489507245,
+        "ci95": [
+          0.3576275089677493,
+          0.504782497725769
+        ]
+      },
+      "calibrationError": {
+        "users": 50,
+        "mean": 0.06743258074766291,
+        "ci95": [
+          0.04489999893095726,
+          0.09563284625697223
+        ]
+      },
+      "auc": {
+        "users": 50,
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ]
+      },
+      "usersWithoutAuc": 0,
+      "logLossPerReview": 0.3854616114944455
+    },
+    "SM2": {
+      "logLoss": {
+        "users": 50,
+        "mean": 0.41780077396349585,
+        "ci95": [
+          0.35691874255582356,
+          0.47726480071986804
+        ]
+      },
+      "calibrationError": {
+        "users": 50,
+        "mean": 0.08846221390595675,
+        "ci95": [
+          0.0695706812761751,
+          0.10973730331217438
+        ]
+      },
+      "auc": {
+        "users": 50,
+        "mean": 0.5883270747762264,
+        "ci95": [
+          0.5582072053971554,
+          0.6172930824816107
+        ]
+      },
+      "usersWithoutAuc": 0,
+      "logLossPerReview": 0.3774107673653397
+    },
+    "FSRS-D": {
+      "logLoss": {
+        "users": 50,
+        "mean": 0.3965195146706305,
+        "ci95": [
+          0.3429719110668732,
+          0.4493646407307898
+        ]
+      },
+      "calibrationError": {
+        "users": 50,
+        "mean": 0.08809902011622965,
+        "ci95": [
+          0.0697618953930351,
+          0.10782733995455904
+        ]
+      },
+      "auc": {
+        "users": 50,
+        "mean": 0.6627317146449768,
+        "ci95": [
+          0.629850796974403,
+          0.6920992383303751
+        ]
+      },
+      "usersWithoutAuc": 0,
+      "logLossPerReview": 0.3384760970533922
+    },
+    "FSRS-O": {
+      "logLoss": {
+        "users": 50,
+        "mean": 0.3747784825826691,
+        "ci95": [
+          0.31873277423363755,
+          0.42925830225234557
+        ]
+      },
+      "calibrationError": {
+        "users": 50,
+        "mean": 0.0625532955401245,
+        "ci95": [
+          0.04600986951939589,
+          0.08231252901710111
+        ]
+      },
+      "auc": {
+        "users": 50,
+        "mean": 0.6817615585780931,
+        "ci95": [
+          0.6510871417052291,
+          0.7087821010149826
+        ]
+      },
+      "usersWithoutAuc": 0,
+      "logLossPerReview": 0.32675833971846313
+    }
+  },
+  "comparisons": [
+    {
+      "first": "FSRS-D",
+      "second": "SM2",
+      "users": 50,
+      "mean": -0.021281259292865326,
+      "ci95": [
+        -0.04085950720224343,
+        -0.0015149461803741578
+      ],
+      "firstBetterShare": 0.66,
+      "verdict": "better"
+    },
+    {
+      "first": "FSRS-O",
+      "second": "FSRS-D",
+      "users": 50,
+      "mean": -0.021741032087961444,
+      "ci95": [
+        -0.036998937686875774,
+        -0.006046637998490108
+      ],
+      "firstBetterShare": 0.74,
+      "verdict": "better"
+    },
+    {
+      "first": "FSRS-D",
+      "second": "AVG",
+      "users": 50,
+      "mean": -0.03355104022444193,
+      "ci95": [
+        -0.07144707450826299,
+        -7.547572044949252e-05
+      ],
+      "firstBetterShare": 0.64,
+      "verdict": "better"
+    }
+  ],
+  "sm2Variants": [
+    {
+      "variant": "power/all/raw",
+      "logLoss": {
+        "users": 50,
+        "mean": 0.4740853900500093,
+        "ci95": [
+          0.40759630450029927,
+          0.543507042776743
+        ]
+      },
+      "fsrsDefaultMinusThis": {
+        "users": 50,
+        "mean": -0.07756587537937877,
+        "ci95": [
+          -0.10760840291050335,
+          -0.05074858578160771
+        ],
+        "firstBetterShare": 0.84,
+        "verdict": "better"
+      },
+      "medianScale": 1.0,
+      "scalesAtLimit": 0,
+      "cappedReviews": 890
+    },
+    {
+      "variant": "exp/all/raw",
+      "logLoss": {
+        "users": 50,
+        "mean": 0.9594375634281307,
+        "ci95": [
+          0.7453777103491442,
+          1.188933037163284
+        ]
+      },
+      "fsrsDefaultMinusThis": {
+        "users": 50,
+        "mean": -0.5629180487575001,
+        "ci95": [
+          -0.7806346561426806,
+          -0.36521254819146737
+        ],
+        "firstBetterShare": 0.94,
+        "verdict": "better"
+      },
+      "medianScale": 1.0,
+      "scalesAtLimit": 0,
+      "cappedReviews": 890
+    },
+    {
+      "variant": "power/daily/raw",
+      "logLoss": {
+        "users": 50,
+        "mean": 0.46027333370780626,
+        "ci95": [
+          0.4061616701392954,
+          0.5155937255120805
+        ]
+      },
+      "fsrsDefaultMinusThis": {
+        "users": 50,
+        "mean": -0.06375381903717568,
+        "ci95": [
+          -0.08439142073142247,
+          -0.04449345024664694
+        ],
+        "firstBetterShare": 0.88,
+        "verdict": "better"
+      },
+      "medianScale": 1.0,
+      "scalesAtLimit": 0,
+      "cappedReviews": 610
+    },
+    {
+      "variant": "exp/daily/raw",
+      "logLoss": {
+        "users": 50,
+        "mean": 1.2035803462001262,
+        "ci95": [
+          0.9088516912584317,
+          1.533334459871682
+        ]
+      },
+      "fsrsDefaultMinusThis": {
+        "users": 50,
+        "mean": -0.8070608315294954,
+        "ci95": [
+          -1.1299976645876688,
+          -0.5255196208553833
+        ],
+        "firstBetterShare": 0.94,
+        "verdict": "better"
+      },
+      "medianScale": 1.0,
+      "scalesAtLimit": 0,
+      "cappedReviews": 610
+    },
+    {
+      "variant": "power/all/scaled",
+      "logLoss": {
+        "users": 50,
+        "mean": 0.41780077396349585,
+        "ci95": [
+          0.35691874255582356,
+          0.47726480071986804
+        ]
+      },
+      "fsrsDefaultMinusThis": {
+        "users": 50,
+        "mean": -0.021281259292865326,
+        "ci95": [
+          -0.04085950720224343,
+          -0.0015149461803741578
+        ],
+        "firstBetterShare": 0.66,
+        "verdict": "better"
+      },
+      "medianScale": 0.5696659516164455,
+      "scalesAtLimit": 4,
+      "cappedReviews": 890
+    },
+    {
+      "variant": "exp/all/scaled",
+      "logLoss": {
+        "users": 50,
+        "mean": 0.6359109941301625,
+        "ci95": [
+          0.5079222413153937,
+          0.7739261860593674
+        ]
+      },
+      "fsrsDefaultMinusThis": {
+        "users": 50,
+        "mean": -0.2393914794595319,
+        "ci95": [
+          -0.34436080059209007,
+          -0.14708038525442335
+        ],
+        "firstBetterShare": 0.86,
+        "verdict": "better"
+      },
+      "medianScale": 1.8678197231125337,
+      "scalesAtLimit": 3,
+      "cappedReviews": 890
+    },
+    {
+      "variant": "power/daily/scaled",
+      "logLoss": {
+        "users": 50,
+        "mean": 0.4199968519241344,
+        "ci95": [
+          0.3571362346030913,
+          0.4835489671141533
+        ]
+      },
+      "fsrsDefaultMinusThis": {
+        "users": 50,
+        "mean": -0.023477337253503806,
+        "ci95": [
+          -0.04768248397746298,
+          -0.0009961193279387145
+        ],
+        "firstBetterShare": 0.64,
+        "verdict": "better"
+      },
+      "medianScale": 1.4697688959194555,
+      "scalesAtLimit": 4,
+      "cappedReviews": 610
+    },
+    {
+      "variant": "exp/daily/scaled",
+      "logLoss": {
+        "users": 50,
+        "mean": 0.6368556779066502,
+        "ci95": [
+          0.5098480217108694,
+          0.7737888179526617
+        ]
+      },
+      "fsrsDefaultMinusThis": {
+        "users": 50,
+        "mean": -0.24033616323601975,
+        "ci95": [
+          -0.34734213372043654,
+          -0.14804823324646424
+        ],
+        "firstBetterShare": 0.82,
+        "verdict": "better"
+      },
+      "medianScale": 4.5206494724411375,
+      "scalesAtLimit": 3,
+      "cappedReviews": 610
+    }
+  ],
+  "optimizerFallbacks": 1,
+  "reviewsNeeded": {
+    "smallestLevelBetterFromThereOn": null,
+    "levels": [
+      {
+        "reviews": 100,
+        "users": 50,
+        "mean": 0.08345743234237339,
+        "ci95": [
+          0.04127873329806934,
+          0.13315713201799026
+        ],
+        "firstBetterShare": 0.22,
+        "verdict": "worse",
+        "meanFitted": 0.4799769470130038,
+        "meanDefault": 0.3965195146706305,
+        "worstUser": 0.8463089011743724,
+        "fallbacks": 1
+      },
+      {
+        "reviews": 500,
+        "users": 50,
+        "mean": 0.03492599922370374,
+        "ci95": [
+          -0.004433849925706731,
+          0.09399553765258598
+        ],
+        "firstBetterShare": 0.38,
+        "verdict": "no clear difference",
+        "meanFitted": 0.4314455138943342,
+        "meanDefault": 0.3965195146706305,
+        "worstUser": 1.2323535642158268,
+        "fallbacks": 0
+      },
+      {
+        "reviews": 2000,
+        "users": 45,
+        "mean": 0.02065758686255143,
+        "ci95": [
+          -0.014995916657613536,
+          0.06889548637664589
+        ],
+        "firstBetterShare": 0.4888888888888889,
+        "verdict": "no clear difference",
+        "meanFitted": 0.4112700498164892,
+        "meanDefault": 0.39061246295393764,
+        "worstUser": 0.8465118418110872,
+        "fallbacks": 0
+      },
+      {
+        "reviews": 10000,
+        "users": 25,
+        "mean": 0.03434656977532832,
+        "ci95": [
+          0.003841967436432031,
+          0.07185216886017076
+        ],
+        "firstBetterShare": 0.36,
+        "verdict": "worse",
+        "meanFitted": 0.4086072817830781,
+        "meanDefault": 0.37426071200774985,
+        "worstUser": 0.3118629233101208,
+        "fallbacks": 1
+      }
+    ],
+    "sameUsersAtEveryLevel": [
+      {
+        "reviews": 100,
+        "users": 25,
+        "mean": 0.12215400285429062,
+        "ci95": [
+          0.05585775526410664,
+          0.20700455253191039
+        ],
+        "firstBetterShare": 0.2,
+        "verdict": "worse",
+        "meanFitted": 0.4964147148620405,
+        "meanDefault": 0.37426071200774985,
+        "worstUser": 0.8463089011743724,
+        "fallbacks": 0
+      },
+      {
+        "reviews": 500,
+        "users": 25,
+        "mean": 0.0720376035309025,
+        "ci95": [
+          0.009182605581037681,
+          0.18107533799469414
+        ],
+        "firstBetterShare": 0.28,
+        "verdict": "worse",
+        "meanFitted": 0.4462983155386523,
+        "meanDefault": 0.37426071200774985,
+        "worstUser": 1.2323535642158268,
+        "fallbacks": 0
+      },
+      {
+        "reviews": 2000,
+        "users": 25,
+        "mean": 0.05783897176547029,
+        "ci95": [
+          0.003267503189461052,
+          0.141718383222323
+        ],
+        "firstBetterShare": 0.36,
+        "verdict": "worse",
+        "meanFitted": 0.43209968377322006,
+        "meanDefault": 0.37426071200774985,
+        "worstUser": 0.8465118418110872,
+        "fallbacks": 0
+      },
+      {
+        "reviews": 10000,
+        "users": 25,
+        "mean": 0.03434656977532832,
+        "ci95": [
+          0.003841967436432031,
+          0.07185216886017076
+        ],
+        "firstBetterShare": 0.36,
+        "verdict": "worse",
+        "meanFitted": 0.4086072817830781,
+        "meanDefault": 0.37426071200774985,
+        "worstUser": 0.3118629233101208,
+        "fallbacks": 1
+      }
+    ]
+  },
+  "shuffledLabels": [
+    {
+      "method": "SM2",
+      "users": 50,
+      "mean": 0.1010790953309706,
+      "ci95": [
+        0.0826009738305215,
+        0.11985078294526096
+      ],
+      "firstBetterShare": 0.0,
+      "verdict": "worse",
+      "leakSuspected": false
+    },
+    {
+      "method": "FSRS-D",
+      "users": 50,
+      "mean": 0.1143627790766793,
+      "ci95": [
+        0.09507243358649982,
+        0.13553119211702622
+      ],
+      "firstBetterShare": 0.0,
+      "verdict": "worse",
+      "leakSuspected": false
+    },
+    {
+      "method": "FSRS-O",
+      "users": 50,
+      "mean": 0.03307450028868219,
+      "ci95": [
+        0.02586283124846782,
+        0.04107999846655432
+      ],
+      "firstBetterShare": 0.0,
+      "verdict": "worse",
+      "leakSuspected": false
+    }
+  ],
+  "unusualUsers": {
+    "fsrsBest": [
+      {
+        "code": "U22",
+        "cards": 11225,
+        "reviews": 69199,
+        "scoredTest": 8614,
+        "recallTrain": 0.9167366178084846,
+        "recallTest": 0.4210587415834688,
+        "medianDaysTest": 2.0,
+        "sameDayShare": 0.31714216717839033,
+        "hardShare": 0.1706238529458518,
+        "easyShare": 0.03692249888004162,
+        "fsrsDefaultMinusSm2": -0.23955815470965247
+      },
+      {
+        "code": "U08",
+        "cards": 13510,
+        "reviews": 51890,
+        "scoredTest": 408,
+        "recallTrain": 0.31966904851447914,
+        "recallTest": 0.7205882352941176,
+        "medianDaysTest": 1.0,
+        "sameDayShare": 0.7815268368942158,
+        "hardShare": 0.043283869724417036,
+        "easyShare": 0.0032183465022162265,
+        "fsrsDefaultMinusSm2": -0.1498363209151456
+      },
+      {
+        "code": "U47",
+        "cards": 21377,
+        "reviews": 99997,
+        "scoredTest": 14763,
+        "recallTrain": 0.9547313652931193,
+        "recallTest": 0.8690645532750796,
+        "medianDaysTest": 10.0,
+        "sameDayShare": 0.35507504451793437,
+        "hardShare": 0.03861115833475004,
+        "easyShare": 0.016510495314859444,
+        "fsrsDefaultMinusSm2": -0.13875669908476224
+      }
+    ],
+    "fsrsWorst": [
+      {
+        "code": "U26",
+        "cards": 6443,
+        "reviews": 13744,
+        "scoredTest": 1465,
+        "recallTrain": 0.9781539067112773,
+        "recallTest": 0.9979522184300341,
+        "medianDaysTest": 26.0,
+        "sameDayShare": 0.1034104917134639,
+        "hardShare": 0.1485011641443539,
+        "easyShare": 0.0018917345750873108,
+        "fsrsDefaultMinusSm2": 0.18357823332413786
+      },
+      {
+        "code": "U14",
+        "cards": 3824,
+        "reviews": 13616,
+        "scoredTest": 1981,
+        "recallTrain": 0.9793270601653835,
+        "recallTest": 0.9984856133266027,
+        "medianDaysTest": 42.0,
+        "sameDayShare": 0.08139297385620915,
+        "hardShare": 0.04222972972972973,
+        "easyShare": 0.8379112808460635,
+        "fsrsDefaultMinusSm2": 0.12918740377451235
+      },
+      {
+        "code": "U38",
+        "cards": 1067,
+        "reviews": 6996,
+        "scoredTest": 855,
+        "recallTrain": 0.7014388489208633,
+        "recallTest": 0.7309941520467836,
+        "medianDaysTest": 3.0,
+        "sameDayShare": 0.29313543599257885,
+        "hardShare": 0.2692967409948542,
+        "easyShare": 0.10663236134934248,
+        "fsrsDefaultMinusSm2": 0.09748907641252513
+      }
+    ]
+  },
+  "calibrationCurve": {
+    "SM2": [
+      {
+        "predicted": 0.3704510494850016,
+        "observed": 0.4467956252776459,
+        "share": 0.09999939987803357
+      },
+      {
+        "predicted": 0.5861790758751624,
+        "observed": 0.6917673985465933,
+        "share": 0.09999691884690977
+      },
+      {
+        "predicted": 0.6881513150598303,
+        "observed": 0.7319089888974059,
+        "share": 0.10000521983154885
+      },
+      {
+        "predicted": 0.7674321046055627,
+        "observed": 0.7846552983377627,
+        "share": 0.09999695579359794
+      },
+      {
+        "predicted": 0.832336122050407,
+        "observed": 0.8423872814295937,
+        "share": 0.10000762669770498
+      },
+      {
+        "predicted": 0.8859023917939838,
+        "observed": 0.8343795426064905,
+        "share": 0.09999597689886802
+      },
+      {
+        "predicted": 0.928544374245931,
+        "observed": 0.9240504365483776,
+        "share": 0.10000320808525608
+      },
+      {
+        "predicted": 0.9584252808042669,
+        "observed": 0.9182419397640273,
+        "share": 0.09999444108780021
+      },
+      {
+        "predicted": 0.9836463363126251,
+        "observed": 0.9560678207791579,
+        "share": 0.09999948168248222
+      },
+      {
+        "predicted": 0.9967776217631735,
+        "observed": 0.981082641445592,
+        "share": 0.10000077119779839
+      }
+    ],
+    "FSRS-D": [
+      {
+        "predicted": 0.4330923163716177,
+        "observed": 0.404803770962597,
+        "share": 0.09999933296311318
+      },
+      {
+        "predicted": 0.6257305107232801,
+        "observed": 0.6352871012306549,
+        "share": 0.10000526368181788
+      },
+      {
+        "predicted": 0.7299978951004464,
+        "observed": 0.7382940249066794,
+        "share": 0.09999986322860067
+      },
+      {
+        "predicted": 0.8034597547568657,
+        "observed": 0.8134857274948958,
+        "share": 0.09999794045484688
+      },
+      {
+        "predicted": 0.8580954519008672,
+        "observed": 0.8393183193040482,
+        "share": 0.10000467662958783
+      },
+      {
+        "predicted": 0.8950078417617137,
+        "observed": 0.904919119475556,
+        "share": 0.09999231688204385
+      },
+      {
+        "predicted": 0.9217559253734032,
+        "observed": 0.9128575516686775,
+        "share": 0.1000009723176269
+      },
+      {
+        "predicted": 0.942391919971139,
+        "observed": 0.9407810102746944,
+        "share": 0.09999978183880369
+      },
+      {
+        "predicted": 0.9521434049548596,
+        "observed": 0.9534772256744775,
+        "share": 0.10000036824659009
+      },
+      {
+        "predicted": 0.9769057111529399,
+        "observed": 0.9681272959414167,
+        "share": 0.099999483756969
+      }
+    ],
+    "FSRS-O": [
+      {
+        "predicted": 0.25432627789711504,
+        "observed": 0.36063658596547565,
+        "share": 0.09999756463724338
+      },
+      {
+        "predicted": 0.5660608964266743,
+        "observed": 0.5733543060646591,
+        "share": 0.09999452601680926
+      },
+      {
+        "predicted": 0.7207737448898476,
+        "observed": 0.7541996426182105,
+        "share": 0.10000685973739472
+      },
+      {
+        "predicted": 0.8141132404377661,
+        "observed": 0.8008087112834525,
+        "share": 0.10000458727420733
+      },
+      {
+        "predicted": 0.8738642122065872,
+        "observed": 0.8697164715763411,
+        "share": 0.09999982603184251
+      },
+      {
+        "predicted": 0.9154989224842182,
+        "observed": 0.9129499932160672,
+        "share": 0.0999969245916301
+      },
+      {
+        "predicted": 0.9458496738122534,
+        "observed": 0.9206339691557078,
+        "share": 0.1000042428358643
+      },
+      {
+        "predicted": 0.9676102686468215,
+        "observed": 0.9533679894807909,
+        "share": 0.0999924077397879
+      },
+      {
+        "predicted": 0.9819048919321571,
+        "observed": 0.9790887302825747,
+        "share": 0.10000260608321529
+      },
+      {
+        "predicted": 0.9963914385230114,
+        "observed": 0.9865673878496688,
+        "share": 0.10000045505200515
+      }
+    ]
+  },
+  "scalarCheck": [
+    {
+      "code": "U30",
+      "reviews": 11,
+      "scoredTestReviews": 5,
+      "largestRecallDifference": 0.0,
+      "largestIntervalDifference": 0,
+      "largestLossDifference": 0.0
+    },
+    {
+      "code": "U36",
+      "reviews": 56,
+      "scoredTestReviews": 12,
+      "largestRecallDifference": 1.1102230246251565e-16,
+      "largestIntervalDifference": 0,
+      "largestLossDifference": 1.1102230246251565e-16
+    },
+    {
+      "code": "U47",
+      "reviews": 14,
+      "scoredTestReviews": 8,
+      "largestRecallDifference": 1.1102230246251565e-16,
+      "largestIntervalDifference": 0,
+      "largestLossDifference": 4.440892098500626e-16
+    }
+  ]
+}
