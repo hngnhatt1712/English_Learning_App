@@ -61,7 +61,7 @@ Kiểm ngày 2026-12-25 trên database phát triển.
 
 | Bộ | Kết quả |
 |---|---|
-| Backend, 4 tiến trình, có PostgreSQL | 3.257 đạt, 0 hỏng, 0 bỏ qua, khoảng 16 phút trên máy đang bận |
+| Backend, 4 tiến trình, có PostgreSQL | 3.258 đạt, 0 hỏng, 0 bỏ qua, khoảng 11 phút |
 | Nghiên cứu (`research/`) | 145 đạt, 0 hỏng, 0 bỏ qua |
 
 Cách chạy: [running-tests.md](../../backend/running-tests.md).

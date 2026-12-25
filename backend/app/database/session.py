@@ -11,6 +11,7 @@ engine = create_engine(
     pool_pre_ping=True,     # tự bỏ connection chết 
     pool_size=5,
     max_overflow=10,
+    hide_parameters=True,   # lỗi SQL được ghi vào log, không kèm email hay mật khẩu đã băm
 )
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
