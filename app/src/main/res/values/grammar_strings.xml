@@ -77,16 +77,11 @@
     <string name="grammar_quiz_unknown">Couldn’t confirm submission. This quiz may already be recorded.</string>
     <string name="grammar_quiz_back_to_list">Back to quiz list</string>
     <string name="grammar_quiz_submitted">Quiz submitted</string>
-    <string name="grammar_quiz_official_score">%1$s%%</string>
-    <string name="grammar_quiz_correct_count">%1$d of %2$d correct</string>
     <string name="grammar_quiz_exit_title">Leave this quiz?</string>
     <string name="grammar_quiz_exit_body">Your answers in this quiz will be lost.</string>
-    <string name="grammar_quiz_completed">Quiz complete!</string>
-    <string name="grammar_quiz_retake">Try again</string>
     <string name="grammar_quiz_review">Review answers</string>
     <string name="grammar_quiz_result_unavailable">This quiz result is no longer available here.</string>
     <string name="grammar_quiz_refresh_error">Couldn’t update the quiz list. Your last scores are still shown.</string>
-    <string name="grammar_review_counts">%1$d incorrect · %2$d unanswered</string>
     <string name="grammar_review_number">Question %1$d</string>
     <string name="grammar_review_unanswered">Unanswered</string>
     <string name="grammar_review_answer_unavailable">Answer unavailable</string>

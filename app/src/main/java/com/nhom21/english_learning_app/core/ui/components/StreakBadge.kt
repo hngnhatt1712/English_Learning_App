@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -127,9 +125,6 @@ fun StreakBadge(
                 },
             )
             Text(displayedCount.toString(), style = OwlaType.h2, color = colors.ink)
-            if (highlighted) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = colors.ink, modifier = Modifier.size(16.dp))
-            }
         }
     }
 }

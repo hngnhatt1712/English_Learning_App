@@ -223,7 +223,7 @@ private fun TotalStars(progress: Progress) {
                 Text(countPair(progress.totalStars, progress.maxStars), style = OwlaType.display)
             }
         }
-        ProgressPill(progress.totalStars, progress.maxStars, null, null, tone = ProgressPillTone.Secondary)
+        ProgressPill(progress.totalStars, progress.maxStars, null, tone = ProgressPillTone.Secondary)
     }
 }
 
@@ -272,7 +272,7 @@ private fun LevelCard(level: LevelProgress, expanded: Boolean, onToggle: () -> U
                     stringResource(statusLabel(level.status)) + " · " + percentLabel(level.progressPercent),
                     style = OwlaType.body,
                 )
-                ProgressPill(level.stars, level.maxStars, null, null)
+                ProgressPill(level.stars, level.maxStars, null)
             }
         }
         if (expanded) {
@@ -294,7 +294,6 @@ private fun LevelCard(level: LevelProgress, expanded: Boolean, onToggle: () -> U
                         ProgressPill(
                             topic.roundsCompleted, topic.roundsTotal,
                             stringResource(R.string.progress_rounds, topic.roundsCompleted, topic.roundsTotal),
-                            null,
                         )
                     }
                 }
@@ -339,7 +338,7 @@ private fun PracticeStatistics(progress: Progress, onReview: () -> Unit) {
         SectionTitle(R.string.progress_grammar)
         ProgressCard {
             StatRow(stringResource(R.string.progress_grammar_attempted), countPair(grammar.lessonsAttempted, grammar.lessonsTotal))
-            ProgressPill(grammar.lessonsAttempted, grammar.lessonsTotal, null, null)
+            ProgressPill(grammar.lessonsAttempted, grammar.lessonsTotal, null)
             StatRow(
                 stringResource(R.string.progress_grammar_average),
                 grammar.averageBestScorePercent?.let { percentLabel(it) } ?: stringResource(R.string.progress_no_result),

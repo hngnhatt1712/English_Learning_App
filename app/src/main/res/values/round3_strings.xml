@@ -42,7 +42,5 @@
     <string name="round3_exit_body">Tiến độ của lượt này sẽ mất khi bạn thoát.</string>
     <string name="round3_view_result">Xem kết quả</string>
     <string name="round3_repair_action">Sửa lỗi</string>
-    <string name="round3_passed">Đạt yêu cầu</string>
-    <string name="round3_failed">Chưa đạt yêu cầu</string>
     <string name="round3_repaired">Đã sửa %1$d/%2$d lỗi</string>
 </resources>

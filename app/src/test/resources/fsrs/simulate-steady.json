@@ -1,0 +1,414 @@
+{
+  "status": true,
+  "message": "OK",
+  "data": {
+    "targetRetention": 0.9,
+    "fsrs": {
+      "reviews": [
+        {
+          "day": 0,
+          "rating": "good",
+          "predictedRetrievability": null,
+          "stability": 2.31,
+          "difficulty": 2.12,
+          "intervalDays": 2,
+          "nextReviewDay": 2
+        },
+        {
+          "day": 2,
+          "rating": "good",
+          "predictedRetrievability": 0.9095,
+          "stability": 10.96,
+          "difficulty": 2.11,
+          "intervalDays": 11,
+          "nextReviewDay": 13
+        },
+        {
+          "day": 13,
+          "rating": "good",
+          "predictedRetrievability": 0.8998,
+          "stability": 46.28,
+          "difficulty": 2.1,
+          "intervalDays": 46,
+          "nextReviewDay": 59
+        },
+        {
+          "day": 59,
+          "rating": "good",
+          "predictedRetrievability": 0.9004,
+          "stability": 162.86,
+          "difficulty": 2.1,
+          "intervalDays": 163,
+          "nextReviewDay": 222
+        }
+      ],
+      "segments": [
+        {
+          "startDay": 0,
+          "endDay": 2,
+          "points": [
+            {
+              "day": 0,
+              "retrievability": 1.0
+            },
+            {
+              "day": 1,
+              "retrievability": 0.9468
+            },
+            {
+              "day": 2,
+              "retrievability": 0.9095
+            }
+          ]
+        },
+        {
+          "startDay": 2,
+          "endDay": 13,
+          "points": [
+            {
+              "day": 2,
+              "retrievability": 1.0
+            },
+            {
+              "day": 3,
+              "retrievability": 0.9869
+            },
+            {
+              "day": 4,
+              "retrievability": 0.975
+            },
+            {
+              "day": 5,
+              "retrievability": 0.964
+            },
+            {
+              "day": 6,
+              "retrievability": 0.9539
+            },
+            {
+              "day": 7,
+              "retrievability": 0.9446
+            },
+            {
+              "day": 8,
+              "retrievability": 0.9359
+            },
+            {
+              "day": 9,
+              "retrievability": 0.9278
+            },
+            {
+              "day": 10,
+              "retrievability": 0.9202
+            },
+            {
+              "day": 11,
+              "retrievability": 0.913
+            },
+            {
+              "day": 12,
+              "retrievability": 0.9062
+            },
+            {
+              "day": 13,
+              "retrievability": 0.8998
+            }
+          ]
+        },
+        {
+          "startDay": 13,
+          "endDay": 59,
+          "points": [
+            {
+              "day": 13,
+              "retrievability": 1.0
+            },
+            {
+              "day": 15,
+              "retrievability": 0.9936
+            },
+            {
+              "day": 16,
+              "retrievability": 0.9905
+            },
+            {
+              "day": 18,
+              "retrievability": 0.9846
+            },
+            {
+              "day": 19,
+              "retrievability": 0.9817
+            },
+            {
+              "day": 21,
+              "retrievability": 0.9761
+            },
+            {
+              "day": 22,
+              "retrievability": 0.9735
+            },
+            {
+              "day": 24,
+              "retrievability": 0.9682
+            },
+            {
+              "day": 25,
+              "retrievability": 0.9657
+            },
+            {
+              "day": 27,
+              "retrievability": 0.9607
+            },
+            {
+              "day": 28,
+              "retrievability": 0.9583
+            },
+            {
+              "day": 30,
+              "retrievability": 0.9537
+            },
+            {
+              "day": 31,
+              "retrievability": 0.9514
+            },
+            {
+              "day": 33,
+              "retrievability": 0.947
+            },
+            {
+              "day": 34,
+              "retrievability": 0.9448
+            },
+            {
+              "day": 36,
+              "retrievability": 0.9406
+            },
+            {
+              "day": 38,
+              "retrievability": 0.9366
+            },
+            {
+              "day": 39,
+              "retrievability": 0.9346
+            },
+            {
+              "day": 41,
+              "retrievability": 0.9307
+            },
+            {
+              "day": 42,
+              "retrievability": 0.9288
+            },
+            {
+              "day": 44,
+              "retrievability": 0.9251
+            },
+            {
+              "day": 45,
+              "retrievability": 0.9233
+            },
+            {
+              "day": 47,
+              "retrievability": 0.9198
+            },
+            {
+              "day": 48,
+              "retrievability": 0.918
+            },
+            {
+              "day": 50,
+              "retrievability": 0.9146
+            },
+            {
+              "day": 51,
+              "retrievability": 0.913
+            },
+            {
+              "day": 53,
+              "retrievability": 0.9097
+            },
+            {
+              "day": 54,
+              "retrievability": 0.9081
+            },
+            {
+              "day": 56,
+              "retrievability": 0.905
+            },
+            {
+              "day": 57,
+              "retrievability": 0.9034
+            },
+            {
+              "day": 59,
+              "retrievability": 0.9004
+            }
+          ]
+        },
+        {
+          "startDay": 59,
+          "endDay": 385,
+          "points": [
+            {
+              "day": 59,
+              "retrievability": 1.0
+            },
+            {
+              "day": 70,
+              "retrievability": 0.9902
+            },
+            {
+              "day": 81,
+              "retrievability": 0.981
+            },
+            {
+              "day": 92,
+              "retrievability": 0.9724
+            },
+            {
+              "day": 102,
+              "retrievability": 0.9651
+            },
+            {
+              "day": 113,
+              "retrievability": 0.9575
+            },
+            {
+              "day": 124,
+              "retrievability": 0.9504
+            },
+            {
+              "day": 135,
+              "retrievability": 0.9436
+            },
+            {
+              "day": 146,
+              "retrievability": 0.9371
+            },
+            {
+              "day": 157,
+              "retrievability": 0.931
+            },
+            {
+              "day": 168,
+              "retrievability": 0.9252
+            },
+            {
+              "day": 179,
+              "retrievability": 0.9196
+            },
+            {
+              "day": 189,
+              "retrievability": 0.9147
+            },
+            {
+              "day": 200,
+              "retrievability": 0.9096
+            },
+            {
+              "day": 211,
+              "retrievability": 0.9047
+            },
+            {
+              "day": 222,
+              "retrievability": 0.8999
+            },
+            {
+              "day": 233,
+              "retrievability": 0.8954
+            },
+            {
+              "day": 244,
+              "retrievability": 0.891
+            },
+            {
+              "day": 255,
+              "retrievability": 0.8868
+            },
+            {
+              "day": 265,
+              "retrievability": 0.8831
+            },
+            {
+              "day": 276,
+              "retrievability": 0.8791
+            },
+            {
+              "day": 287,
+              "retrievability": 0.8753
+            },
+            {
+              "day": 298,
+              "retrievability": 0.8716
+            },
+            {
+              "day": 309,
+              "retrievability": 0.868
+            },
+            {
+              "day": 320,
+              "retrievability": 0.8645
+            },
+            {
+              "day": 331,
+              "retrievability": 0.8611
+            },
+            {
+              "day": 342,
+              "retrievability": 0.8578
+            },
+            {
+              "day": 352,
+              "retrievability": 0.8549
+            },
+            {
+              "day": 363,
+              "retrievability": 0.8518
+            },
+            {
+              "day": 374,
+              "retrievability": 0.8488
+            },
+            {
+              "day": 385,
+              "retrievability": 0.8458
+            }
+          ]
+        }
+      ]
+    },
+    "sm2": {
+      "reviews": [
+        {
+          "day": 0,
+          "rating": "good",
+          "easeFactor": 2.5,
+          "intervalDays": 1,
+          "nextReviewDay": 1
+        },
+        {
+          "day": 2,
+          "rating": "good",
+          "easeFactor": 2.5,
+          "intervalDays": 6,
+          "nextReviewDay": 8
+        },
+        {
+          "day": 13,
+          "rating": "good",
+          "easeFactor": 2.5,
+          "intervalDays": 15,
+          "nextReviewDay": 28
+        },
+        {
+          "day": 59,
+          "rating": "good",
+          "easeFactor": 2.5,
+          "intervalDays": 38,
+          "nextReviewDay": 97
+        }
+      ]
+    }
+  },
+  "error": null
+}

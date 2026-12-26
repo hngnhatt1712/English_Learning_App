@@ -1,0 +1,19 @@
+{
+  "status": true,
+  "message": "OK",
+  "data": {
+    "vocabularyId": "00000000-0000-4000-8000-000000000008",
+    "word": "brother",
+    "meaning": "anh trai / em trai",
+    "targetRetention": 0.9,
+    "memory": null,
+    "memoryLevel": "not_reviewed",
+    "lastReviewedAt": null,
+    "nextReviewAt": "2026-12-24T00:12:32Z",
+    "elapsedDays": null,
+    "intervalDays": null,
+    "curve": [],
+    "history": []
+  },
+  "error": null
+}

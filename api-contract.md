@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | **v1.7.4 — User chốt F1–F10 (FSRS-6) ngày 2026-12-22, G1–G4 và H1–H3 ngày 2026-12-23, H2 mới và I1–I2 ngày 2026-12-24, xem §1.3.** Phần đánh dấu 🚧 là thiết kế đã chốt nhưng **chưa triển khai**; backend FSRS không còn phần nào như vậy, chỉ còn DTO và màn hình Android (§11.5). Từ FSRS-BE-04, `POST /flashcards/review` chạy FSRS-6 và quay về SM-2 được bằng `SRS_ALGORITHM` (§9.4.7). Từ FSRS-BE-05, API trả mức nhớ, khoảng ôn lại và chi tiết trí nhớ của từ. Từ FSRS-BE-06, có API mô phỏng. Chưa có Git PR/approve/merge cho v1.6.0 đến v1.7.4 (§12).<br>**Nền v1.5.4 — đã review kỹ thuật và chốt nội dung Sprint 10 ngày 2026-12-06 theo ủy quyền trực tiếp của User ở S10-BE-13.** Canonical health là GET /health tại root; /api/v1 dành cho nghiệp vụ. Receipt tại docs/backend/sprint-10-be13-review-runtime.md. Không gán phê duyệt của Backend/Android teammate, không tuyên bố Git PR đã mở/approve/merge. Quy trình Git ở §12 chưa được thực hiện. §16.6 và changelog cũ là lịch sử. |
+| **Trạng thái** | **v1.7.5 — User chốt F1–F10 (FSRS-6) ngày 2026-12-22, G1–G4 và H1–H3 ngày 2026-12-23, H2 mới và I1–I2 ngày 2026-12-24, xem §1.3.** Phần đánh dấu 🚧 là thiết kế đã chốt nhưng **chưa triển khai**; backend FSRS không còn phần nào như vậy, chỉ còn DTO và màn hình Android (§11.5). Từ FSRS-BE-04, `POST /flashcards/review` chạy FSRS-6 và quay về SM-2 được bằng `SRS_ALGORITHM` (§9.4.7). Từ FSRS-BE-05, API trả mức nhớ, khoảng ôn lại và chi tiết trí nhớ của từ. Từ FSRS-BE-06, có API mô phỏng. Chưa có Git PR/approve/merge cho v1.6.0 đến v1.7.4 (§12).<br>**Nền v1.5.4 — đã review kỹ thuật và chốt nội dung Sprint 10 ngày 2026-12-06 theo ủy quyền trực tiếp của User ở S10-BE-13.** Canonical health là GET /health tại root; /api/v1 dành cho nghiệp vụ. Receipt tại docs/backend/sprint-10-be13-review-runtime.md. Không gán phê duyệt của Backend/Android teammate, không tuyên bố Git PR đã mở/approve/merge. Quy trình Git ở §12 chưa được thực hiện. §16.6 và changelog cũ là lịch sử. |
 | **Owner** | Project Leader (merge thay đổi sau khi cả Backend Dev và Android Dev review) |
 | **Áp dụng cho** | Backend (FastAPI + Pydantic v2 + SQLAlchemy) · Android (Kotlin + Retrofit + Kotlin Serialization) |
 
@@ -943,7 +943,7 @@ Ví dụ `GET /api/v1/vocabulary/quiz?topicId=8b1dcca7-7d82-4a59-aa2c-0000000000
         "id": "8b1dcca7-7d82-4a59-aa2c-000000000011",
         "order": 1,
         "type": "multiple_choice",
-        "prompt": "Nghĩa của \"hello\" là gì?",
+        "prompt": "hello",
         "imageUrl": null,
         "audioUrl": null,
         "options": [
@@ -961,7 +961,7 @@ Ví dụ `GET /api/v1/vocabulary/quiz?topicId=8b1dcca7-7d82-4a59-aa2c-0000000000
         "id": "8b1dcca7-7d82-4a59-aa2c-000000000012",
         "order": 2,
         "type": "picture_choice",
-        "prompt": "Chọn ảnh minh họa cho cái bắt tay",
+        "prompt": "handshake",
         "imageUrl": null,
         "audioUrl": null,
         "options": [
@@ -979,7 +979,7 @@ Ví dụ `GET /api/v1/vocabulary/quiz?topicId=8b1dcca7-7d82-4a59-aa2c-0000000000
         "id": "8b1dcca7-7d82-4a59-aa2c-000000000013",
         "order": 3,
         "type": "fill_blank",
-        "prompt": "Điền từ còn thiếu",
+        "prompt": "Xin chào, bạn có khỏe không?",
         "imageUrl": null,
         "audioUrl": null,
         "sentence": "___, how are you?",
@@ -1009,7 +1009,7 @@ Ví dụ `GET /api/v1/vocabulary/quiz?topicId=8b1dcca7-7d82-4a59-aa2c-0000000000
         "id": "8b1dcca7-7d82-4a59-aa2c-000000000015",
         "order": 5,
         "type": "fill_blank",
-        "prompt": "Điền từ còn thiếu",
+        "prompt": "Hẹn gặp lại bạn sau.",
         "imageUrl": null,
         "audioUrl": null,
         "sentence": "See you ___.",
@@ -1697,6 +1697,8 @@ Field riêng theo `type` (các field không áp dụng **không xuất hiện** 
 
 Round 4 content convention: for `fill_blank` and `sentence_order`, `prompt` may contain the authored Vietnamese meaning of the sentence; `sentence`/`tokens` remain the English exercise. Older generic instruction prompts may be omitted from the meaning area by Android. `translate` continues to display `sourceText` once. Optional `imageUrl` illustrates any of these types using D24; it may directly cue an answer. No answer fields are exposed and grading is unchanged.
 
+Quy ước nội dung Vocabulary Quiz (từ v1.7.5): `prompt` chỉ chứa nội dung, không lặp lại yêu cầu vì tiêu đề trên client đã nêu yêu cầu theo `type`. `multiple_choice` và `picture_choice` trả đúng từ tiếng Anh cần hỏi. `fill_blank` trả bản dịch tiếng Việt của cả câu đúng, hiện ngay từ đầu và không đổi theo lựa chọn. Câu chưa có bản dịch giữ prompt chung `Complete the sentence.`; client không coi giá trị này là bản dịch và ẩn dòng đó. `translate` giữ nguyên, client chỉ hiển thị `sourceText`. Kiểu dữ liệu của `prompt` không đổi, vẫn bắt buộc và khác rỗng.
+
 ### 8.3. `AnswerDto` (request của `check` / `submit`) và `correctAnswer` (response)
 
 | `type` | Field | Ghi chú |
@@ -1727,7 +1729,7 @@ Option ID, `leftId`, `rightId` và token ID là chuỗi cục bộ của câu h�
 
 ## 9. Business rules do Backend sở hữu
 
-Android **không** tự tính các thứ dưới đây — chỉ hiển thị giá trị Backend trả về (single source of truth, plan §12).
+Android **không** tự tính các thứ dưới đây — chỉ hiển thị giá trị Backend trả về (single source of truth, plan §12). Ngoại lệ duy nhất là sao tạm trong lượt đang làm, xem cuối §9.1.
 
 ### 9.1. Điểm & sao
 
@@ -1751,6 +1753,7 @@ So sánh MỌI ngưỡng bằng SỐ NGUYÊN: correctCount × 100 >= totalQuesti
 - `stars` của Round trong progress = **max** các lần nộp. Làm lại **không giảm** sao.
 - Topic `stars` = tổng sao tốt nhất 5 Round; Level = tổng 3 Topic; `totalStars` tối đa 135.
 - Round 1 (`learn`): có ít nhất 1 thẻ, không còn từ `new` ⇒ 100% ⇒ 3⭐. Không có progress ⇒ `new`; “đã học” = `status != new`. Ghi sao, unlock và streak theo 7.5.1.
+- **Sao tạm trên thanh tiến trình (từ v1.7.5):** trong lúc làm Round, Android được quy đổi kết quả mà server đã chấm thành số sao để hiển thị, dùng đúng bảng và phép so số nguyên ở trên. Tử số là số đơn vị được `POST /questions/{id}/check` trả `isCorrect = true` ở lần trả lời đầu tiên, mẫu số là `totalQuestions` của Round. Round 1 dùng số thẻ đã xử lý trên tổng số thẻ. Câu chưa có kết quả từ server không được tính. Lượt sửa lỗi không cộng thêm sao. Android không tự chấm đáp án, không gửi sao tạm lên server và không dùng nó để mở khóa. `stars` trong kết quả submit luôn là kết quả cuối cùng.
 
 ### 9.2. Unlock & trạng thái
 ```
@@ -2627,6 +2630,7 @@ OR (algorithm = 'sm2' AND stability_after IS NULL
 
 | Phiên bản | Ngày | Thay đổi | Người duyệt |
 |---|---|---|---|
+| 1.7.5 | 2026-12-26 | **Sao tạm và nội dung Vocabulary Quiz:** §9.1 cho phép Android hiển thị sao tạm trong lượt đang làm, tính từ kết quả `check` của server; kết quả submit vẫn là cuối cùng. §8.2 quy ước `prompt` của Vocabulary Quiz chỉ chứa nội dung, `fill_blank` chứa bản dịch tiếng Việt của cả câu; cập nhật ví dụ §7.6. Không đổi endpoint, field, kiểu dữ liệu, cách chấm, migration hay `error.type`. | User chốt phương án sao tạm ngày 2026-12-26. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |
 | 1.7.4 | 2026-12-25 | **FSRS-AND-03 (chỉ tài liệu):** sửa câu về ngôn ngữ ở §11.5 vì màn ôn và kho từ Flashcard đã có tiếng Việt. Không đổi endpoint, field, công thức hay `error.type`. | User yêu cầu ở FSRS-AND-03. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |
 | 1.7.3 | 2026-12-25 | **FSRS-BE-08 (chỉ tài liệu):** đối chiếu mục 16 với database dev. Thêm `users.auth_version`; sửa lý do của `users.password_changed_at` cho khớp §4.1; ghi đúng cách bảo đảm duy nhất của `device_tokens` và `user_round_progress`; liệt kê sáu bảng đã có mà mục 16 chưa nêu. Ghi rõ backend FSRS không còn phần 🚧. Không đổi endpoint, field, công thức, migration hay `error.type`. | User yêu cầu bổ sung `auth_version` và đối chiếu mục 16 ở FSRS-BE-08. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |
 | 1.7.2 | 2026-12-24 | **FSRS-EV-01 (chỉ tài liệu):** bổ sung bằng chứng trên dữ liệu Anki thật cho F8 (§1.3), quyết định giữ nguyên. Không đổi endpoint, field, công thức, tham số mặc định, migration hay `error.type`. | User yêu cầu bổ sung bằng chứng cho F8 ở FSRS-EV-01. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |

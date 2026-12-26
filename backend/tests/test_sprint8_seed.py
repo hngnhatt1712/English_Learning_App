@@ -1,5 +1,6 @@
 """Verify Vocabulary Quiz generation, grading and insert-only transaction behavior."""
 
+import csv
 import re
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
@@ -103,6 +104,22 @@ def test_same_topic_content_and_ids(words: list[seed.Word]) -> None:
                 noise = [value for key, value in tokens.items() if key not in correct_ids]
                 assert len(noise) <= 2 and not set(noise).intersection(word.word.split())
                 assert payload["direction"] == "vi_to_en" and payload["sourceText"] == word.meaning
+
+
+def test_prompts_hold_only_content_and_every_example_is_translated(words: list[seed.Word]) -> None:
+    word = words[0]
+    assert seed.question_prompt("multiple_choice", word) == word.word
+    assert seed.question_prompt("picture_choice", word) == word.word
+    # A sentence without an authored translation keeps the generic prompt that clients hide.
+    assert seed.question_prompt("fill_blank", word) == "Complete the sentence."
+    with sprint5_seed.DATA_FILE.open(encoding="utf-8-sig", newline="") as source:
+        examples = [row["example"] for row in csv.DictReader(source)]
+    translations = seed.example_translations()
+    assert set(translations) == set(examples) and len(examples) == 90
+    for example, translation in translations.items():
+        assert translation == translation.strip() and translation.endswith(".") and "___" not in translation
+        assert not translation.isascii(), translation
+        assert seed.question_prompt("fill_blank", replace(word, example=example)) == translation
 
 
 def test_skip_conditions_and_distractor_fallback(words: list[seed.Word]) -> None:

@@ -40,15 +40,16 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.nhom21.english_learning_app.features.review.ResultScreenContent
+import com.nhom21.english_learning_app.features.review.toResultUiState
 import com.nhom21.english_learning_app.R
-import com.nhom21.english_learning_app.core.ui.components.ProgressPill
-import com.nhom21.english_learning_app.features.review.Round1CompletionScreen
 import com.nhom21.english_learning_app.features.round.components.RoundExitDialog
 import com.nhom21.english_learning_app.features.round.components.RoundFrame
 import com.nhom21.english_learning_app.features.round.components.RoundHeading
 import com.nhom21.english_learning_app.features.round.components.RoundLoadingScreen
 import com.nhom21.english_learning_app.features.round.components.RoundNeutralButton
 import com.nhom21.english_learning_app.features.round.components.RoundPrimaryButton
+import com.nhom21.english_learning_app.features.round.components.RoundStarProgressBar
 import com.nhom21.english_learning_app.ui.theme.roundColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 import kotlinx.coroutines.withTimeoutOrNull
@@ -86,7 +87,9 @@ fun Round1Screen(
 
     when (state) {
         Round1UiState.Loading -> RoundLoadingScreen(requestExit, modifier)
-        is Round1UiState.Completed -> Round1CompletionScreen(state, { leave(onContinue) }, modifier)
+        is Round1UiState.Completed -> ResultScreenContent(
+            state.toResultUiState(), onContinue = { leave(onContinue) }, onRetry = null, modifier = modifier,
+        )
         else -> Round1Content(
             state, onCardAction, onUndo, onAudio, onFinish, onRetry, requestExit, { leave(onExit) },
             modifier, !confirmExit && !leaving, imageContent, claimSwipeDemo, feedbackManaged
@@ -152,11 +155,13 @@ private fun Round1Content(
                 stringResource(R.string.round_learn_words),
                 onRequestExit,
             )
-            when (state) {
-                is Round1UiState.Learning -> Round1Progress(state.processedWords, state.totalWords, state.savedStars)
-                is Round1UiState.Finishing -> Round1Progress(state.totalWords, state.totalWords, state.savedStars)
-                else -> Unit
+            // One call site, so the bar keeps its motion when the last card is swiped.
+            val progress = when (state) {
+                is Round1UiState.Learning -> Triple(state.processedWords, state.totalWords, state.runStars)
+                is Round1UiState.Finishing -> Triple(state.totalWords, state.totalWords, state.runStars)
+                else -> null
             }
+            if (progress != null) Round1Progress(progress.first, progress.second, progress.third)
         },
         footer = {
             val snackbarWidth = Modifier.widthIn(max = 480.dp).fillMaxWidth()
@@ -242,7 +247,7 @@ private fun Round1Content(
 
 @Composable
 private fun Round1Progress(processed: Int, total: Int, stars: Int) {
-    ProgressPill(
+    RoundStarProgressBar(
         completed = processed,
         total = total,
         caption = stringResource(R.string.round_words_progress, processed, total),

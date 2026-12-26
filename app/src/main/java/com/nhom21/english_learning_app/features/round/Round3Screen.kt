@@ -29,6 +29,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,10 +41,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nhom21.english_learning_app.features.review.ResultScreenContent
+import com.nhom21.english_learning_app.features.review.toResultUiState
+import com.nhom21.english_learning_app.features.review.repairExtraAction
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.features.round.components.Round5Header
 import com.nhom21.english_learning_app.ui.theme.roundColors
 import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.core.ui.components.ProgressPillMotionScope
 import com.nhom21.english_learning_app.domain.model.MatchingItem
 import com.nhom21.english_learning_app.features.round.components.MatchingBackButton
 import com.nhom21.english_learning_app.features.round.components.MatchingButton
@@ -51,7 +56,6 @@ import com.nhom21.english_learning_app.features.round.components.MatchingButtonT
 import com.nhom21.english_learning_app.features.round.components.MatchingExitDialog
 import com.nhom21.english_learning_app.features.round.components.MatchingLoading
 import com.nhom21.english_learning_app.features.round.components.MatchingProgress
-import com.nhom21.english_learning_app.features.round.components.MatchingResult
 import com.nhom21.english_learning_app.features.round.components.MatchingStatusScreen
 import com.nhom21.english_learning_app.features.round.components.MatchingTile
 import com.nhom21.english_learning_app.features.round.components.MatchingTileState
@@ -82,6 +86,8 @@ internal fun Round3Screen(
 ) {
     var confirmExit by rememberSaveable { mutableStateOf(false) }
     val inspecting = LocalInspectionMode.current
+    // Keeps the saved state of the result page while another page covers it, so it does not celebrate again.
+    val resultPage = rememberSaveableStateHolder()
     val repairing = state is Round3UiState.RepairIntro || (state is Round3UiState.Question && state.isRepair)
     val requestExit = { confirmExit = true }
     BackHandler(enabled = !confirmExit && state != Round3UiState.Exited) {
@@ -97,60 +103,62 @@ internal fun Round3Screen(
             onAction = onRetry,
             onExit = onExit,
         )
-        is Round3UiState.Question -> key(state.isRepair, state.question.id) {
-            var transitioning by remember { mutableStateOf(false) }
-            val questionId = state.question.id
-            val snackbars = remember { SnackbarHostState() }
-            FeedbackEffect(
-                state.feedback?.let {
-                    if (state.isRepair) {
-                        if (it.isCorrect) FeedbackEvent.RepairCorrect else FeedbackEvent.RepairWrong
-                    } else if (it.isCorrect) FeedbackEvent.Correct else FeedbackEvent.MatchingWrong
-                },
-                state.feedback?.id,
-            )
-            val networkMessage = stringResource(R.string.round3_check_network)
-            val notice = state.notice
-            LaunchedEffect(notice?.id) {
-                if (!inspecting && notice != null && !notice.consumed && claimNotice(questionId, notice.id)) {
-                    when (notice.kind) {
-                        MatchingNoticeKind.Network -> snackbars.showSnackbar(networkMessage)
-                        MatchingNoticeKind.WrongPair -> Unit // The keyed pair feedback owns the cue.
+        is Round3UiState.Question -> ProgressPillMotionScope {
+            key(state.isRepair, state.question.id) {
+                var transitioning by remember { mutableStateOf(false) }
+                val questionId = state.question.id
+                val snackbars = remember { SnackbarHostState() }
+                FeedbackEffect(
+                    state.feedback?.let {
+                        if (state.isRepair) {
+                            if (it.isCorrect) FeedbackEvent.RepairCorrect else FeedbackEvent.RepairWrong
+                        } else if (it.isCorrect) FeedbackEvent.Correct else FeedbackEvent.MatchingWrong
+                    },
+                    state.feedback?.id,
+                )
+                val networkMessage = stringResource(R.string.round3_check_network)
+                val notice = state.notice
+                LaunchedEffect(notice?.id) {
+                    if (!inspecting && notice != null && !notice.consumed && claimNotice(questionId, notice.id)) {
+                        when (notice.kind) {
+                            MatchingNoticeKind.Network -> snackbars.showSnackbar(networkMessage)
+                            MatchingNoticeKind.WrongPair -> Unit // The keyed pair feedback owns the cue.
+                        }
                     }
                 }
-            }
-            val wrong = state.feedback?.takeUnless { it.isCorrect }
-            LaunchedEffect(wrong?.id) {
-                if (wrong != null) {
-                    delay(WrongFeedbackMillis)
-                    onClearFeedback(questionId, wrong.id)
-                }
-            }
-            LaunchedEffect(transitioning) {
-                if (transitioning) {
-                    delay(MatchingTransitionMillis)
-                    onNext(questionId)
-                    transitioning = false
-                }
-            }
-            MatchingBoard(
-                state = state,
-                topicName = topicName,
-                transitioning = transitioning || (inspecting && previewTransition),
-                onSelectLeft = { onSelectLeft(questionId, it) },
-                onSelectRight = { onSelectRight(questionId, it) },
-                onNext = {
-                    if (!transitioning) {
-                        if (state.number < state.questionCount) transitioning = true
-                        else onNext(questionId)
+                val wrong = state.feedback?.takeUnless { it.isCorrect }
+                LaunchedEffect(wrong?.id) {
+                    if (wrong != null) {
+                        delay(WrongFeedbackMillis)
+                        onClearFeedback(questionId, wrong.id)
                     }
-                },
-                onExit = requestExit,
-                imageContent = imageContent,
-                snackbars = snackbars,
-                finalReview = finalReview,
-                onRetryPair = onRetryPair?.let { retry -> { retry(questionId) } },
-            )
+                }
+                LaunchedEffect(transitioning) {
+                    if (transitioning) {
+                        delay(MatchingTransitionMillis)
+                        onNext(questionId)
+                        transitioning = false
+                    }
+                }
+                MatchingBoard(
+                    state = state,
+                    topicName = topicName,
+                    transitioning = transitioning || (inspecting && previewTransition),
+                    onSelectLeft = { onSelectLeft(questionId, it) },
+                    onSelectRight = { onSelectRight(questionId, it) },
+                    onNext = {
+                        if (!transitioning) {
+                            if (state.number < state.questionCount) transitioning = true
+                            else onNext(questionId)
+                        }
+                    },
+                    onExit = requestExit,
+                    imageContent = imageContent,
+                    snackbars = snackbars,
+                    finalReview = finalReview,
+                    onRetryPair = onRetryPair?.let { retry -> { retry(questionId) } },
+                )
+            }
         }
         is Round3UiState.Submitting -> MatchingStatusScreen(
             title = if (state.error == null) R.string.round3_submitting else R.string.round3_submit_error,
@@ -164,7 +172,15 @@ internal fun Round3Screen(
             onExit = requestExit,
         )
         is Round3UiState.RepairIntro -> MistakeFixScreen(state.total, onStartRepair, onFinishRepair, requestExit)
-        is Round3UiState.Completed -> MatchingResult(state, onRetry, onExit, onStartRepair)
+        is Round3UiState.Completed -> {
+            val result = state.toResultUiState()
+            resultPage.SaveableStateProvider(result.id) {
+                ResultScreenContent(
+                    result, onContinue = onExit, onRetry = onRetry,
+                    extra = repairExtraAction(state.repairedCount, state.repairTotal, onStartRepair),
+                )
+            }
+        }
         Round3UiState.Exited -> Unit
     }
 
@@ -241,8 +257,8 @@ private fun MatchingBoard(
                     stringResource(R.string.round_repair_progress, completed, state.totalQuestions)
                 } else null
                 Round5Header(
-                    state.number, state.questionCount, state.savedStars, onExit, caption,
-                    completed = if (state.isRepair) completed else state.number - 1,
+                    state.number, state.questionCount, state.runStars, onExit, caption,
+                    completed = if (state.isRepair) completed else state.number - if (state.canContinue) 0 else 1,
                     progressTotal = if (state.isRepair) state.totalQuestions else state.questionCount,
                 )
             } else {

@@ -3,7 +3,6 @@ package com.nhom21.english_learning_app.core.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,12 +30,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 import com.nhom21.english_learning_app.ui.theme.roundColors
@@ -44,7 +40,7 @@ import kotlinx.coroutines.launch
 
 enum class ProgressPillTone { Primary, Secondary }
 
-private class ProgressPillMotionState(var previous: Float? = null)
+internal class ProgressPillMotionState(var previous: Float? = null, var previousStars: Int? = null)
 
 private val LocalProgressPillMotion = staticCompositionLocalOf<ProgressPillMotionState?> { null }
 
@@ -59,6 +55,10 @@ internal fun ProgressPillMotionScope(content: @Composable () -> Unit) {
     }
 }
 
+@Composable
+internal fun rememberProgressPillMotion(): ProgressPillMotionState =
+    LocalProgressPillMotion.current ?: remember { ProgressPillMotionState() }
+
 internal fun progressPillFraction(completed: Int, total: Int): Float =
     if (total > 0) completed.coerceIn(0, total).toFloat() / total else 0f
 
@@ -70,7 +70,6 @@ fun ProgressPill(
     completed: Int,
     total: Int,
     caption: String?,
-    stars: Int?,
     modifier: Modifier = Modifier,
     tone: ProgressPillTone = ProgressPillTone.Primary,
     fillColor: Color? = null,
@@ -82,7 +81,7 @@ fun ProgressPill(
         ProgressPillTone.Secondary -> OwlaColors.SecondaryBase
     }
     val moving = rememberOwlaMotionActive()
-    val motionState = LocalProgressPillMotion.current ?: remember { ProgressPillMotionState() }
+    val motionState = rememberProgressPillMotion()
     val fillProgress = remember(motionState) { Animatable(motionState.previous ?: fraction) }
     val sweep = remember { Animatable(1f) }
     LaunchedEffect(fraction, moving, motionState) {
@@ -101,7 +100,6 @@ fun ProgressPill(
             fillProgress.snapTo(fraction)
         }
     }
-    val captionStyle = OwlaType.caption.copy(fontSize = 14.sp)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -146,15 +144,6 @@ fun ProgressPill(
                     }
             )
         }
-        if (stars != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Image(painterResource(R.drawable.ic_star), null, Modifier.size(24.dp))
-                Text(stringResource(R.string.round_saved_stars, stars), color = colors.ink, style = captionStyle)
-            }
-        }
-        if (caption != null) Text(caption, style = captionStyle, color = colors.accentInk)
+        if (caption != null) Text(caption, style = OwlaType.caption.copy(fontSize = 14.sp), color = colors.accentInk)
     }
 }

@@ -38,6 +38,9 @@ object OwlaColors {
     val DangerBase = Color(0xFFFF4B4B)
     val DangerShadow = Color(0xFFD6373A)
 
+    // Celebration confetti only; never a control or a status color
+    val ConfettiBlue = Color(0xFF3FA9F5)
+
     // Background & Surface
     val LightBackground = Color(0xFFF7F9FA)
     val DarkBackground = Color(0xFF15202B)

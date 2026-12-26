@@ -18,11 +18,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -171,8 +169,6 @@ internal fun MatchingBackButton(onClick: () -> Unit, close: Boolean = false) {
 @Composable
 internal fun MatchingProgress(state: Round3UiState.Question, topicName: String?, modifier: Modifier = Modifier) {
     val colors = matchingColors
-    val total = state.totalQuestions.coerceAtLeast(1)
-    val fraction = (state.completedPairsBefore + state.pairs.size).toFloat().div(total).coerceIn(0f, 1f)
     val label = topicName?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.round3_topic, it) }
         ?: stringResource(R.string.round3_header)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -190,27 +186,12 @@ internal fun MatchingProgress(state: Round3UiState.Question, topicName: String?,
                 style = matchingTextStyle(13, 670), color = colors.muted,
             )
         }
-        Row(
-            Modifier.fillMaxWidth().progressSemantics(fraction),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            repeat(state.questionCount) { index ->
-                val segment = when {
-                    index < state.number - 1 -> 1f
-                    index == state.number - 1 -> state.pairs.size.toFloat() / state.question.left.size.coerceAtLeast(1)
-                    else -> 0f
-                }
-                Box(Modifier.weight(1f).height(7.dp).clip(CircleShape).background(colors.track)) {
-                    if (segment > 0f) {
-                        Box(
-                            Modifier.fillMaxWidth(segment.coerceAtMost(1f)).height(7.dp)
-                                .background(if (state.isRepair) colors.muted else colors.accent, CircleShape)
-                        )
-                    }
-                }
-            }
-        }
-        Text(stringResource(R.string.lesson_best_stars, state.savedStars), style = matchingTextStyle(14, 670), color = colors.ink)
+        RoundStarProgressBar(
+            completed = state.completedPairsBefore + state.pairs.size,
+            total = state.totalQuestions,
+            stars = state.runStars,
+            isRepair = state.isRepair,
+        )
     }
 }
 

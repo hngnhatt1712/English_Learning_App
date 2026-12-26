@@ -151,7 +151,7 @@ class RoundViewModelTest {
         assertEquals(1, model.learning.processedWords)
         assertEquals(0, model.learning.remainingCardsBehind)
         assertEquals(2, repository.fetches)
-        assertEquals(1, model.learning.savedStars)
+        assertEquals(0, model.learning.runStars)
         assertEquals(2, repository.actions.size)
         assertTrue(repository.submissions.all { it.isEmpty() })
     }

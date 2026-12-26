@@ -104,7 +104,7 @@ internal fun FlashcardScreen(
                 }
                 val progress = state.progress
                 if (progress.total > 0) {
-                    ProgressPill(progress.done, progress.total, null, null, Modifier.weight(1f),
+                    ProgressPill(progress.done, progress.total, null, Modifier.weight(1f),
                         fillColor = PracticePalette.PrimaryFace)
                     Text("${progress.done}/${progress.total}", Modifier.padding(start = 8.dp), color = colors.ink)
                 }

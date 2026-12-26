@@ -31,12 +31,7 @@
     <string name="round_retry">Thử lại</string>
     <string name="round_empty">Chưa có từ vựng.</string>
     <string name="round_back_to_lesson">Về bài học</string>
-    <string name="round_complete">Round complete!</string>
-    <string name="round_learned_words">You learned %1$d words.</string>
     <string name="round_result_stars">%1$d of 3 stars</string>
-    <string name="round_result_added">Added to Flashcards: %1$d</string>
-    <string name="round_result_skipped">Skipped: %1$d</string>
-    <string name="round_continue">Continue</string>
     <string name="round_leave_title">Thoát bài này?</string>
     <string name="round_keep_learning">Ở lại</string>
     <string name="round_leave">Thoát</string>

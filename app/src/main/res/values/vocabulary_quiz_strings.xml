@@ -23,7 +23,7 @@
     <string name="quiz_data_error">This quiz contains unsupported or invalid data. Return to setup and try again.</string>
     <string name="quiz_generic_error">Couldn’t load this step. Please try again.</string>
     <string name="quiz_header">Vocabulary Quiz (%1$d/%2$d)</string>
-    <string name="quiz_choose_answer">Choose an answer</string>
+    <string name="quiz_choose_meaning">Choose the correct meaning</string>
     <string name="quiz_choose_picture">Choose a picture</string>
     <string name="quiz_picture_option">Picture option %1$d</string>
     <string name="quiz_correct_picture">Correct picture</string>
@@ -53,11 +53,4 @@
     <string name="quiz_submit_uncertain">Your quiz may have been saved. To avoid a duplicate attempt, this submission won’t be sent again. Return to Practice before starting a new quiz.</string>
     <string name="quiz_submit_rejected">The server didn’t accept this submission. Your answers are still here. Return to Practice to start a new quiz.</string>
     <string name="quiz_return_practice">Return to Practice</string>
-    <string name="quiz_completed">Quiz Completed!</string>
-    <string name="quiz_score">%1$s%%</string>
-    <string name="quiz_correct_count">%1$d/%2$d correct answers</string>
-    <string name="quiz_passed">Great work! Keep your vocabulary growing.</string>
-    <string name="quiz_encourage">Keep practising. Every quiz helps you learn!</string>
-    <string name="quiz_streak">Your daily streak: %1$d</string>
-    <string name="quiz_try_again">Try Again</string>
 </resources>

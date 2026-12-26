@@ -26,10 +26,13 @@ internal fun RewardStar(
     modifier: Modifier = Modifier,
     emptyFill: Color = Color.Transparent,
     emptyOutline: Color = roundColors().accentInk,
+    halo: Color = Color.Transparent,
 ) {
     Canvas(
         modifier.drawWithCache {
-            val inset = 1.dp.toPx()
+            val outline = 1.dp.toPx()
+            // A halo separates the star from whatever it sits on; it needs its own room inside the bounds.
+            val inset = if (halo == Color.Transparent) outline else outline * 2
             val depth = if (earned) (size.height * 0.055f).coerceAtMost(2.dp.toPx()) else 0f
             val width = (size.width - inset * 2).coerceAtLeast(0f)
             val height = (size.height - inset * 2 - depth).coerceAtLeast(0f)
@@ -40,7 +43,7 @@ internal fun RewardStar(
                 }
                 close()
             }
-            val border = Stroke(width = inset, join = StrokeJoin.Round)
+            val border = Stroke(width = outline, join = StrokeJoin.Round)
             val face = OwlaColors.SecondaryBase
             val shadow = OwlaColors.SecondaryShadow
             val gloss = Brush.verticalGradient(
@@ -50,7 +53,9 @@ internal fun RewardStar(
                 startY = inset,
                 endY = inset + height,
             )
+            val haloStroke = Stroke(width = outline * 4, join = StrokeJoin.Round)
             onDrawBehind {
+                if (halo != Color.Transparent) drawPath(path, halo, style = haloStroke)
                 if (earned) {
                     translate(top = depth) {
                         drawPath(path, shadow)

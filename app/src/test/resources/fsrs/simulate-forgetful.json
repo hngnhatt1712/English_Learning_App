@@ -1,0 +1,230 @@
+{
+  "status": true,
+  "message": "OK",
+  "data": {
+    "targetRetention": 0.9,
+    "fsrs": {
+      "reviews": [
+        {
+          "day": 0,
+          "rating": "again",
+          "predictedRetrievability": null,
+          "stability": 0.21,
+          "difficulty": 6.41,
+          "intervalDays": 0,
+          "nextReviewDay": 0
+        },
+        {
+          "day": 0,
+          "rating": "good",
+          "predictedRetrievability": 1.0,
+          "stability": 0.25,
+          "difficulty": 6.4,
+          "intervalDays": 1,
+          "nextReviewDay": 1
+        },
+        {
+          "day": 1,
+          "rating": "good",
+          "predictedRetrievability": 0.7809,
+          "stability": 2.02,
+          "difficulty": 6.39,
+          "intervalDays": 2,
+          "nextReviewDay": 3
+        },
+        {
+          "day": 3,
+          "rating": "again",
+          "predictedRetrievability": 0.9007,
+          "stability": 0.53,
+          "difficulty": 8.8,
+          "intervalDays": 0,
+          "nextReviewDay": 3
+        },
+        {
+          "day": 3,
+          "rating": "good",
+          "predictedRetrievability": 1.0,
+          "stability": 0.58,
+          "difficulty": 8.79,
+          "intervalDays": 1,
+          "nextReviewDay": 4
+        },
+        {
+          "day": 5,
+          "rating": "good",
+          "predictedRetrievability": 0.7957,
+          "stability": 2.18,
+          "difficulty": 8.77,
+          "intervalDays": 2,
+          "nextReviewDay": 7
+        }
+      ],
+      "segments": [
+        {
+          "startDay": 0,
+          "endDay": 1,
+          "points": [
+            {
+              "day": 0,
+              "retrievability": 1.0
+            },
+            {
+              "day": 1,
+              "retrievability": 0.7809
+            }
+          ]
+        },
+        {
+          "startDay": 1,
+          "endDay": 3,
+          "points": [
+            {
+              "day": 1,
+              "retrievability": 1.0
+            },
+            {
+              "day": 2,
+              "retrievability": 0.9409
+            },
+            {
+              "day": 3,
+              "retrievability": 0.9007
+            }
+          ]
+        },
+        {
+          "startDay": 3,
+          "endDay": 5,
+          "points": [
+            {
+              "day": 3,
+              "retrievability": 1.0
+            },
+            {
+              "day": 4,
+              "retrievability": 0.858
+            },
+            {
+              "day": 5,
+              "retrievability": 0.7957
+            }
+          ]
+        },
+        {
+          "startDay": 5,
+          "endDay": 19,
+          "points": [
+            {
+              "day": 5,
+              "retrievability": 1.0
+            },
+            {
+              "day": 6,
+              "retrievability": 0.9444
+            },
+            {
+              "day": 7,
+              "retrievability": 0.9059
+            },
+            {
+              "day": 8,
+              "retrievability": 0.8767
+            },
+            {
+              "day": 9,
+              "retrievability": 0.8534
+            },
+            {
+              "day": 10,
+              "retrievability": 0.834
+            },
+            {
+              "day": 11,
+              "retrievability": 0.8175
+            },
+            {
+              "day": 12,
+              "retrievability": 0.8032
+            },
+            {
+              "day": 13,
+              "retrievability": 0.7905
+            },
+            {
+              "day": 14,
+              "retrievability": 0.7792
+            },
+            {
+              "day": 15,
+              "retrievability": 0.7691
+            },
+            {
+              "day": 16,
+              "retrievability": 0.7598
+            },
+            {
+              "day": 17,
+              "retrievability": 0.7513
+            },
+            {
+              "day": 18,
+              "retrievability": 0.7435
+            },
+            {
+              "day": 19,
+              "retrievability": 0.7362
+            }
+          ]
+        }
+      ]
+    },
+    "sm2": {
+      "reviews": [
+        {
+          "day": 0,
+          "rating": "again",
+          "easeFactor": 2.3,
+          "intervalDays": 1,
+          "nextReviewDay": 1
+        },
+        {
+          "day": 0,
+          "rating": "good",
+          "easeFactor": 2.3,
+          "intervalDays": 1,
+          "nextReviewDay": 1
+        },
+        {
+          "day": 1,
+          "rating": "good",
+          "easeFactor": 2.3,
+          "intervalDays": 6,
+          "nextReviewDay": 7
+        },
+        {
+          "day": 3,
+          "rating": "again",
+          "easeFactor": 2.1,
+          "intervalDays": 1,
+          "nextReviewDay": 4
+        },
+        {
+          "day": 3,
+          "rating": "good",
+          "easeFactor": 2.1,
+          "intervalDays": 1,
+          "nextReviewDay": 4
+        },
+        {
+          "day": 5,
+          "rating": "good",
+          "easeFactor": 2.1,
+          "intervalDays": 6,
+          "nextReviewDay": 11
+        }
+      ]
+    }
+  },
+  "error": null
+}

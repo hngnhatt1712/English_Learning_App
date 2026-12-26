@@ -76,16 +76,11 @@
     <string name="grammar_quiz_unknown">Chưa thể xác nhận kết quả nộp bài. Bài kiểm tra có thể đã được ghi nhận.</string>
     <string name="grammar_quiz_back_to_list">Về danh sách bài kiểm tra</string>
     <string name="grammar_quiz_submitted">Đã nộp bài thành công</string>
-    <string name="grammar_quiz_official_score">%1$s%%</string>
-    <string name="grammar_quiz_correct_count">Đúng %1$d/%2$d câu</string>
     <string name="grammar_quiz_exit_title">Thoát bài kiểm tra?</string>
     <string name="grammar_quiz_exit_body">Câu trả lời trong bài kiểm tra này sẽ bị mất.</string>
-    <string name="grammar_quiz_completed">Hoàn thành bài kiểm tra!</string>
-    <string name="grammar_quiz_retake">Làm lại bài</string>
     <string name="grammar_quiz_review">Xem lại đáp án</string>
     <string name="grammar_quiz_result_unavailable">Không thể hiển thị lại kết quả của phiên này.</string>
     <string name="grammar_quiz_refresh_error">Chưa tải lại được danh sách. Điểm gần nhất vẫn được hiển thị.</string>
-    <string name="grammar_review_counts">%1$d câu sai · %2$d câu chưa trả lời</string>
     <string name="grammar_review_number">Câu %1$d</string>
     <string name="grammar_review_unanswered">Chưa trả lời</string>
     <string name="grammar_review_answer_unavailable">Không có nội dung đáp án</string>

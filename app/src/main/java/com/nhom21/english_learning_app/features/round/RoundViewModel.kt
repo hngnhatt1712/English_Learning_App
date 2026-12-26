@@ -149,7 +149,10 @@ class RoundViewModel internal constructor(
     private var recoveringIncomplete = false
     private var syncError: ApiErrorType? = null
     private var submitError: ApiErrorType? = null
-    private var savedStars = 0
+    // Units the server graded correct on the first try of this run. Provisional stars only; submit decides.
+    private val correctUnits = mutableSetOf<RepairItemId>()
+    private var scoringUnits = 0
+    private val runStars get() = provisionalStars(correctUnits.size, scoringUnits)
     private var resultSequence = 0L
 
     private var recognitionQuestions = emptyList<Round2Question>()
@@ -288,7 +291,7 @@ class RoundViewModel internal constructor(
                 is ApiResult.Success -> {
                     resetRun()
                     val round = result.data.round
-                    savedStars = round.stars
+                    scoringUnits = round.totalQuestions
                     val questions = result.data.questions
                     loadedQuestions = questions
                     repairSession = null
@@ -354,6 +357,7 @@ class RoundViewModel internal constructor(
         clearNotices()
         pending.clear()
         answers.clear()
+        correctUnits.clear()
         repairSession = null
         recognitionQuestions = emptyList()
         applicationQuestions = emptyList()
@@ -438,15 +442,15 @@ class RoundViewModel internal constructor(
         val total = loadedQuestions.size
         return when (val content = question.content) {
             is QuestionContent.MultipleChoice, is QuestionContent.PictureChoice ->
-                Round2UiState.Question(question.recognitionQuestion(), number, total, savedStars = savedStars)
+                Round2UiState.Question(question.recognitionQuestion(), number, total, runStars = runStars)
             is QuestionContent.Matching -> Round3UiState.Question(
                 question = MatchingQuestion(question.id, question.prompt, content.left, content.right),
                 number = number,
                 questionCount = total,
                 totalQuestions = total,
-                savedStars = savedStars,
+                runStars = runStars,
             )
-            else -> Round4UiState.Question(question, number, total, savedStars = savedStars)
+            else -> Round4UiState.Question(question, number, total, runStars = runStars)
         }
     }
 
@@ -529,7 +533,7 @@ class RoundViewModel internal constructor(
 
     private fun recognitionQuestion(index: Int) =
         Round2UiState.Question(
-            recognitionQuestions[index], index + 1, recognitionQuestions.size, savedStars = savedStars
+            recognitionQuestions[index], index + 1, recognitionQuestions.size, runStars = runStars
         )
 
     fun selectOption(questionId: String, optionId: String) {
@@ -572,10 +576,14 @@ class RoundViewModel internal constructor(
                                 else state.copy(checkError = ApiErrorType.UNKNOWN)
                             return@launch
                         }
-                        if (state.repair == null) answers[questionId] = RoundAnswer(questionId, answer)
+                        if (state.repair == null) {
+                            answers[questionId] = RoundAnswer(questionId, answer)
+                            if (result.isCorrect) correctUnits += RepairItemId(questionId)
+                        }
                         val progress = if (state.repair != null && result.isCorrect) resolveRepair(questionId) else state.repair
                         mutableState.value = state.copy(
                             feedback = Round2Feedback(result.isCorrect, correctId), checkError = null, repair = progress,
+                            runStars = if (state.repair == null) runStars else state.runStars, answered = state.number,
                         )
                     }
                     is ApiResult.Failure -> {
@@ -674,7 +682,7 @@ class RoundViewModel internal constructor(
     }
 
     private fun applicationQuestion(index: Int) =
-        Round4UiState.Question(applicationQuestions[index], index + 1, applicationQuestions.size, savedStars = savedStars)
+        Round4UiState.Question(applicationQuestions[index], index + 1, applicationQuestions.size, runStars = runStars)
 
     private fun editableApplication(id: String) =
         (mutableState.value as? Round4UiState.Question)?.takeIf {
@@ -720,9 +728,14 @@ class RoundViewModel internal constructor(
                             state.copy(error = ApiErrorType.UNKNOWN)
                         } else {
                             // Keep the main answer when the learner practices this question again.
-                            if (state.repair == null) answers.putIfAbsent(questionId, RoundAnswer(questionId, answer))
+                            if (state.repair == null &&
+                                answers.putIfAbsent(questionId, RoundAnswer(questionId, answer)) == null && result.isCorrect
+                            ) correctUnits += RepairItemId(questionId)
                             val progress = if (state.repair != null && result.isCorrect) resolveRepair(questionId) else state.repair
-                            state.copy(feedback = result, error = null, repair = progress)
+                            state.copy(
+                                feedback = result, error = null, repair = progress, answered = state.number,
+                                runStars = if (state.repair == null) runStars else state.runStars,
+                            )
                         }
                     }
                     is ApiResult.Failure -> if (response.error.type == ApiErrorType.ROUND_LOCKED && state.repair == null) {
@@ -829,7 +842,7 @@ class RoundViewModel internal constructor(
             number = index + 1,
             questionCount = repair?.questions?.size ?: matchingQuestions.size,
             totalQuestions = repair?.items?.size ?: matchingScoringUnits,
-            savedStars = repair?.result?.bestStars ?: savedStars,
+            runStars = repair?.result?.stars ?: runStars,
             completedPairsBefore = if (repair == null) matchingQuestions.take(index).sumOf { it.left.size }
                 else repair.items.count { key -> repair.questions.take(index).any { it.id == key.questionId } },
             isRepair = repair != null,
@@ -880,11 +893,16 @@ class RoundViewModel internal constructor(
                         ) {
                             failedReady.copy(checkError = ApiErrorType.UNKNOWN)
                         } else {
-                            if (state.isRepair && result.isCorrect) resolveRepair(questionId, pair.leftId)
+                            if (state.isRepair) {
+                                if (result.isCorrect) resolveRepair(questionId, pair.leftId)
+                            } else if (result.isCorrect && state.attempts.none { it.leftId == pair.leftId }) {
+                                correctUnits += RepairItemId(questionId, pair.leftId)
+                            }
                             ready.copy(
                                 feedback = MatchingFeedback(++matchingFeedbackId, pair, result.isCorrect),
                                 pairs = if (result.isCorrect) state.pairs + pair else state.pairs,
                                 attempts = if (state.isRepair) state.attempts else state.attempts + pair,
+                                runStars = if (state.isRepair) state.runStars else runStars,
                                 notice = if (!result.isCorrect && !state.isRepair) {
                                     MatchingNotice(++matchingNoticeId, MatchingNoticeKind.WrongPair)
                                 } else null,
@@ -970,7 +988,6 @@ class RoundViewModel internal constructor(
     private fun matchingSubmissionResult(result: RoundResult): RoundUiState = submissionResult(result, RoundType.MATCHING)
 
     private fun submissionResult(result: RoundResult, type: RoundType): RoundUiState {
-        savedStars = result.bestStars
         recordProgressRefresh(result)
         if (type == RoundType.REVIEW) hasSubmittedReview = true
         val resultId = ++resultSequence
@@ -1023,12 +1040,12 @@ class RoundViewModel internal constructor(
             is QuestionContent.MultipleChoice, is QuestionContent.PictureChoice -> {
                 Round2UiState.Question(
                     question.recognitionQuestion(),
-                    index + 1, session.questions.size, savedStars = session.result.bestStars, repair = session.progress,
+                    index + 1, session.questions.size, runStars = session.result.stars, repair = session.progress,
                 )
             }
             is QuestionContent.Matching -> matchingQuestion(index, session)
             is QuestionContent.FillBlank, is QuestionContent.Translate, is QuestionContent.SentenceOrder ->
-                Round4UiState.Question(question, index + 1, session.questions.size, repair = session.progress, savedStars = session.result.bestStars)
+                Round4UiState.Question(question, index + 1, session.questions.size, repair = session.progress, runStars = session.result.stars)
             else -> RoundRepairUiState.InvalidContent
         }
     }
@@ -1222,18 +1239,21 @@ class RoundViewModel internal constructor(
 
     private fun publish() {
         val feedback = notices.firstOrNull()?.feedback
+        // Round 1 scores learned cards: skipping counts, and undo puts the card back in the deck.
+        val processed = words.size - deck.size
+        val stars = provisionalStars(processed, words.size)
         val word = deck.firstOrNull()?.let(words::getValue)
         mutableState.value = when {
             word != null -> Round1UiState.Learning(
                 word = word.toPresentation(),
                 remainingCardsBehind = deck.size - 1,
-                processedWords = words.size - deck.size,
+                processedWords = processed,
                 totalWords = words.size,
                 audio = if (word.audioUrl.isBlank()) VocabularyAudioState.Unavailable else VocabularyAudioState.Ready,
                 hasPendingActions = pending.isNotEmpty(),
                 feedback = feedback,
                 syncError = syncError?.messageId(),
-                savedStars = savedStars,
+                runStars = stars,
             )
             words.isEmpty() -> Round1UiState.Empty
             else -> Round1UiState.Finishing(
@@ -1246,7 +1266,7 @@ class RoundViewModel internal constructor(
                 feedback = feedback,
                 errorMessage = (syncError ?: submitError)?.messageId() ?: R.string.round_error,
                 hasPendingActions = pending.isNotEmpty(),
-                savedStars = savedStars,
+                runStars = stars,
             )
         }
     }

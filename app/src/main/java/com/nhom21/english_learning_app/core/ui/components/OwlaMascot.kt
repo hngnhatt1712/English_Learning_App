@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.Group
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,6 +53,7 @@ enum class OwlaExpression {
  * Set [animationsEnabled] to false for static content or an app reduced-motion setting.
  * System animator scale and the host lifecycle are also respected automatically.
  * Decorative by default; give [contentDescription] only when Owla conveys information.
+ * In dark mode a soft disc sits behind Owla; set [halo] to false where Owla stands alone.
  */
 @Composable
 fun OwlaMascot(
@@ -59,6 +61,7 @@ fun OwlaMascot(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     animationsEnabled: Boolean = true,
+    halo: Boolean = true,
 ) {
     val motionActive = rememberOwlaMotionActive()
     val moving = animationsEnabled && motionActive
@@ -142,7 +145,7 @@ fun OwlaMascot(
     Image(
         painter = painter,
         contentDescription = contentDescription,
-        modifier = modifier.size(96.dp).owlaHalo(),
+        modifier = modifier.size(96.dp).then(if (halo) Modifier.owlaHalo() else Modifier.owlaEyeWhites()),
         contentScale = ContentScale.Fit,
     )
 }
@@ -261,6 +264,16 @@ private fun Modifier.owlaHalo(): Modifier {
     if (!isOwlaDarkTheme()) return this
     val halo = lerp(OwlaColors.DarkSurface, OwlaColors.LightSurface, 0.08f)
     return drawBehind { drawCircle(halo, radius = size.minDimension / 2f) }
+}
+
+/** The artwork leaves the whites of the eyes transparent; without the halo a dark page would show through. */
+private fun Modifier.owlaEyeWhites(): Modifier = drawBehind {
+    val unit = minOf(size.width / 1197f, size.height / 1519f)
+    for (eyeX in listOf(367f, 821f)) {
+        // Same 0.94 inset around the center as the artwork. The glasses cover the edge of the circle.
+        val offset = Offset((eyeX - 598.5f) * 0.94f * unit, (468f - 759.5f) * 0.94f * unit)
+        drawCircle(OwlaColors.LightSurface, radius = 185f * unit, center = center + offset)
+    }
 }
 
 @Preview(name = "Idle - animated", showBackground = true)

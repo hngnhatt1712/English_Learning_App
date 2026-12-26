@@ -24,7 +24,7 @@ internal sealed interface Round3UiState : RoundUiState {
         val number: Int,
         val questionCount: Int,
         val totalQuestions: Int,
-        val savedStars: Int,
+        val runStars: Int,
         val selectedLeftId: String? = null,
         val selectedRightId: String? = null,
         val pendingPair: MatchingPair? = null,

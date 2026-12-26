@@ -1,12 +1,22 @@
 package com.nhom21.english_learning_app.features.review
 
 import androidx.compose.material3.Text
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.nhom21.english_learning_app.core.ui.components.OwlaCelebration
+import com.nhom21.english_learning_app.core.ui.components.OwlaCelebrationHeadroom
 import com.nhom21.english_learning_app.R
-import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
-import com.nhom21.english_learning_app.features.round.components.Round5Artwork
 import com.nhom21.english_learning_app.features.round.components.Round5Fact
 import com.nhom21.english_learning_app.features.round.components.Round5Page
 import com.nhom21.english_learning_app.features.round.components.RoundNeutralButton
@@ -24,7 +34,7 @@ internal fun TopicCompleteScreen(
     onContinue: (() -> Unit)? = null,
     data: RoundCompletionState? = null,
     onRetryData: (() -> Unit)? = null,
-    celebration: Boolean = true,
+    celebration: Boolean? = true,
 ) {
     Round5Page(
         title = stringResource(R.string.round5_topic_complete),
@@ -38,7 +48,7 @@ internal fun TopicCompleteScreen(
             RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onBackToLesson)
         },
     ) {
-        Round5Artwork(OwlaExpression.Celebrate, chest = true, celebrationMillis = if (celebration) 2_000 else 0)
+        MilestoneCelebration("topic", celebration, chest = true)
         topicName?.takeIf { it.isNotBlank() }?.let {
             Text(it, style = OwlaType.display, color = roundColors().ink, textAlign = TextAlign.Center)
         }
@@ -56,7 +66,7 @@ internal fun LevelUnlockScreen(
     completedLevel: Boolean = false,
     data: RoundCompletionState? = null,
     onRetryData: (() -> Unit)? = null,
-    celebration: Boolean = true,
+    celebration: Boolean? = true,
 ) {
     Round5Page(
         title = stringResource(if (completedLevel) R.string.round2_level_progress else R.string.round5_level_unlock),
@@ -68,7 +78,7 @@ internal fun LevelUnlockScreen(
             RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onBackToLesson)
         },
     ) {
-        Round5Artwork(OwlaExpression.Celebrate, celebrationMillis = if (celebration) 2_000 else 0)
+        MilestoneCelebration("level", celebration)
         Round5Fact(stringResource(if (completedLevel) R.string.round5_completed_badge else R.string.round5_level_badge), highlight = true)
         levelName?.takeIf { it.isNotBlank() }?.let {
             Text(
@@ -89,4 +99,15 @@ private fun CompletionDataFacts(data: RoundCompletionState?, onRetry: (() -> Uni
             enabled = !data.loading && !data.navigating)
     }
     if (data?.navigationError != null) Round5Fact(stringResource(R.string.round5_completion_navigation_error))
+}
+
+/** [playIntro] is null until the page knows whether its celebration was already shown. */
+@Composable
+private fun MilestoneCelebration(page: String, playIntro: Boolean?, chest: Boolean = false) {
+    val size = 168.dp
+    Box(contentAlignment = Alignment.BottomCenter) {
+        if (playIntro == null) Spacer(Modifier.height(size + OwlaCelebrationHeadroom))
+        else OwlaCelebration(page, owlaSize = size, playIntro = playIntro)
+        if (chest) Image(painterResource(R.drawable.ic_reward_chest), null, Modifier.offset(x = 84.dp).size(50.dp))
+    }
 }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,19 +33,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.core.network.ApiErrorType
+import com.nhom21.english_learning_app.features.review.ResultScreenContent
+import com.nhom21.english_learning_app.features.review.toResultUiState
+import com.nhom21.english_learning_app.features.review.repairExtraAction
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.ErrorMapper
 import com.nhom21.english_learning_app.core.ui.components.ErrorState
 import com.nhom21.english_learning_app.core.ui.components.EmptyState
 import com.nhom21.english_learning_app.core.ui.components.FeedbackSheet
-import com.nhom21.english_learning_app.core.ui.components.ProgressPill
 import com.nhom21.english_learning_app.core.ui.components.ProgressPillMotionScope
-import com.nhom21.english_learning_app.core.ui.components.ProgressPillTone
 import com.nhom21.english_learning_app.features.round.components.MatchingExitDialog
 import com.nhom21.english_learning_app.features.round.components.Round5Header
-import com.nhom21.english_learning_app.features.review.RoundResultScreen
-import com.nhom21.english_learning_app.features.review.RoundResultDetails
-import com.nhom21.english_learning_app.features.review.presentation
 import com.nhom21.english_learning_app.features.round.components.Round2QuestionContent
 import com.nhom21.english_learning_app.features.round.components.Round2OptionImage
 import com.nhom21.english_learning_app.features.round.components.RoundExitDialog
@@ -53,8 +52,8 @@ import com.nhom21.english_learning_app.features.round.components.RoundHeading
 import com.nhom21.english_learning_app.features.round.components.RoundLoadingScreen
 import com.nhom21.english_learning_app.features.round.components.RoundNeutralButton
 import com.nhom21.english_learning_app.features.round.components.RoundPrimaryButton
+import com.nhom21.english_learning_app.features.round.components.RoundStarProgressBar
 import com.nhom21.english_learning_app.ui.theme.roundColors
-import com.nhom21.english_learning_app.ui.theme.OwlaType
 
 @Composable
 internal fun Round2Screen(
@@ -73,6 +72,8 @@ internal fun Round2Screen(
 ) {
     var confirmExit by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
+    // Keeps the saved state of the result page while another page covers it, so it does not celebrate again.
+    val resultPage = rememberSaveableStateHolder()
     val repairing = state is Round2UiState.RepairIntro || (state is Round2UiState.Question && state.repair != null)
 
     fun leave() {
@@ -121,7 +122,15 @@ internal fun Round2Screen(
                     RoundStatusContent(stringResource(if (state.error == ApiErrorType.VALIDATION_ERROR) R.string.round2_submit_invalid else state.error.round2ErrorMessage()), ::leave, onRetry)
                 }
             }
-            is Round2UiState.Completed -> Round2Completion(state, onRetry, ::leave, onStartRepair)
+            is Round2UiState.Completed -> {
+                val result = state.toResultUiState()
+                resultPage.SaveableStateProvider(result.id) {
+                    ResultScreenContent(
+                        result, onContinue = ::leave, onRetry = onRetry,
+                        extra = repairExtraAction(state.repairedCount, state.repairTotal, onStartRepair),
+                    )
+                }
+            }
         }
     }
 
@@ -161,18 +170,18 @@ private fun Round2QuestionScreen(
             val repairCaption = repair?.let { stringResource(R.string.round_repair_progress, it.repairedCount, it.total) }
             if (finalReview) {
                 Round5Header(
-                    state.number, state.total, state.savedStars, onExit, repairCaption,
-                    completed = repair?.repairedCount ?: (state.number - 1),
+                    state.number, state.total, state.runStars, onExit, repairCaption,
+                    completed = repair?.repairedCount ?: state.answered,
                     progressTotal = repair?.total ?: state.total,
                 )
             } else {
                 RoundHeading(stringResource(if (repair != null) R.string.round_repair_title else R.string.round2_title), subtitle = null, onExit = onExit)
-                ProgressPill(
-                    completed = repair?.repairedCount ?: (state.number - 1),
+                RoundStarProgressBar(
+                    completed = repair?.repairedCount ?: state.answered,
                     total = repair?.total ?: state.total,
                     caption = repairCaption ?: stringResource(R.string.round2_question_number, state.number, state.total),
-                    stars = state.savedStars,
-                    tone = if (repair == null) ProgressPillTone.Primary else ProgressPillTone.Secondary,
+                    stars = state.runStars,
+                    isRepair = repair != null,
                 )
             }
         },
@@ -228,54 +237,6 @@ private fun Round2CheckActions(state: Round2UiState.Question, onCheck: () -> Uni
             } else null,
         )
     }
-}
-
-@Composable
-private fun Round2Completion(state: Round2UiState.Completed, onRetry: () -> Unit, onExit: () -> Unit, onRepair: () -> Unit) {
-    val result = state.result
-    val passed = result?.passed ?: state.passed
-    RoundResultScreen(
-        resultId = state.resultId,
-        passed = passed,
-        summary = stringResource(R.string.round2_result, result?.correctCount ?: state.correctCount, result?.totalQuestions ?: state.total),
-        stars = result?.stars ?: state.stars,
-        actionLabel = stringResource(if (passed) R.string.round_back_to_lesson else R.string.round_retry),
-        onAction = if (passed) onExit else onRetry,
-        details = {
-            if (result != null) {
-                RoundResultDetails(result.presentation(state.repairedCount, state.repairTotal), showCounts = false)
-            } else {
-                if (state.repairTotal > 0) {
-                    Text(stringResource(R.string.round_repair_progress, state.repairedCount, state.repairTotal),
-                        style = OwlaType.body, color = roundColors().ink)
-                }
-                state.scorePercent?.let {
-                    Text(stringResource(if (state.passed) R.string.round2_passed else R.string.round2_failed, it),
-                        style = OwlaType.h2, color = roundColors().ink)
-                }
-                state.streak?.let {
-                    Text(stringResource(R.string.round2_streak, it.current), style = OwlaType.body, color = roundColors().ink)
-                }
-                state.unlocks?.let {
-                    val label = when {
-                        it.levelCompleted || it.nextLevelId != null -> R.string.round2_level_progress
-                        it.topicCompleted || it.nextTopicId != null -> R.string.round2_topic_progress
-                        it.nextRoundId != null -> R.string.round2_round_unlocked
-                        else -> null
-                    }
-                    if (label != null) Text(stringResource(label), style = OwlaType.body, color = roundColors().ink)
-                }
-            }
-            if (state.repairedCount < state.repairTotal) TextButton(onClick = onRepair) {
-                Text(stringResource(R.string.round3_repair_action))
-            }
-        },
-        secondaryAction = when {
-            !passed -> ({ RoundNeutralButton(stringResource(R.string.round_back_to_lesson), onExit) })
-            (result?.stars ?: state.stars) < 3 -> ({ RoundNeutralButton(stringResource(R.string.round5_retry_stars), onRetry) })
-            else -> null
-        },
-    )
 }
 
 private fun ApiErrorType.round2ErrorMessage() = if (this == ApiErrorType.VALIDATION_ERROR) {

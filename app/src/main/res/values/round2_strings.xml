@@ -9,7 +9,6 @@
     <string name="round2_picture_option">Hình %1$d</string>
     <string name="round2_check">Kiểm tra</string>
     <string name="round2_checking">Đang kiểm tra…</string>
-    <string name="round2_result">Đúng %1$d/%2$d câu</string>
     <string name="round2_network_error">Mất kết nối. Chạm để thử lại</string>
     <string name="round2_skip_feedback">Tiếp tục không xem đáp án</string>
     <string name="round2_invalid_answer">Đáp án không hợp lệ. Hãy kiểm tra lại lựa chọn.</string>
@@ -20,11 +19,6 @@
     <string name="round2_update">Cập nhật ứng dụng để tiếp tục</string>
     <string name="round2_invalid_content">Dữ liệu câu hỏi không hợp lệ. Hãy tải lại.</string>
     <string name="round2_load_failed">Chưa tải được vòng học. Hãy thử lại.</string>
-    <string name="round2_passed">Đạt · %1$.1f%%</string>
-    <string name="round2_failed">Chưa đạt · %1$.1f%%</string>
-    <string name="round2_streak">Chuỗi học hiện tại: %1$d ngày</string>
-    <string name="round2_round_unlocked">Đã mở vòng tiếp theo</string>
-    <string name="round2_topic_progress">Đã hoàn thành chủ đề</string>
     <string name="round2_level_progress">Đã hoàn thành cấp độ</string>
     <string name="round2_submit_invalid">Bài nộp không hợp lệ. Bạn có thể thử lại hoặc về bài học để mở một lượt mới.</string>
 </resources>

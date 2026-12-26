@@ -6,7 +6,7 @@ import com.nhom21.english_learning_app.domain.model.RoundResult
 import com.nhom21.english_learning_app.domain.model.RoundType
 
 internal data class RepairItemId(val questionId: String, val leftId: String? = null)
-internal data class RepairProgress(val repairedCount: Int, val total: Int, val stars: Int)
+internal data class RepairProgress(val repairedCount: Int, val total: Int)
 internal sealed interface RoundRepairUiState : RoundUiState {
     data object InvalidContent : RoundRepairUiState
 }
@@ -22,7 +22,7 @@ internal data class RoundRepairSession(
     val resumeState: RoundUiState? = null,
     val invalidContent: Boolean = false,
 ) {
-    val progress get() = RepairProgress(repaired.size, items.size, result.bestStars)
+    val progress get() = RepairProgress(repaired.size, items.size)
 
     fun resolved(questionId: String, leftId: String? = null): RoundRepairSession {
         val key = RepairItemId(questionId, leftId)

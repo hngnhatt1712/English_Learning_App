@@ -42,7 +42,7 @@ private val pictureBoard = MatchingQuestion(
 )
 
 private val firstQuestion = Round3UiState.Question(
-    question = textBoard, number = 1, questionCount = 2, totalQuestions = 10, savedStars = 0,
+    question = textBoard, number = 1, questionCount = 2, totalQuestions = 10, runStars = 0,
 )
 private val matchedQuestion = firstQuestion.copy(pairs = fruitWords.indices.map { MatchingPair("l$it", "r$it") })
 

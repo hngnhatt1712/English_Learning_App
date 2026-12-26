@@ -8,12 +8,6 @@
     <string name="round5_intro">Ôn tổng hợp</string>
     <string name="round5_intro_topic">Ôn tổng hợp %1$s</string>
     <string name="round5_start">Bắt đầu ôn tập</string>
-    <string name="round5_result_title">Kết quả · Round 5</string>
-    <string name="round5_result_pass">Bạn làm tốt lắm!</string>
-    <string name="round5_result_fail">Cố lên, thử lại nhé!</string>
-    <string name="round5_score">%1$s%%</string>
-    <string name="round5_pass_threshold">Cần ≥%1$d%% để qua</string>
-    <string name="round5_best_stars">Sao tốt nhất: %1$d/3</string>
     <string name="round5_retry">Làm lại</string>
     <string name="round5_retry_stars">Làm lại để lấy thêm sao</string>
     <string name="round5_repair_title">Sửa lỗi</string>
@@ -33,8 +27,6 @@
     <string name="round5_level_badge">Huy hiệu lên Level</string>
     <string name="round5_level_unlocked_named">Level %1$s đã mở!</string>
     <string name="round5_next_level">Học Level mới</string>
-    <string name="round5_skip_celebration">Bỏ qua hiệu ứng</string>
-    <string name="round5_streak">Chuỗi học tập: %1$d ngày</string>
     <string name="round5_completion_loading">Đang cập nhật tiến độ…</string>
     <string name="round5_completion_error">Chưa tải được tiến độ. Hãy thử lại nhé.</string>
     <string name="round5_completion_navigation_error">Chưa mở được bài học tiếp theo. Bạn có thể thử lại hoặc về bài học.</string>

@@ -1,8 +1,5 @@
 package com.nhom21.english_learning_app.features.round.components
 
-import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
-import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
-import com.nhom21.english_learning_app.core.feedback.StarFeedback
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -10,8 +7,6 @@ import android.graphics.Canvas as BitmapCanvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.Base64
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,41 +34,25 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.nhom21.english_learning_app.R
-import com.nhom21.english_learning_app.core.ui.components.RewardStar
-import com.nhom21.english_learning_app.core.ui.components.rememberOwlaMotionActive
-import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import com.nhom21.english_learning_app.features.round.Round3UiState
-import com.nhom21.english_learning_app.features.review.RoundResultDetails
-import com.nhom21.english_learning_app.features.review.presentation
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
 @Composable
@@ -229,61 +208,6 @@ internal fun MatchingRepairIntro(total: Int, onStart: () -> Unit, onExit: () -> 
 }
 
 @Composable
-internal fun MatchingResult(
-    state: Round3UiState.Completed,
-    onRetry: () -> Unit,
-    onExit: () -> Unit,
-    onRepair: () -> Unit,
-) {
-    val result = state.result
-    FeedbackEffect(if (result.passed) FeedbackEvent.Pass else FeedbackEvent.Fail, state.resultId)
-    val colors = matchingColors
-    val presentation = result.presentation(state.repairedCount, state.repairTotal)
-    BoxWithConstraints(
-        Modifier.fillMaxSize().background(colors.background).safeDrawingPadding(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        val topGap = (maxHeight * 0.12f).coerceIn(36.dp, 135.dp)
-        Column(
-            Modifier.widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(topGap))
-            MatchingMascot(180)
-            Spacer(Modifier.height(21.dp))
-            Text(
-                stringResource(R.string.round_complete),
-                style = matchingTextStyle(30, 850), textAlign = TextAlign.Center, color = colors.accent,
-            )
-            Spacer(Modifier.height(12.dp))
-            RoundResultDetails(presentation, ink = colors.ink,
-                scoreStyle = matchingTextStyle(27, 800), detailStyle = matchingTextStyle(14, 600))
-            Spacer(Modifier.height(30.dp))
-            MatchingStars(presentation.stars, state.resultId)
-            Spacer(Modifier.height(53.dp))
-            MatchingButton(
-                stringResource(if (result.passed) R.string.round_back_to_lesson else R.string.round_retry),
-                if (result.passed) onExit else onRetry,
-            )
-            if (!result.passed) {
-                Spacer(Modifier.height(12.dp))
-                MatchingButton(stringResource(R.string.round_back_to_lesson), onExit, tone = MatchingButtonTone.Neutral)
-            } else if (result.stars < 3) {
-                Spacer(Modifier.height(12.dp))
-                MatchingButton(stringResource(R.string.round5_retry_stars), onRetry, tone = MatchingButtonTone.Neutral)
-            }
-            if (state.repairedCount < state.repairTotal) {
-                Spacer(Modifier.height(8.dp))
-                TextButton(onClick = onRepair, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.round3_repair_action), style = matchingTextStyle(14, 790), color = colors.accent)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun MatchingMascot(size: Int, framed: Boolean = false) {
     val colors = matchingColors
     Box(
@@ -316,54 +240,5 @@ private fun MatchingMascot(size: Int, framed: Boolean = false) {
         val modifier = Modifier.fillMaxSize(if (framed) 0.70f else 0.96f)
         if (owl == null) Image(painterResource(R.drawable.owla_mascot), null, modifier)
         else Image(owl, null, modifier)
-    }
-}
-
-@Composable
-private fun MatchingStars(stars: Int, resultId: Long) {
-    val colors = matchingColors
-    val earned = stars.coerceIn(0, 3)
-    StarFeedback(earned, resultId, cadenceMillis = 110L)
-    val scales = remember(resultId, earned) { List(earned) { Animatable(1f) } }
-    val motionEnabled = rememberOwlaSystemMotionEnabled()
-    val moving = rememberOwlaMotionActive(Lifecycle.State.STARTED)
-    var played by rememberSaveable(resultId) { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { played = true }
-    LaunchedEffect(scales, moving, motionEnabled) {
-        if (!moving) {
-            if (!motionEnabled) played = true
-            scales.forEach { it.snapTo(1f) }
-            return@LaunchedEffect
-        }
-        if (played) return@LaunchedEffect
-        played = true
-        scales.forEachIndexed { index, scale ->
-            launch {
-                delay(index * 110L)
-                scale.animateTo(1f, keyframes {
-                    durationMillis = 220
-                    0.8f at 0
-                    1.12f at 100
-                })
-            }
-        }
-    }
-    val label = stringResource(R.string.round_result_stars, earned)
-    Row(
-        Modifier.semantics { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-    ) {
-        repeat(3) { index ->
-            RewardStar(
-                earned = index < earned,
-                modifier = Modifier.size(50.dp, 48.dp).graphicsLayer {
-                    val scale = if (moving) scales.getOrNull(index)?.value ?: 1f else 1f
-                    scaleX = scale
-                    scaleY = scale
-                },
-                emptyFill = colors.track,
-                emptyOutline = colors.border,
-            )
-        }
     }
 }

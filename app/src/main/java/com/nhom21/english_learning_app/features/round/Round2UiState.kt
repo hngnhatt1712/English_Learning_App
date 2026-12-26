@@ -22,7 +22,8 @@ internal sealed interface Round2UiState : RoundUiState {
         val checking: Boolean = false,
         val checkError: ApiErrorType? = null,
         val networkFailures: Int = 0,
-        val savedStars: Int = 0,
+        val runStars: Int = 0,
+        val answered: Int = number - 1,
         val repair: RepairProgress? = null,
     ) : Round2UiState
 

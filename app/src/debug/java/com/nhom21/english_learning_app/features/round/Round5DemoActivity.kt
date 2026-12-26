@@ -26,7 +26,6 @@ class Round5DemoActivity : ComponentActivity() {
                     roundId = "${Round5DemoFixture.RoundId}-$run",
                     state = state,
                     topicName = Round5DemoFixture.TopicName,
-                    previousStreak = 4,
                     milestones = Round5Milestones(
                         topicStars = result?.let { 12 + it.bestStars },
                         nextLevelName = "A2",

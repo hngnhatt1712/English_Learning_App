@@ -1,12 +1,7 @@
 package com.nhom21.english_learning_app.features.round.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,15 +22,10 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
@@ -45,20 +35,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import com.nhom21.english_learning_app.R
-import com.nhom21.english_learning_app.core.ui.components.rememberOwlaSystemMotionEnabled
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaHeaderLogo
 import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
-import com.nhom21.english_learning_app.core.ui.components.ProgressPill
-import com.nhom21.english_learning_app.core.ui.components.ProgressPillTone
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 import com.nhom21.english_learning_app.ui.theme.RoundColors
 import com.nhom21.english_learning_app.ui.theme.roundColors
-import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 internal fun round5Colors(): RoundColors {
@@ -81,7 +65,7 @@ internal fun round5Colors(): RoundColors {
 internal fun Round5Header(
     number: Int,
     total: Int,
-    stars: Int?,
+    stars: Int,
     onExit: () -> Unit,
     repairCaption: String? = null,
     completed: Int = number - 1,
@@ -105,12 +89,12 @@ internal fun Round5Header(
                     textAlign = TextAlign.Center,
                 )
             }
-            ProgressPill(
+            RoundStarProgressBar(
                 completed = completed,
                 total = progressTotal,
                 caption = repairCaption,
                 stars = stars,
-                tone = ProgressPillTone.Secondary,
+                isRepair = repairCaption != null,
             )
         }
     }
@@ -161,34 +145,9 @@ internal fun Round5Artwork(
     expression: OwlaExpression,
     chest: Boolean = false,
     pencil: Boolean = false,
-    celebrationMillis: Int = 0,
 ) {
-    val motion = rememberOwlaSystemMotionEnabled()
-    var played by rememberSaveable { mutableStateOf(false) }
-    var playing by remember { mutableStateOf(false) }
-    val animation = remember { Animatable(0f) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        if (celebrationMillis > 0) played = true
-        playing = false
-    }
-    LaunchedEffect(celebrationMillis, motion) {
-        if (played || celebrationMillis <= 0) return@LaunchedEffect
-        played = true
-        if (!motion) return@LaunchedEffect
-        playing = true
-        try {
-            withTimeoutOrNull(celebrationMillis.toLong()) {
-                animation.animateTo(1f, tween(celebrationMillis, easing = LinearEasing))
-            }
-        } finally {
-            playing = false
-        }
-    }
-
-    val skip = stringResource(R.string.round5_skip_celebration)
     Box(
-        Modifier.size(width = 212.dp, height = 144.dp)
-            .then(if (playing) Modifier.clickable(onClickLabel = skip) { playing = false } else Modifier),
+        Modifier.size(width = 212.dp, height = 144.dp),
         contentAlignment = Alignment.Center,
     ) {
         OwlaMascot(expression, Modifier.size(144.dp), animationsEnabled = false)
@@ -204,21 +163,6 @@ internal fun Round5Artwork(
                 Modifier.align(Alignment.CenterEnd).padding(end = 28.dp).size(34.dp),
                 tint = OwlaColors.SecondaryShadow,
             )
-        }
-        if (playing) {
-            val confetti = listOf(OwlaColors.SecondaryBase, OwlaColors.PrimaryBase, OwlaColors.AccentBase)
-            Canvas(Modifier.fillMaxSize()) {
-                val progress = animation.value
-                repeat(18) { index ->
-                    val x = ((index * 37 % 97) / 96f) * size.width
-                    val y = size.height * (0.12f + (index * 19 % 33) / 100f + progress * 0.47f)
-                    drawCircle(
-                        confetti[index % confetti.size].copy(alpha = 1f - progress),
-                        radius = if (index % 3 == 0) 3.dp.toPx() else 2.dp.toPx(),
-                        center = Offset(x, y),
-                    )
-                }
-            }
         }
     }
 }
