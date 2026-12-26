@@ -1156,10 +1156,10 @@ class RoundViewModel internal constructor(
     }
 
     private fun submitWhenReady() {
-        if (!finishRequested || submitting || loading || syncing || pending.isNotEmpty() ||
-            deck.isNotEmpty() || notices.isNotEmpty()
-        ) return
+        if (!finishRequested || submitting || loading || syncing || pending.isNotEmpty() || deck.isNotEmpty()) return
         submitting = true
+        // Finish confirms every swipe, so it closes the Undo windows instead of waiting them out.
+        clearNotices()
         publish()
         viewModelScope.launch {
             val result = submitRound(roundId, emptyList())
@@ -1217,10 +1217,7 @@ class RoundViewModel internal constructor(
             delay(3_000)
             noticeTimer = null
             dismissNotice()
-            if (!loading && mutableState.value !is Round1UiState.Completed) {
-                publish()
-                submitWhenReady()
-            }
+            if (!loading && mutableState.value !is Round1UiState.Completed) publish()
         }
     }
 

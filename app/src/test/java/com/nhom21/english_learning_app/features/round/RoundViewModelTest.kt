@@ -32,7 +32,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -88,7 +87,7 @@ class RoundViewModelTest {
     }
 
     @Test
-    fun failedActionStaysQueuedAndFinishingWaitsForEveryUndoWindow() = runTest {
+    fun failedActionStaysQueuedAndFinishSubmitsOnceSavedWithoutWaitingForUndoWindows() = runTest {
         val repository = FakeRounds(word("a"), word("b"))
         repository.failFirstAction = true
         val model = viewModel(repository)
@@ -102,15 +101,37 @@ class RoundViewModelTest {
         model.finish()
         runCurrent()
         assertEquals(listOf("a", "a", "b"), repository.actions.map { it.first })
-        assertEquals(R.string.round_feedback_added, model.finishing.feedback?.message)
-        assertTrue(repository.submissions.isEmpty())
-        advanceTimeBy(3_000)
-        runCurrent()
-        assertTrue(requireNotNull(model.finishing.feedback).canUndo)
-        assertTrue(repository.submissions.isEmpty())
-        advanceTimeBy(3_000)
-        runCurrent()
+        // No virtual time has passed: both Undo windows were still open when Finish was tapped.
         assertEquals(listOf(emptyList<RoundAnswer>()), repository.submissions)
+        assertTrue(model.uiState.value is Round1UiState.Completed)
+        advanceUntilIdle()
+        assertEquals(1, repository.submissions.size)
+        assertTrue(model.uiState.value is Round1UiState.Completed)
+    }
+
+    @Test
+    fun undoStaysAvailableBeforeFinishAndClosesOnceSubmitStarts() = runTest {
+        val repository = FakeRounds(word("a"))
+        val response = CompletableDeferred<Unit>()
+        repository.beforeSubmit = { response.await() }
+        val model = viewModel(repository)
+        runCurrent()
+        model.swipe("a", Round1Action.Add)
+        runCurrent()
+        val notice = requireNotNull(model.finishing.feedback)
+        assertTrue(notice.canUndo)
+        assertTrue(repository.submissions.isEmpty())
+
+        model.finish()
+        runCurrent()
+        assertEquals(1, repository.submissions.size)
+        assertEquals(null, model.finishing.feedback)
+        model.undo(notice.id)
+        assertEquals(Round1FinishStatus.Saving, model.finishing.status)
+        response.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(model.uiState.value is Round1UiState.Completed)
+        assertEquals(1, repository.actions.size)
     }
 
     @Test
@@ -195,6 +216,7 @@ class RoundViewModelTest {
         val submissions = mutableListOf<List<RoundAnswer>>()
         val submitErrors = ArrayDeque<ApiErrorType>()
         var beforeAction: suspend () -> Unit = {}
+        var beforeSubmit: suspend () -> Unit = {}
         var failFirstAction = false
         var getError: ApiErrorType? = null
         var fetches = 0
@@ -230,6 +252,7 @@ class RoundViewModelTest {
 
         override suspend fun submitRound(roundId: String, answers: List<RoundAnswer>): ApiResult<RoundResult> {
             submissions.add(answers)
+            beforeSubmit()
             submitErrors.removeFirstOrNull()?.let { return failure(it) }
             return ApiResult.Success(RoundResult(roundId, words.size, words.size, 100.0, true, 70,
                 2, 0, null, false, 0, emptyList(), RoundUnlocks(null, false, null, false, null),
