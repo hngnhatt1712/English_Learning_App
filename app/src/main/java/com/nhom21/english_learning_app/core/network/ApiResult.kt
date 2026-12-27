@@ -22,4 +22,4 @@ data class ApiFailure(
 )
 
 /** Client-side classification only. These values are never sent as API error types. */
-enum class TransportIssue { CONNECTION, TIMEOUT, SECURE_CONNECTION, INVALID_RESPONSE }
+enum class TransportIssue { CONNECTION, TIMEOUT, SECURE_CONNECTION, INVALID_RESPONSE, PRE_CONNECTION }

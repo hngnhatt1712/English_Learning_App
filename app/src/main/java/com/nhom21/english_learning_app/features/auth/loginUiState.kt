@@ -1,4 +1,5 @@
 package com.nhom21.english_learning_app.features.auth
+import androidx.annotation.StringRes
 import com.nhom21.english_learning_app.core.ui.UiError
 
 /**
@@ -17,11 +18,15 @@ data class LoginUiState(
     val retrySeconds: Long = 0,
     val responseError: UiError? = null,
     // Field-level errors per D-B5 / contract section 3.2 errors[].field
-    val identifierError: String? = null,
-    val passwordError: String? = null,
+    @StringRes
+    val identifierError: Int? = null,
+    @StringRes
+    val passwordError: Int? = null,
     // General (non-field) error message — displayed in the AnimatedVisibility block in LoginScreen
-    val generalError: String? = null,
+    @StringRes
+    val generalError: Int? = null,
     // Legacy field kept so the existing AnimatedVisibility(visible = uiState.errorMessage != null)
     // composable continues to work without layout changes.
-    val errorMessage: String? = null
+    @StringRes
+    val errorMessage: Int? = null
 )

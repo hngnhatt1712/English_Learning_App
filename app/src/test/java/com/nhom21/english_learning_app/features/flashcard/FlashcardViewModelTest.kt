@@ -4,12 +4,15 @@ import com.nhom21.english_learning_app.MainDispatcherRule
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.InMemoryPreferencesDataStore
 import com.nhom21.english_learning_app.core.network.TokenManager
+import com.nhom21.english_learning_app.core.network.TransportIssue
 import com.nhom21.english_learning_app.domain.model.FlashcardRating
 import com.nhom21.english_learning_app.domain.model.FlashcardRating.AGAIN
 import com.nhom21.english_learning_app.domain.model.FlashcardRating.EASY
 import com.nhom21.english_learning_app.domain.model.FlashcardRating.GOOD
 import com.nhom21.english_learning_app.domain.model.FlashcardRating.HARD
+import com.nhom21.english_learning_app.domain.model.WordMemory
 import com.nhom21.english_learning_app.domain.usecase.GetFlashcardReviewUseCase
+import com.nhom21.english_learning_app.domain.usecase.GetWordMemoryUseCase
 import com.nhom21.english_learning_app.domain.usecase.SubmitFlashcardRatingUseCase
 import com.nhom21.english_learning_app.features.flashcard.FakeFlashcardServer.Companion.Offline
 import com.nhom21.english_learning_app.features.flashcard.FakeFlashcardServer.Companion.http
@@ -17,7 +20,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
@@ -203,7 +208,7 @@ class FlashcardViewModelTest {
         server.onReview = { Offline }
         rate("B", AGAIN)
 
-        assertEquals(ReviewPhase.CheckFailed(Offline, unconfirmed = null), phase)
+        assertEquals(ReviewPhase.CheckFailed(Offline), phase)
         assertEquals("1/2", progress)
         viewModel.retry(); settle()
         assertTrue(phase is ReviewPhase.CheckFailed)
@@ -292,59 +297,236 @@ class FlashcardViewModelTest {
     // region Failed ratings
 
     @Test
-    fun ambiguousRatingThatWasSavedIsCountedWithoutASecondPost() = runTest {
-        for (failure in listOf(Offline, http(408, ApiErrorType.UNKNOWN), http(500, ApiErrorType.INTERNAL_ERROR), http(503, ApiErrorType.UNKNOWN))) {
+    fun aLostResponseAdvancesAfterVerifyingEachRatingEvenIfAgainStaysDue() = runTest {
+        for (rating in FlashcardRating.entries) {
             val server = FakeFlashcardServer("A", "B")
             open(server)
-            server.onRate = { id -> server.save(id, GOOD); failure }
+            server.onRate = { id ->
+                server.save(id, rating)
+                server.memories[id] = snapshot(id, "2026-12-25T11:00:00Z")
+                Offline
+            }
+
+            rate("A", rating)
+
+            assertEquals(rating.name, "B", word)
+            assertEquals(rating.name, listOf("A"), server.memoryReads)
+            assertEquals(rating.name, listOf(1), server.pages)
+            assertEquals(rating.name, listOf("A" to rating), server.posts)
+            assertEquals(rating.name, listOf("A" to rating), server.saved)
+            assertEquals(rating.name, 1, state.progress.ratings)
+            assertEquals(rating.name, if (rating == AGAIN) "0/2" else "1/2", progress)
+            if (rating == AGAIN) assertTrue("A" in server.due)
+        }
+    }
+
+    @Test
+    fun anUnchangedTimestampLeavesTheSameAnswerOpenWithoutDownloadingTheQueue() = runTest {
+        val server = FakeFlashcardServer("A", "B")
+        open(server)
+        server.memories["A"] = snapshot("A", null)
+        server.onRate = { http(500, ApiErrorType.INTERNAL_ERROR) }
+        val before = key()
+
+        rate("A", GOOD)
+
+        assertEquals(before, key())
+        assertTrue(phase is ReviewPhase.Reviewing)
+        assertTrue((phase as ReviewPhase.Reviewing).back)
+        assertTrue((phase as ReviewPhase.Reviewing).notSaved)
+        assertEquals(listOf("A"), server.memoryReads)
+        assertEquals(listOf(1), server.pages)
+        assertEquals(0, state.progress.ratings)
+        assertTrue(server.saved.isEmpty())
+    }
+
+    @Test
+    fun aTimedOutRatingIsVerifiedAgainAfterTheServerHasTimeToCommit() = runTest {
+        val server = FakeFlashcardServer("A", "B")
+        open(server)
+        server.memories["A"] = snapshot("A", null)
+        server.onRate = { Offline.copy(transportIssue = TransportIssue.TIMEOUT) }
+        val key = key()
+        viewModel.flip(key)
+        viewModel.rate(key, HARD)
+        runCurrent()
+        assertEquals(listOf("A"), server.memoryReads)
+        assertEquals("A", word)
+        assertFalse(phase is ReviewPhase.Reviewing)
+        viewModel.rate(key, EASY)
+        advanceTimeBy(1_250)
+        server.save("A", HARD)
+        server.memories["A"] = snapshot("A", "2026-12-25T11:00:00Z")
+        settle()
+
+        assertEquals("B", word)
+        assertEquals(listOf("A", "A"), server.memoryReads)
+        assertEquals(listOf("A" to HARD), server.posts)
+        assertEquals(1, state.progress.ratings)
+    }
+
+    @Test
+    fun formattedTimestampsForTheSameInstantDoNotCountAsSaved() = runTest {
+        val server = FakeFlashcardServer("A", "B")
+        server.memories["A"] = snapshot("A", "2026-12-25T11:00:00.000000Z")
+        open(server)
+        server.onRate = {
+            server.memories["A"] = snapshot("A", "2026-12-25T18:00:00+07:00")
+            Offline
+        }
+
+        rate("A", HARD)
+
+        assertEquals("A", word)
+        assertTrue((phase as ReviewPhase.Reviewing).notSaved)
+        assertEquals("0/2", progress)
+    }
+
+    @Test
+    fun verificationReturningAfterAccountSwitchDoesNotTouchTheNewPass() = runTest {
+        val server = FakeFlashcardServer("A", "B")
+        open(server)
+        server.memories["A"] = snapshot("A", "2026-12-25T11:00:00Z")
+        server.onRate = { Offline }
+        val late = CompletableDeferred<Unit>()
+        server.afterMemory = { withContext(NonCancellable) { late.await() } }
+
+        rate("A", GOOD)
+        assertTrue(phase is ReviewPhase.Verifying)
+        server.due.clear()
+        server.due += "C"
+        tokens.saveToken("other-account"); settle()
+        val before = state
+        late.complete(Unit); settle()
+
+        assertEquals("C", word)
+        assertEquals(before, state)
+        assertEquals("0/1", progress)
+        assertEquals(listOf(false), confirmations)
+    }
+
+    private fun snapshot(id: String, reviewedAt: String?) = WordMemory(
+        vocabularyId = id, word = id, meaning = id, targetRetention = .9, memory = null,
+        memoryLevel = null, lastReviewedAt = reviewedAt, nextReviewAt = null, elapsedDays = null,
+        intervalDays = null, curve = emptyList(), history = emptyList(),
+    )
+
+    @Test
+    fun ambiguousRatingThatWasSavedIsCountedWithoutASecondPost() = runTest {
+        for (failure in listOf(Offline, http(408, ApiErrorType.UNKNOWN),
+            http(500, ApiErrorType.INTERNAL_ERROR), http(503, ApiErrorType.UNKNOWN))) {
+            val server = FakeFlashcardServer("A", "B")
+            open(server)
+            server.onRate = { id ->
+                server.save(id, GOOD)
+                server.memories[id] = snapshot(id, "2026-12-25T11:00:00Z")
+                failure
+            }
             rate("A", GOOD)
 
-            assertTrue("$failure", phase is ReviewPhase.Unconfirmed)
-            assertEquals("0/2", progress)
-            assertEquals("nothing is sent by itself", 1, server.posts.size)
-
-            viewModel.retry(); settle()
-            assertEquals("B", word)
+            assertEquals("$failure", "B", word)
             assertEquals("1/2", progress)
+            assertEquals(listOf("A"), server.memoryReads)
             assertEquals(1, server.posts.size)
-            assertEquals(listOf(false, true), confirmations)
+            assertEquals(listOf(true), confirmations)
         }
     }
 
     @Test
     fun ambiguousRatingThatWasLostIsRatedAgainByTheLearner() = runTest {
         val server = FakeFlashcardServer("A")
+        server.memories["A"] = snapshot("A", null)
         open(server)
         server.onRate = { Offline }
+        val original = key()
         rate("A", GOOD)
-        viewModel.retry(); settle()
 
-        assertEquals("A", word)
-        assertFront()
+        assertEquals(original, key())
+        assertTrue((phase as ReviewPhase.Reviewing).back)
+        assertTrue((phase as ReviewPhase.Reviewing).notSaved)
         assertEquals("0/1", progress)
         assertEquals(listOf(false), confirmations)
 
         server.onRate = { null }
-        rate("A", GOOD)
+        viewModel.rate(original, GOOD); settle()
         assertEquals(ReviewPhase.Complete, phase)
         assertEquals(listOf("A" to GOOD), server.saved)
+        assertEquals(listOf("A" to GOOD, "A" to GOOD), server.posts)
     }
 
     @Test
     fun ambiguousRatingSurvivesAFailedCheck() = runTest {
         val server = FakeFlashcardServer("A")
         open(server)
-        server.onRate = { id -> server.save(id, GOOD); Offline }
+        server.onRate = { id ->
+            server.save(id, GOOD)
+            server.memories[id] = snapshot(id, "2026-12-25T11:00:00Z")
+            Offline
+        }
+        server.onMemory = { Offline }
         rate("A", GOOD)
-        server.onReview = { Offline }
-        viewModel.retry(); settle()
-        assertEquals(ReviewPhase.CheckFailed(Offline, UnconfirmedRating("A", GOOD)), phase)
+        assertEquals(ReviewPhase.Unconfirmed(requireNotNull(phase.pass), GOOD), phase)
+        assertEquals("A", word)
+        assertEquals(listOf("A"), server.memoryReads)
+        assertEquals(listOf(1), server.pages)
 
-        server.onReview = { null }
+        server.onMemory = { null }
         viewModel.retry(); settle()
         assertEquals(ReviewPhase.Complete, phase)
         assertEquals("1/1", progress)
+        assertEquals(listOf("A", "A"), server.memoryReads)
         assertEquals(1, server.posts.size)
+        assertEquals(listOf(false, true), confirmations)
+    }
+
+    @Test
+    fun failureToOpenConnectionDoesNotVerifyOrRefreshTheQueue() = runTest {
+        val server = FakeFlashcardServer("A", "B")
+        open(server)
+        server.onRate = { Offline.copy(transportIssue = TransportIssue.PRE_CONNECTION) }
+
+        rate("A", HARD)
+
+        assertTrue((phase as ReviewPhase.Reviewing).notSaved)
+        assertEquals("A", word)
+        assertTrue(server.memoryReads.isEmpty())
+        assertEquals(listOf(1), server.pages)
+        assertTrue(confirmations.isEmpty())
+    }
+
+    @Test
+    fun wordRemovedWhileVerifyingIsSkipped() = runTest {
+        val server = FakeFlashcardServer("A", "B")
+        open(server)
+        server.onRate = { id -> server.due -= id; Offline }
+
+        rate("A", GOOD)
+
+        assertEquals("B", word)
+        assertTrue((phase as ReviewPhase.Reviewing).previousRemoved)
+        assertEquals("0/2", progress)
+        assertEquals(listOf("A"), server.memoryReads)
+        assertTrue(server.saved.isEmpty())
+    }
+
+    @Test
+    fun leavingDuringVerificationDiscardsTheLateResponse() = runTest {
+        val server = FakeFlashcardServer("A", "B")
+        open(server)
+        server.memories["A"] = snapshot("A", "2026-12-25T11:00:00Z")
+        server.onRate = { Offline }
+        val late = CompletableDeferred<Unit>()
+        server.afterMemory = { withContext(NonCancellable) { late.await() } }
+
+        rate("A", GOOD)
+        assertTrue(phase is ReviewPhase.Verifying)
+        val before = state
+        viewModel.leave()
+        late.complete(Unit); settle()
+
+        assertEquals(before, state)
+        assertEquals(listOf("A" to GOOD), server.posts)
+        assertEquals(listOf(false), confirmations)
     }
 
     @Test
@@ -476,7 +658,8 @@ class FlashcardViewModelTest {
     private suspend fun TestScope.open(server: FakeFlashcardServer, pageSize: Int = 100) {
         confirmations.clear()
         tokens.saveToken("account")
-        viewModel = FlashcardViewModel(tokens, GetFlashcardReviewUseCase(server), SubmitFlashcardRatingUseCase(server), pageSize)
+        viewModel = FlashcardViewModel(tokens, GetFlashcardReviewUseCase(server), SubmitFlashcardRatingUseCase(server),
+            GetWordMemoryUseCase(server), pageSize)
         advanceUntilIdle()
     }
 

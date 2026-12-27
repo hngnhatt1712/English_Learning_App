@@ -6,7 +6,8 @@
     <string name="memory_fair">Fair</string>
     <string name="memory_strong">Strong</string>
     <!-- A memory level and how likely the word is still remembered, for example "Strong · 94%" -->
-    <string name="memory_level_percent">%1$s · %2$d%%</string>
+    <!-- Numeric or punctuation-only display format. -->
+    <string name="memory_level_percent" translatable="false">%1$s · %2$d%%</string>
     <!-- "percent" has no plural form. -->
     <string name="memory_level_percent_spoken" tools:ignore="PluralsCandidate">%1$s, %2$d percent</string>
 
@@ -17,7 +18,8 @@
     <string name="memory_open">See how well you remember it</string>
     <string name="memory_title">Word memory</string>
     <string name="memory_loading">Loading word memory…</string>
-    <string name="memory_percent">%1$d%%</string>
+    <!-- Numeric or punctuation-only display format. -->
+    <string name="memory_percent" translatable="false">%1$d%%</string>
     <!-- What Owla says. The number is a prediction, so never write it as a fact. -->
     <string name="memory_guess">Owla guesses you still remember this word: %1$s</string>
     <string name="memory_guess_due">Owla guesses you still remember this word: %1$s. A quick review will make it stronger!</string>
@@ -77,7 +79,8 @@
     </plurals>
     <string name="memory_stability_short_hint" formatted="false">In less than 1 day, the chance of remembering drops to about 90%.</string>
     <string name="memory_difficulty">Difficulty</string>
-    <string name="memory_difficulty_value">%1$s/10</string>
+    <!-- Numeric or punctuation-only display format. -->
+    <string name="memory_difficulty_value" translatable="false">%1$s/10</string>
     <string name="memory_difficulty_hint">The higher the number, the harder the word is for you.</string>
     <string name="memory_history">Review history</string>
     <string name="memory_history_empty">No review has been recorded yet.</string>

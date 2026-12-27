@@ -112,6 +112,35 @@ internal fun FlashcardRatingButtons(
     }
 }
 
+@Composable
+internal fun MemoryLabRatingButtons(day: Int, enabled: Boolean, onAdd: (FlashcardRating) -> Unit) {
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 288.dp * fontScale) 4 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (row in RatingOptions.chunked(columns)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (option in row) {
+                        val label = stringResource(option.label)
+                        Owla3DButton(
+                            text = label,
+                            onClick = { onAdd(option.rating) },
+                            modifier = Modifier.weight(1f),
+                            baseColor = option.face,
+                            shadowColor = option.base,
+                            textColor = OwlaColors.LightSurface,
+                            height = (24.dp * fontScale + 22.dp).coerceAtLeast(48.dp),
+                            labelStyle = LabelStyle,
+                            enabled = enabled,
+                            contentDescription = stringResource(R.string.memory_lab_add_spoken, label, day),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** White on the button face is only 3:1, too low for small text. On the button's own darker tone it is at least 4.7:1. */
 @Composable
 private fun IntervalChip(text: String, tone: Color, enabled: Boolean) {

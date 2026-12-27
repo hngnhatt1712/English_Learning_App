@@ -5,8 +5,10 @@
     <string name="flashcard_library_title">Flashcards</string>
     <string name="flashcard_library_description">Review your saved words</string>
     <string name="flashcard_library_play">Listen to %1$s</string>
-    <string name="flashcard_word_spoken">%1$s, %2$s</string>
-    <string name="flashcard_word_memory_spoken">%1$s, %2$s, %3$s</string>
+    <!-- Accessibility punctuation for joining the existing localized content. -->
+    <string name="flashcard_word_spoken" translatable="false">%1$s, %2$s</string>
+    <!-- Accessibility punctuation for joining the existing localized content. -->
+    <string name="flashcard_word_memory_spoken" translatable="false">%1$s, %2$s, %3$s</string>
     <string name="flashcard_due_loading">Checking words due…</string>
     <string name="flashcard_due_none">You\'re all caught up!</string>
     <string name="flashcard_close">Close review</string>
@@ -72,6 +74,8 @@
     <string name="flashcard_saving">Saving your rating…</string>
     <string name="flashcard_rating_error">Your rating wasn\'t saved. Check the card and try again.</string>
     <string name="flashcard_rating_uncertain">We couldn\'t confirm this rating. Check again to see whether it was saved. It will not be sent a second time.</string>
+    <string name="flashcard_verifying_rating">Checking whether your rating was saved…</string>
+    <string name="flashcard_rating_not_saved">Your last rating wasn’t saved. Please choose again.</string>
     <string name="flashcard_try_again">TRY AGAIN</string>
     <string name="flashcard_check_again">CHECK AGAIN</string>
     <string name="flashcard_checking">Checking for words still to review…</string>

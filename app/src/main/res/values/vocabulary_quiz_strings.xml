@@ -10,11 +10,9 @@
     <string name="quiz_start">Start Quiz</string>
     <string name="quiz_back">Back</string>
     <string name="quiz_close">Close quiz</string>
-    <string name="quiz_retry">Try again</string>
     <string name="quiz_go_lesson">Go to Lesson</string>
     <string name="quiz_empty_title">No topics available yet</string>
     <string name="quiz_empty_body">Open a topic in Lesson, then come back to practise.</string>
-    <string name="quiz_loading">Loading your topics…</string>
     <string name="quiz_network_error">Couldn’t connect. Check your connection and try again.</string>
     <string name="quiz_locked_error">This topic is locked. Return to Lesson to choose an available topic.</string>
     <string name="quiz_count_error">There aren’t enough questions for this choice. Choose a different count or topic.</string>

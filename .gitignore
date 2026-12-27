@@ -103,3 +103,4 @@ app/src/testDebug/
 !/app/src/androidTest/java/com/nhom21/english_learning_app/features/flashcard/FlashcardReviewUiTest.kt
 !/app/src/androidTest/java/com/nhom21/english_learning_app/features/flashcard/FlashcardLibraryUiTest.kt
 !/app/src/androidTest/java/com/nhom21/english_learning_app/features/flashcard/WordMemoryUiTest.kt
+!/app/src/androidTest/java/com/nhom21/english_learning_app/features/flashcard/MemoryLabUiTest.kt

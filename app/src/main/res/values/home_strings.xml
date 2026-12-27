@@ -16,10 +16,7 @@
     <string name="home_no_review">No words due</string>
     <string name="home_level_progress">Level progress</string>
     <string name="home_level_unavailable">No level selected</string>
-    <string name="home_progress_details">View progress</string>
     <string name="home_level_stars">%1$d/%2$d stars</string>
-    <string name="home_loading">Loading Home</string>
-    <string name="home_load_failed">Could not load Home.</string>
     <string name="home_retry">Try again</string>
     <string name="streak_badge_empty">No learning streak · 0 days</string>
     <plurals name="streak_badge_days">

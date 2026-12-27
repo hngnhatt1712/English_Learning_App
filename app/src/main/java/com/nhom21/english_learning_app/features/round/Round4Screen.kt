@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.round
 
+import androidx.compose.ui.res.pluralStringResource
 import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
 import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
 
@@ -270,7 +271,7 @@ private fun Round4Question(
                 val repair = state.repair
                 Round5Header(
                     state.number, state.total, state.runStars, onExit,
-                    repairCaption = repair?.let { stringResource(R.string.round_repair_progress, it.repairedCount, it.total) },
+                    repairCaption = repair?.let { pluralStringResource(R.plurals.round_repair_progress, it.total, it.repairedCount, it.total) },
                     completed = repair?.repairedCount ?: state.answered,
                     progressTotal = repair?.total ?: state.total,
                 )
@@ -462,7 +463,7 @@ private fun Round4Header(state: Round4UiState.Question, onExit: () -> Unit, comp
                 total = repair?.total ?: state.total,
                 stars = state.runStars,
                 modifier = Modifier.weight(1f),
-                caption = repair?.let { stringResource(R.string.round_repair_progress, it.repairedCount, it.total) },
+                caption = repair?.let { pluralStringResource(R.plurals.round_repair_progress, it.total, it.repairedCount, it.total) },
                 isRepair = repair != null,
             )
         }

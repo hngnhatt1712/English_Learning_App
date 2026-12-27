@@ -2,6 +2,7 @@ package com.nhom21.english_learning_app.features.flashcard
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.UiAutomation
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiFailure
 import com.nhom21.english_learning_app.domain.model.FlashcardRating
@@ -67,6 +69,7 @@ import com.nhom21.english_learning_app.ui.theme.PracticePalette
 import com.nhom21.english_learning_app.ui.theme.practiceColors
 import java.io.File
 import java.util.Collections
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -88,8 +91,8 @@ class FlashcardReviewUiTest {
     } }
 
     @Composable
-    private fun Configured(setup: Setup, content: @Composable () -> Unit) = DeviceConfigurationOverride(
-        DeviceConfigurationOverride.ForcedSize(DpSize(setup.width.dp, 800.dp)) then
+    private fun Configured(setup: Setup, height: Int = 800, content: @Composable () -> Unit) = DeviceConfigurationOverride(
+        DeviceConfigurationOverride.ForcedSize(DpSize(setup.width.dp, height.dp)) then
             DeviceConfigurationOverride.FontScale(setup.font) then
             DeviceConfigurationOverride.DarkMode(setup.dark) then
             DeviceConfigurationOverride.Locales(LocaleList(setup.language)),
@@ -189,12 +192,46 @@ class FlashcardReviewUiTest {
         compose.mainClock.advanceTimeBy(50)
         assertEquals(before, VietnameseNewWord.map { compose.onNodeWithContentDescription(it).assertIsNotEnabled().bounds() })
 
-        state = state.copy(phase = ReviewPhase.Checking(pass(), null))
+        state = state.copy(phase = ReviewPhase.Checking(pass()))
         compose.mainClock.advanceTimeBy(250)
         assertEquals(before, VietnameseNewWord.map { compose.onNodeWithContentDescription(it).assertIsNotEnabled().bounds() })
         compose.onAllNodesWithText("Đang kiểm tra từ còn cần ôn…").assertCountEquals(0)
         compose.mainClock.advanceTimeBy(150)
         compose.onAllNodesWithText("Đang kiểm tra từ còn cần ôn…").assertCountEquals(1)
+    }
+
+    @Test
+    fun headerStaysVisibleAndAllowsExitWhileRatingsAreLocked() {
+        var exits = 0
+        val state = FlashcardUiState("owner", ReviewPhase.Verifying(pass(), FlashcardRating.HARD, true),
+            ReviewProgress().withServerTotal(3))
+        compose.setContent {
+            Configured(Setup(320, 1.3f, true, "vi"), height = 390) {
+                FlashcardScreen(state, {}, { _, _ -> }, {}, { exits++ }, {})
+            }
+        }
+
+        val context = compose.activity
+        val configuration = Configuration(context.resources.configuration).apply {
+            setLocale(Locale.forLanguageTag("vi"))
+        }
+        val closeLabel = context.createConfigurationContext(configuration).getString(R.string.flashcard_close)
+        val close = compose.onNodeWithContentDescription(closeLabel)
+        val progress = compose.onNodeWithText("0/3")
+        val closeBefore = close.assertIsDisplayed().bounds()
+        val progressBefore = progress.assertIsDisplayed().bounds()
+        val answer = compose.onNodeWithContentDescription(VietnameseNewWord.last())
+        val answerBefore = answer.fetchSemanticsNode().positionInRoot
+        VietnameseNewWord.forEach {
+            compose.onNodeWithContentDescription(it).performScrollTo().assertIsDisplayed().assertIsNotEnabled()
+        }
+        val answerAfter = answer.fetchSemanticsNode().positionInRoot
+        assertTrue(answerAfter.y < answerBefore.y)
+
+        assertEquals(closeBefore, close.assertIsDisplayed().bounds())
+        assertEquals(progressBefore, progress.assertIsDisplayed().bounds())
+        close.performClick()
+        compose.runOnIdle { assertEquals(1, exits) }
     }
 
     @Test
@@ -240,7 +277,7 @@ class FlashcardReviewUiTest {
                 // Compose reports semantics changes to accessibility services in batches.
                 SystemClock.sleep(1_000)
             }
-            val checking = FlashcardUiState("owner", ReviewPhase.Checking(pass(), null), ReviewProgress().withServerTotal(3))
+            val checking = FlashcardUiState("owner", ReviewPhase.Checking(pass()), ReviewProgress().withServerTotal(3))
             repeat(2) { round ->
                 show(checking)
                 val pass = pass(ReviewPassKind.Forgotten).copy(generation = 10L + round)
@@ -263,8 +300,16 @@ class FlashcardReviewUiTest {
     /** Every phase in every setup: its text is complete and its action is reachable by scrolling. */
     @Test
     fun everyPhaseIsReadableInEverySetup() {
+        fun retryLabel(language: String): String {
+            val context = compose.activity
+            val configuration = Configuration(context.resources.configuration).apply {
+                setLocale(Locale.forLanguageTag(language))
+            }
+            return context.createConfigurationContext(configuration).getString(R.string.state_retry)
+        }
+        val retryEnglish = retryLabel("en")
+        val retryVietnamese = retryLabel("vi")
         val offline = ApiFailure(ApiErrorType.NETWORK, "")
-        val pending = UnconfirmedRating("word-0", FlashcardRating.GOOD)
         val rated = ReviewProgress().withServerTotal(3).rated("word-0", FlashcardRating.GOOD)
         val cases = listOf(
             Case("loading", FlashcardUiState("owner"), emptyList(), emptyList()),
@@ -276,13 +321,15 @@ class FlashcardReviewUiTest {
                 listOf("TRY AGAIN", "Return to library"), listOf("Thử lại", "Về kho từ")),
             Case("unconfirmed", FlashcardUiState("owner", ReviewPhase.Unconfirmed(pass(), FlashcardRating.GOOD), rated),
                 listOf("CHECK AGAIN", "Return to library"), listOf("Kiểm tra lại", "Về kho từ")),
-            Case("checking", FlashcardUiState("owner", ReviewPhase.Checking(null, null), rated),
+            Case("checking", FlashcardUiState("owner", ReviewPhase.Checking(null), rated),
                 listOf("Checking for words still to review…"), listOf("Đang kiểm tra từ còn cần ôn…")),
-            Case("check-failed", FlashcardUiState("owner", ReviewPhase.CheckFailed(offline, null), rated),
-                listOf("Your ratings are saved.", "Thử lại", "Return to library"), listOf("Kết quả đã lưu.", "Thử lại", "Về kho từ")),
-            Case("check-failed-unconfirmed", FlashcardUiState("owner", ReviewPhase.CheckFailed(offline, pending), rated),
-                listOf("Thử lại"), listOf("Thử lại")),
-            Case("load-failed", FlashcardUiState("owner", ReviewPhase.LoadFailed(offline)), listOf("Thử lại"), listOf("Thử lại")),
+            Case("check-failed", FlashcardUiState("owner", ReviewPhase.CheckFailed(offline), rated),
+                listOf("Your ratings are saved.", retryEnglish, "Return to library"), listOf("Kết quả đã lưu.", retryVietnamese, "Về kho từ")),
+            Case("verifying", FlashcardUiState("owner", ReviewPhase.Verifying(pass(), FlashcardRating.GOOD, false), rated),
+                listOf("Checking whether your rating was saved…"), listOf("Đang kiểm tra lượt ôn vừa rồi…")),
+            Case("not-saved", FlashcardUiState("owner", ReviewPhase.Reviewing(pass(), back = true, notSaved = true), rated),
+                listOf("Your last rating wasn’t saved. Please choose again."), listOf("Lượt vừa rồi chưa được lưu, bạn chọn lại nhé.")),
+            Case("load-failed", FlashcardUiState("owner", ReviewPhase.LoadFailed(offline)), listOf(retryEnglish), listOf(retryVietnamese)),
             Case("empty", FlashcardUiState("owner", ReviewPhase.Empty), listOf("No words to review", "GO TO LESSON"), listOf("Chưa có từ cần ôn", "Đến Lesson")),
             Case("complete", FlashcardUiState("owner", ReviewPhase.Complete, rated.withServerTotal(0)),
                 listOf("Review complete!", "Great job! You reviewed 1 word in this session.", "CONTINUE"),

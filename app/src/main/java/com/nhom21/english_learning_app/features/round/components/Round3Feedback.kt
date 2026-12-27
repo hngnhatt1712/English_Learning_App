@@ -1,6 +1,7 @@
 package com.nhom21.english_learning_app.features.round.components
 
 
+import androidx.compose.ui.res.pluralStringResource
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas as BitmapCanvas
@@ -190,7 +191,7 @@ internal fun MatchingRepairIntro(total: Int, onStart: () -> Unit, onExit: () -> 
         ) {
             MatchingMascot(160)
             Text(
-                stringResource(R.string.round3_repair_intro, total),
+                pluralStringResource(R.plurals.round3_repair_intro, total, total),
                 style = matchingTextStyle(26, 800), textAlign = TextAlign.Center, color = colors.accent,
             )
             Text(

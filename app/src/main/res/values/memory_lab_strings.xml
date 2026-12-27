@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Standard names of the two algorithms. -->
+    <string name="memory_lab_fsrs" translatable="false">FSRS</string>
+    <string name="memory_lab_sm2" translatable="false">SM-2</string>
+    <string name="memory_lab_title">Memory lab</string>
+    <string name="memory_lab_entry">How does Owla help you remember?</string>
+    <string name="memory_lab_disclaimer">Simulation · Your learning progress stays the same</string>
+    <string name="memory_lab_scenario">Choose a scenario</string>
+    <string name="memory_lab_steady">Remember well</string>
+    <string name="memory_lab_forgetful">Forget often</string>
+    <string name="memory_lab_absent">30-day break</string>
+    <string name="memory_lab_custom">Try it yourself</string>
+    <string name="memory_lab_axis">Days since your first review</string>
+    <string name="memory_lab_fsrs_due">FSRS due</string>
+    <string name="memory_lab_sm2_due">SM-2 due</string>
+    <string name="memory_lab_both_due">FSRS and SM-2 due</string>
+    <string name="memory_lab_due_on_day">%1$s on day %2$d</string>
+    <string name="memory_lab_today">Review again today</string>
+    <string name="memory_lab_outside">%1$s · beyond the chart</string>
+    <string name="memory_lab_out_of_range">Out of range</string>
+    <string name="memory_lab_chart_title">Forgetting curve</string>
+    <string name="memory_lab_chart_description">Forgetting curve, %1$s. %2$s %3$s</string>
+    <string name="memory_lab_chart_end_guess">Owla estimates %1$s at the final point on the curve.</string>
+    <!-- Punctuation joins separately localized labels. -->
+    <string name="memory_lab_chart_dates" translatable="false">%1$s. %2$s.</string>
+    <string name="memory_lab_sm2_out_description">SM-2 is out of range</string>
+    <string name="memory_lab_target">Memory target</string>
+    <string name="memory_lab_expanded">Expanded</string>
+    <string name="memory_lab_collapsed">Collapsed</string>
+    <!-- Mathematical operation symbols. -->
+    <string name="memory_lab_minus" translatable="false">−</string>
+    <string name="memory_lab_plus" translatable="false">+</string>
+    <string name="memory_lab_add">Add a review</string>
+    <string name="memory_lab_add_spoken">Add review: %1$s, day %2$d</string>
+    <string name="memory_lab_first">Choose a rating to start on day 0.</string>
+    <string name="memory_lab_day">Day %1$d</string>
+    <string name="memory_lab_same_day">Same day · day %1$d</string>
+    <string name="memory_lab_day_limit">You reached day 365. You can still add reviews on this day.</string>
+    <string name="memory_lab_count_limit">You have 20 reviews. Undo the last one to add another.</string>
+    <string name="memory_lab_gap">Days after the previous review</string>
+    <string name="memory_lab_day_less">One day earlier</string>
+    <string name="memory_lab_day_more">One day later</string>
+    <string name="memory_lab_undo">Undo last review</string>
+    <string name="memory_lab_restart">Start over</string>
+    <string name="memory_lab_waiting">Calculating…</string>
+    <string name="memory_lab_waiting_previous">Calculating… Showing the previous curve.</string>
+    <string name="memory_lab_update">Simulation updated. %1$s</string>
+    <string name="memory_lab_connection">Couldn’t connect. Check your connection and try again.</string>
+    <string name="memory_lab_error">Couldn’t calculate this simulation. Try again.</string>
+    <string name="memory_lab_stale">Showing the previous curve. The latest changes are pending.</string>
+    <string name="memory_lab_comparison">Compare FSRS and SM-2</string>
+    <string name="memory_lab_review_column">Review</string>
+    <!-- Punctuation joins separately localized labels. -->
+    <string name="memory_lab_review_label" translatable="false">%1$s · %2$s</string>
+    <string name="memory_lab_latest">Latest review</string>
+    <string name="memory_lab_guess">Owla guesses %1$s before the review</string>
+    <!-- Punctuation joins separately localized labels. -->
+    <string name="memory_lab_schedule" translatable="false">%1$s · %2$s</string>
+    <string name="memory_lab_summary">With the same reviews, FSRS schedules %1$s and SM-2 schedules %2$s.</string>
+    <string name="memory_lab_summary_out">With the same reviews, FSRS schedules %1$s and SM-2 is out of range</string>
+    <string name="memory_lab_curve_pending">The curve appears after Owla calculates your reviews.</string>
+    <string name="memory_lab_sm2_note">SM-2 has no memory target. Moving the slider only changes the FSRS schedule.</string>
+    <string name="memory_lab_marker_key">Circle: review · Diamond: forgot · Number: reviews that day</string>
+    <string name="memory_lab_explain">How to read the curve</string>
+    <string name="memory_lab_explain_curve">The curve shows how the chance of remembering falls over time. It jumps to %1$s after a review, even when you choose Forgot, because you have just seen the answer.</string>
+    <string name="memory_lab_explain_stability">When a memory lasts longer, its curve falls more slowly. The FSRS date is usually near the point where the curve meets your target.</string>
+    <string name="memory_lab_explain_target">A higher memory target usually means reviewing sooner. Rounding to whole days and the 365-day limit can move the FSRS marker a little.</string>
+    <string name="memory_lab_explain_sm2">SM-2 schedules reviews but does not predict the chance of remembering, so it has no curve.</string>
+
+    <plurals name="memory_lab_gap_days">
+        <item quantity="one">After %1$d day · day %2$d</item>
+        <item quantity="other">After %1$d days · day %2$d</item>
+    </plurals>
+    <plurals name="memory_lab_after_days">
+        <item quantity="one">after %1$d day</item>
+        <item quantity="other">after %1$d days</item>
+    </plurals>
+    <plurals name="memory_lab_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="memory_lab_reviews">
+        <item quantity="one">%1$d review</item>
+        <item quantity="other">%1$d reviews</item>
+    </plurals>
+</resources>

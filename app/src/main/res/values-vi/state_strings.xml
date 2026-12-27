@@ -10,7 +10,7 @@
     <string name="state_error_session">Phiên đăng nhập đã hết hạn. Bạn đăng nhập lại nhé.</string>
     <string name="state_error_credentials">Tài khoản hoặc mật khẩu không đúng</string>
     <string name="state_error_forbidden">Bạn chưa có quyền truy cập nội dung này.</string>
-    <string name="state_error_level_locked">Trình độ này chưa được mở khóa.</string>
+    <string name="state_error_level_locked">Cấp độ này chưa được mở khóa.</string>
     <string name="state_error_topic_locked">Chủ đề này chưa được mở khóa.</string>
     <string name="state_error_round_locked">Vòng này chưa được mở khóa.</string>
     <string name="state_error_missing">Không tìm thấy nội dung này.</string>
@@ -33,7 +33,9 @@
     <string name="state_field_min_value">Giá trị này quá nhỏ.</string>
     <string name="state_field_max_value">Giá trị này quá lớn.</string>
     <string name="state_retry">Thử lại</string>
-    <string name="state_retry_wait">Thử lại sau %1$d giây</string>
+    <plurals name="state_retry_wait">
+        <item quantity="other">Thử lại sau %1$d giây</item>
+    </plurals>
     <string name="state_trace">Mã hỗ trợ %1$s</string>
     <string name="state_trace_copy">Sao chép mã hỗ trợ %1$s</string>
     <string name="state_trace_copied">Đã sao chép mã hỗ trợ</string>

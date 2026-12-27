@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.data.repository.AuthRepository
@@ -94,8 +95,8 @@ class LoginViewModel @Inject constructor(
 
         // Step 2: Client-side validation — D-B3
         val trimmedIdentifier = current.identifier.trim()
-        var identifierErr: String? = null
-        var passwordErr: String? = null
+        var identifierErr: Int? = null
+        var passwordErr: Int? = null
 
         // Contract 7.2: identifier must not be blank; max 254 chars
         if (trimmedIdentifier.isEmpty()) {
@@ -175,16 +176,16 @@ class LoginViewModel @Inject constructor(
                         // Contract 3.3, mục 422 validation-error:
                         // Attach errors to specific fields by errors[].field value
                         ApiErrorType.VALIDATION_ERROR -> {
-                            var idErr: String? = null
-                            var pwErr: String? = null
-                            var generalErr: String? = null
+                            var idErr: Int? = null
+                            var pwErr: Int? = null
+                            var generalErr: Int? = null
 
                             for (fe in failure.fieldErrors) {
                                 when (fe.field) {
                                     "identifier" -> idErr = if (fe.code == "REQUIRED") ERROR_IDENTIFIER_REQUIRED
-                                        else "Email hoặc tên đăng nhập chưa hợp lệ."
+                                        else R.string.state_field_format
                                     "password" -> pwErr = if (fe.code == "REQUIRED") ERROR_PASSWORD_REQUIRED
-                                        else "Mật khẩu chưa hợp lệ."
+                                        else R.string.state_field_invalid
                                     else -> generalErr = ERROR_GENERAL
                                 }
                             }
@@ -244,18 +245,18 @@ class LoginViewModel @Inject constructor(
         const val MAX_PASSWORD_LENGTH = 64
 
         // Display strings — must match strings.xml values (D-B5, D-B7, UI is Vietnamese per E4-e)
-        const val ERROR_IDENTIFIER_REQUIRED = "Vui lòng nhập email hoặc tên đăng nhập"
-        const val ERROR_IDENTIFIER_TOO_LONG = "Email hoặc tên đăng nhập quá dài (tối đa 254 ký tự)"
-        const val ERROR_PASSWORD_REQUIRED = "Vui lòng nhập mật khẩu"
-        const val ERROR_PASSWORD_TOO_LONG = "Mật khẩu quá dài"
+        val ERROR_IDENTIFIER_REQUIRED = R.string.login_error_identifier_required
+        val ERROR_IDENTIFIER_TOO_LONG = R.string.login_error_identifier_too_long
+        val ERROR_PASSWORD_REQUIRED = R.string.login_error_password_required
+        val ERROR_PASSWORD_TOO_LONG = R.string.login_error_password_too_long
 
         /** Contract 3.3 row 401 invalid-credentials: "Hiện 'Tài khoản hoặc mật khẩu không đúng'" */
-        const val ERROR_INVALID_CREDENTIALS = "Tài khoản hoặc mật khẩu không đúng"
+        val ERROR_INVALID_CREDENTIALS = R.string.login_error_invalid_credentials
 
         /** Contract 3.3: NETWORK synthetic type */
-        const val ERROR_NETWORK = "Không kết nối được máy chủ, vui lòng thử lại"
+        val ERROR_NETWORK = R.string.login_error_network
 
         /** Fallback for UNKNOWN / server errors / unrecognised field in validation-error */
-        const val ERROR_GENERAL = "Đã xảy ra lỗi, vui lòng thử lại sau"
+        val ERROR_GENERAL = R.string.login_error_general
     }
 }

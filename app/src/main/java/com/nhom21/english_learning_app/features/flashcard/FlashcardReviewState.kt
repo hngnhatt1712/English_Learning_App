@@ -50,9 +50,6 @@ internal data class ReviewProgress(
 
 internal data class RejectedRating(val rating: FlashcardRating, val error: ApiFailure)
 
-/** A rating whose POST has no trustworthy answer. Only the server's queue can tell whether it was saved. */
-internal data class UnconfirmedRating(val vocabularyId: String, val rating: FlashcardRating)
-
 internal sealed interface ReviewPhase {
     /** The pass whose card is on screen, if any. */
     val pass: ReviewPass? get() = null
@@ -70,14 +67,25 @@ internal sealed interface ReviewPhase {
         val back: Boolean = false,
         val rejected: RejectedRating? = null,
         val previousRemoved: Boolean = false,
+        val notSaved: Boolean = false,
     ) : ReviewPhase
 
     data class Submitting(override val pass: ReviewPass, val rating: FlashcardRating) : ReviewPhase
-    data class Unconfirmed(override val pass: ReviewPass, val rating: FlashcardRating) : ReviewPhase
+    data class Verifying(
+        override val pass: ReviewPass,
+        val rating: FlashcardRating,
+        val waitForCommit: Boolean,
+    ) : ReviewPhase
+
+    data class Unconfirmed(
+        override val pass: ReviewPass,
+        val rating: FlashcardRating,
+        val waitForCommit: Boolean = false,
+    ) : ReviewPhase
 
     /** Asking the server what is still due. [pass] keeps the last card in place while waiting. */
-    data class Checking(override val pass: ReviewPass?, val unconfirmed: UnconfirmedRating?) : ReviewPhase
-    data class CheckFailed(val error: ApiFailure, val unconfirmed: UnconfirmedRating?) : ReviewPhase
+    data class Checking(override val pass: ReviewPass?) : ReviewPhase
+    data class CheckFailed(val error: ApiFailure) : ReviewPhase
 
     /** The server confirmed that nothing is due after at least one rating. */
     data object Complete : ReviewPhase

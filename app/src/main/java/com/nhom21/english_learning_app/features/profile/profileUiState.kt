@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.profile
 
+import com.nhom21.english_learning_app.R
+import androidx.annotation.StringRes
 import com.nhom21.english_learning_app.BuildConfig
 import com.nhom21.english_learning_app.features.home.HomeTab
 
@@ -15,13 +17,13 @@ enum class AppThemeMode {
 /**
  * Loại phản hồi khi gửi Liên hệ & Góp ý
  */
-enum class ContactCategory(val label: String) {
-    FEEDBACK("Góp ý"),
-    BUG_REPORT("Báo lỗi"),
-    OTHER("Khác")
+enum class ContactCategory(@StringRes val labelRes: Int) {
+    FEEDBACK(R.string.profile_contact_feedback),
+    BUG_REPORT(R.string.profile_contact_bug),
+    OTHER(R.string.profile_contact_other)
 }
 
-internal const val USERNAME_REQUIREMENTS = "Dùng 3–30 ký tự gồm chữ cái A–Z, số, dấu _ hoặc dấu ."
+internal val USERNAME_REQUIREMENTS = R.string.profile_username_requirements
 private val usernamePattern = Regex("[A-Za-z0-9_.]{3,30}")
 
 internal fun isValidUsername(input: String): Boolean = usernamePattern.matches(input.trim())
@@ -62,28 +64,37 @@ data class ProfileUiState(
 
     // Form data & Validation
     val editUsernameInput: String = "",
-    val editUsernameError: String? = null,
-    val editProfileError: String? = null,
+    @StringRes
+    val editUsernameError: Int? = null,
+    @StringRes
+    val editProfileError: Int? = null,
 
     val currentPasswordInput: String = "",
     val newPasswordInput: String = "",
     val confirmPasswordInput: String = "",
-    val currentPasswordError: String? = null,
-    val newPasswordError: String? = null,
-    val confirmPasswordError: String? = null,
-    val passwordError: String? = null,
+    @StringRes
+    val currentPasswordError: Int? = null,
+    @StringRes
+    val newPasswordError: Int? = null,
+    @StringRes
+    val confirmPasswordError: Int? = null,
+    @StringRes
+    val passwordError: Int? = null,
 
     val contactCategory: ContactCategory = ContactCategory.FEEDBACK,
     val contactMessageInput: String = "",
-    val contactMessageError: String? = null,
+    @StringRes
+    val contactMessageError: Int? = null,
 
     // State điều khiển
     val selectedTab: HomeTab = HomeTab.PROFILE,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
     val isLoggingOut: Boolean = false,
-    val snackbarMessage: String? = null,
-    val errorMessage: String? = null
+    @StringRes
+    val snackbarMessage: Int? = null,
+    @StringRes
+    val errorMessage: Int? = null
 ) {
     val hasUsernameChanges: Boolean
         get() = editUsernameInput.trim() != username

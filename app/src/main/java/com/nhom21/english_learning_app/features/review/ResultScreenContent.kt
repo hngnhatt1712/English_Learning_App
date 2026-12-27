@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.review
 
+import androidx.compose.ui.res.pluralStringResource
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -237,7 +238,7 @@ private fun resultStats(state: ResultUiState): List<ResultStat> {
         ) { share -> state.scorePercent?.let { "${floor(it * share).toInt()}%" } ?: unknown },
         ResultStat(
             ResultStatTone.Streak, stringResource(R.string.result_streak),
-            spoken = state.streakDays?.let { stringResource(R.string.result_streak_spoken, it) }
+            spoken = state.streakDays?.let { pluralStringResource(R.plurals.result_streak_spoken, it, it) }
                 ?: stringResource(R.string.result_streak_unknown),
             final = state.streakDays?.toString() ?: unknown,
         ) { share -> state.streakDays?.countUp(share) ?: unknown },

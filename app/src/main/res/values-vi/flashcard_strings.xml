@@ -5,8 +5,6 @@
     <string name="flashcard_library_title">Kho từ</string>
     <string name="flashcard_library_description">Ôn lại các từ bạn đã lưu</string>
     <string name="flashcard_library_play">Nghe phát âm %1$s</string>
-    <string name="flashcard_word_spoken">%1$s, %2$s</string>
-    <string name="flashcard_word_memory_spoken">%1$s, %2$s, %3$s</string>
     <string name="flashcard_due_loading">Đang kiểm tra từ cần ôn…</string>
     <string name="flashcard_due_none">Hôm nay không còn từ nào cần ôn!</string>
     <string name="flashcard_due_unknown">Chưa xem được số từ cần ôn. Bạn bấm Làm mới để thử lại nhé.</string>
@@ -70,6 +68,8 @@
     <string name="flashcard_saving">Đang lưu kết quả…</string>
     <string name="flashcard_rating_error">Kết quả chưa được lưu. Bạn xem lại thẻ rồi thử lại nhé.</string>
     <string name="flashcard_rating_uncertain">Chưa rõ kết quả vừa rồi đã được lưu chưa. Bạn kiểm tra lại nhé, kết quả sẽ không bị gửi hai lần.</string>
+    <string name="flashcard_verifying_rating">Đang kiểm tra lượt ôn vừa rồi…</string>
+    <string name="flashcard_rating_not_saved">Lượt vừa rồi chưa được lưu, bạn chọn lại nhé.</string>
     <string name="flashcard_try_again">Thử lại</string>
     <string name="flashcard_check_again">Kiểm tra lại</string>
     <string name="flashcard_checking">Đang kiểm tra từ còn cần ôn…</string>

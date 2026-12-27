@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiErrorType
@@ -125,7 +126,7 @@ class SignupViewModel @Inject constructor(
         val rawPassword = current.password
         val rawConfirm = current.confirmPassword
 
-        val usernameErr: String? = when {
+        val usernameErr: Int? = when {
             trimmedUsername.isEmpty() -> ERROR_USERNAME_REQUIRED
             trimmedUsername.length !in USERNAME_MIN..USERNAME_MAX -> ERROR_USERNAME_INVALID
             trimmedUsername.contains('@') -> ERROR_USERNAME_INVALID
@@ -133,14 +134,14 @@ class SignupViewModel @Inject constructor(
             else -> null
         }
 
-        val emailErr: String? = when {
+        val emailErr: Int? = when {
             trimmedEmail.isEmpty() -> ERROR_EMAIL_REQUIRED
             trimmedEmail.length > MAX_EMAIL_LENGTH -> ERROR_EMAIL_INVALID
             !EMAIL_LOOSE_REGEX.matches(trimmedEmail) -> ERROR_EMAIL_INVALID
             else -> null
         }
 
-        val passwordErr: String? = when {
+        val passwordErr: Int? = when {
             rawPassword.isEmpty() -> ERROR_PASSWORD_REQUIRED
             rawPassword.length !in PASSWORD_MIN..PASSWORD_MAX -> ERROR_PASSWORD_LENGTH
             !HAS_ASCII_LETTER_REGEX.containsMatchIn(rawPassword) ||
@@ -148,7 +149,7 @@ class SignupViewModel @Inject constructor(
             else -> null
         }
 
-        val confirmErr: String? = when {
+        val confirmErr: Int? = when {
             rawConfirm.isEmpty() -> ERROR_CONFIRM_REQUIRED
             rawConfirm != rawPassword -> ERROR_CONFIRM_MISMATCH
             else -> null
@@ -224,10 +225,10 @@ class SignupViewModel @Inject constructor(
                         }
 
                         ApiErrorType.VALIDATION_ERROR -> {
-                            var uErr: String? = null
-                            var eErr: String? = null
-                            var pErr: String? = null
-                            var genErr: String? = null
+                            var uErr: Int? = null
+                            var eErr: Int? = null
+                            var pErr: Int? = null
+                            var genErr: Int? = null
 
                             for (fe in failure.fieldErrors) {
                                 when (fe.field) {
@@ -297,27 +298,25 @@ class SignupViewModel @Inject constructor(
         private val HAS_ASCII_DIGIT_REGEX = Regex("[0-9]")
 
         // Vietnamese display strings matching strings.xml (D-C6)
-        const val ERROR_USERNAME_REQUIRED = "Vui lòng nhập tên đăng nhập"
-        const val ERROR_USERNAME_INVALID =
-            "Tên đăng nhập gồm 3–30 ký tự: chữ cái, số, dấu chấm hoặc gạch dưới"
-        const val ERROR_USERNAME_TAKEN = "Tên đăng nhập đã được sử dụng"
+        val ERROR_USERNAME_REQUIRED = R.string.signup_error_username_required
+        val ERROR_USERNAME_INVALID = R.string.signup_error_username_invalid
+        val ERROR_USERNAME_TAKEN = R.string.signup_error_username_taken
 
-        const val ERROR_EMAIL_REQUIRED = "Vui lòng nhập email"
-        const val ERROR_EMAIL_INVALID = "Email không hợp lệ"
-        const val ERROR_EMAIL_TAKEN = "Email đã được đăng ký"
+        val ERROR_EMAIL_REQUIRED = R.string.signup_error_email_required
+        val ERROR_EMAIL_INVALID = R.string.signup_error_email_invalid
+        val ERROR_EMAIL_TAKEN = R.string.signup_error_email_taken
 
-        const val ERROR_PASSWORD_REQUIRED = "Vui lòng nhập mật khẩu"
-        const val ERROR_PASSWORD_LENGTH = "Mật khẩu phải từ 8 đến 64 ký tự"
-        const val ERROR_PASSWORD_COMPLEXITY =
-            "Mật khẩu cần có ít nhất một chữ cái và một chữ số"
+        val ERROR_PASSWORD_REQUIRED = R.string.signup_error_password_required
+        val ERROR_PASSWORD_LENGTH = R.string.signup_error_password_length
+        val ERROR_PASSWORD_COMPLEXITY = R.string.signup_error_password_complexity
 
-        const val ERROR_CONFIRM_REQUIRED = "Vui lòng nhập lại mật khẩu"
-        const val ERROR_CONFIRM_MISMATCH = "Mật khẩu nhập lại không khớp"
+        val ERROR_CONFIRM_REQUIRED = R.string.signup_error_confirm_required
+        val ERROR_CONFIRM_MISMATCH = R.string.signup_error_confirm_mismatch
 
         // Reused from Login error strings (D-C6)
-        const val ERROR_NETWORK = "Không kết nối được máy chủ, vui lòng thử lại"
-        const val ERROR_SERVER = "Đã xảy ra lỗi, vui lòng thử lại sau"
-        const val ERROR_VALIDATION = "Đã xảy ra lỗi, vui lòng thử lại sau"
+        val ERROR_NETWORK = R.string.login_error_network
+        val ERROR_SERVER = R.string.login_error_general
+        val ERROR_VALIDATION = R.string.login_error_general
     }
 }
 

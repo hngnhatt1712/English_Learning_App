@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.R
 import androidx.lifecycle.ViewModel
 import com.nhom21.english_learning_app.core.ui.ErrorMapper
 import com.nhom21.english_learning_app.core.ui.startRetryCountdown
@@ -573,7 +574,7 @@ class ForgotPasswordViewModel @Inject constructor(
 
     // ── Private helpers ──────────────────────────────────────────────────────
 
-    private fun validateEmail(trimmedEmail: String): String? {
+    private fun validateEmail(trimmedEmail: String): Int? {
         return when {
             trimmedEmail.isEmpty() -> ERROR_EMAIL_REQUIRED
             trimmedEmail.length > MAX_EMAIL_LENGTH -> ERROR_EMAIL_INVALID
@@ -582,7 +583,7 @@ class ForgotPasswordViewModel @Inject constructor(
         }
     }
 
-    private fun validateOtp(trimmedOtp: String): String? {
+    private fun validateOtp(trimmedOtp: String): Int? {
         return when {
             trimmedOtp.isEmpty() -> ERROR_OTP_REQUIRED
             !OTP_REGEX.matches(trimmedOtp) -> ERROR_OTP_FORMAT
@@ -602,7 +603,7 @@ class ForgotPasswordViewModel @Inject constructor(
         showMappedError(failure)
         when (failure.type) {
             ApiErrorType.VALIDATION_ERROR -> {
-                var emailErr: String? = null
+                var emailErr: Int? = null
                 for (fe in failure.fieldErrors) {
                     if (fe.field == "email") {
                         emailErr = ERROR_EMAIL_INVALID
@@ -662,8 +663,8 @@ class ForgotPasswordViewModel @Inject constructor(
             }
 
             ApiErrorType.VALIDATION_ERROR -> {
-                var otpErr: String? = null
-                var emailErr: String? = null
+                var otpErr: Int? = null
+                var emailErr: Int? = null
                 for (fe in failure.fieldErrors) {
                     when (fe.field) {
                         "otp" -> otpErr = ERROR_OTP_FORMAT
@@ -719,7 +720,7 @@ class ForgotPasswordViewModel @Inject constructor(
             }
 
             ApiErrorType.VALIDATION_ERROR -> {
-                var newPwErr: String? = null
+                var newPwErr: Int? = null
                 for (fe in failure.fieldErrors) {
                     if (fe.field == "newPassword") {
                         newPwErr = mapNewPasswordValidationCode(fe.code)
@@ -790,7 +791,7 @@ class ForgotPasswordViewModel @Inject constructor(
         }
     }
 
-    private fun mapNewPasswordValidationCode(code: String?): String {
+    private fun mapNewPasswordValidationCode(code: String?): Int {
         return when (code) {
             "REQUIRED" -> PasswordPolicy.ERROR_NEW_REQUIRED
             "MIN_LENGTH" -> PasswordPolicy.ERROR_NEW_TOO_SHORT
@@ -808,22 +809,22 @@ class ForgotPasswordViewModel @Inject constructor(
         private val OTP_REGEX = Regex("^\\d{6}$")
 
         // Thông báo lỗi tiếng Việt chuẩn hóa theo A-06, A-07 & strings.xml
-        const val ERROR_EMAIL_REQUIRED = "Vui lòng nhập email"
-        const val ERROR_EMAIL_INVALID = "Email không hợp lệ"
-        const val ERROR_CAPTCHA_REQUIRED = "Vui lòng nhập mã xác nhận (CAPTCHA)!"
-        const val ERROR_CAPTCHA_INVALID = "Mã xác nhận (CAPTCHA) không chính xác!"
-        const val ERROR_OTP_REQUIRED = "Vui lòng nhập mã OTP"
-        const val ERROR_OTP_FORMAT = "Mã OTP phải gồm đúng 6 chữ số"
-        const val ERROR_INVALID_OTP = "Mã không đúng hoặc đã hết hạn. Vui lòng yêu cầu mã mới."
-        const val ERROR_INVALID_RESET_TOKEN = "Phiên đặt lại mật khẩu đã hết hạn. Vui lòng thực hiện lại."
-        const val ERROR_CONFIRM_REQUIRED = "Vui lòng nhập lại mật khẩu"
-        const val ERROR_NETWORK = "Không kết nối được máy chủ"
-        const val ERROR_SERVER = "Lỗi hệ thống, vui lòng thử lại"
-        const val ERROR_GENERAL = "Đã xảy ra lỗi, vui lòng thử lại sau"
+        val ERROR_EMAIL_REQUIRED = R.string.forgot_password_error_email_required
+        val ERROR_EMAIL_INVALID = R.string.forgot_password_error_email_invalid
+        val ERROR_CAPTCHA_REQUIRED = R.string.forgot_password_error_captcha_required
+        val ERROR_CAPTCHA_INVALID = R.string.forgot_password_error_captcha_invalid
+        val ERROR_OTP_REQUIRED = R.string.forgot_password_error_otp_required
+        val ERROR_OTP_FORMAT = R.string.forgot_password_error_otp_invalid_format
+        val ERROR_INVALID_OTP = R.string.forgot_password_error_otp_invalid_or_expired
+        val ERROR_INVALID_RESET_TOKEN = R.string.forgot_password_error_reset_token_invalid
+        val ERROR_CONFIRM_REQUIRED = R.string.signup_error_confirm_required
+        val ERROR_NETWORK = R.string.forgot_password_error_network
+        val ERROR_SERVER = R.string.forgot_password_error_server
+        val ERROR_GENERAL = R.string.forgot_password_error_general
 
         // Thông báo thành công tiếng Việt
-        const val MSG_OTP_SENT = "Mã OTP đã được gửi thành công!"
-        const val MSG_OTP_RESENT = "Mã OTP mới đã được gửi lại!"
-        const val MSG_RESET_SUCCESS = "Mật khẩu của bạn đã được đặt lại thành công!"
+        val MSG_OTP_SENT = R.string.forgot_password_msg_otp_sent
+        val MSG_OTP_RESENT = R.string.forgot_password_msg_otp_resent
+        val MSG_RESET_SUCCESS = R.string.forgot_password_msg_reset_success
     }
 }

@@ -6,27 +6,41 @@ import com.nhom21.english_learning_app.core.network.ApiFailure
 import com.nhom21.english_learning_app.core.network.ApiResult
 import com.nhom21.english_learning_app.core.network.SessionSnapshot
 import com.nhom21.english_learning_app.core.network.TokenManager
+import com.nhom21.english_learning_app.core.network.TransportIssue
 import com.nhom21.english_learning_app.domain.model.FlashcardRating
 import com.nhom21.english_learning_app.domain.model.ReviewFlashcard
 import com.nhom21.english_learning_app.domain.usecase.GetFlashcardReviewUseCase
+import com.nhom21.english_learning_app.domain.usecase.GetWordMemoryUseCase
 import com.nhom21.english_learning_app.domain.usecase.SubmitFlashcardRatingUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
+import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val RatingCommitGraceMillis = 2_000L
 
 @HiltViewModel
 internal class FlashcardViewModel internal constructor(
     tokens: TokenManager,
     private val getReview: GetFlashcardReviewUseCase,
     private val submit: SubmitFlashcardRatingUseCase,
+    private val getMemory: GetWordMemoryUseCase,
     private val pageSize: Int,
 ) : FlashcardSessionViewModel(tokens) {
-    @Inject constructor(tokens: TokenManager, getReview: GetFlashcardReviewUseCase,
-        submit: SubmitFlashcardRatingUseCase) : this(tokens, getReview, submit, 100)
+    @Inject constructor(
+        tokens: TokenManager,
+        getReview: GetFlashcardReviewUseCase,
+        submit: SubmitFlashcardRatingUseCase,
+        getMemory: GetWordMemoryUseCase,
+    ) : this(tokens, getReview, submit, getMemory, 100)
 
     init { require(pageSize in 1..100) }
     private val mutable = MutableStateFlow(FlashcardUiState())
@@ -55,20 +69,26 @@ internal class FlashcardViewModel internal constructor(
         request = viewModelScope.launch { loadQueue(owner, epoch) }
     }
 
-    /** Never resends a rating: whatever failed, the next step is to ask the server for the queue. */
+    /** Retry the failed read. Only an explicit rating tap can send a POST. */
     fun retry() {
         val state = mutable.value
         val owner = session ?: return
         val loading = when (val phase = state.phase) {
             is ReviewPhase.LoadFailed -> ReviewPhase.Loading
-            is ReviewPhase.CheckFailed -> ReviewPhase.Checking(pass = null, phase.unconfirmed)
-            is ReviewPhase.Unconfirmed -> ReviewPhase.Checking(phase.pass,
-                UnconfirmedRating(phase.pass.card.vocabulary.id, phase.rating))
+            is ReviewPhase.CheckFailed -> ReviewPhase.Checking(pass = null)
+            is ReviewPhase.Unconfirmed -> ReviewPhase.Verifying(phase.pass, phase.rating, phase.waitForCommit)
             else -> return
         }
         if (!mutable.compareAndSet(state, state.copy(phase = loading))) return
         val epoch = generation
-        request = viewModelScope.launch { loadQueue(owner, epoch) }
+        request = viewModelScope.launch {
+            if (loading is ReviewPhase.Verifying) verifyRating(owner, epoch, loading)
+            else loadQueue(owner, epoch)
+        }
+    }
+
+    fun leave() {
+        request?.cancel()
     }
 
     /**
@@ -95,17 +115,13 @@ internal class FlashcardViewModel internal constructor(
     }
 
     private fun showLoadError(error: ApiFailure) = mutable.update { state ->
-        val phase = state.phase
-        state.copy(phase = if (phase is ReviewPhase.Checking) ReviewPhase.CheckFailed(error, phase.unconfirmed)
+        state.copy(phase = if (state.phase is ReviewPhase.Checking) ReviewPhase.CheckFailed(error)
             else ReviewPhase.LoadFailed(error))
     }
 
     private fun showQueue(requested: Long, cards: List<ReviewFlashcard>, due: Int) {
         val state = mutable.value
-        // A word that left the queue was rated. One that is still due is simply shown again.
-        val saved = (state.phase as? ReviewPhase.Checking)?.unconfirmed
-            ?.takeIf { rating -> cards.none { it.vocabulary.id == rating.vocabularyId } }
-        val rated = if (saved == null) state.progress else state.progress.rated(saved.vocabularyId, saved.rating)
+        val rated = state.progress
         val phase = when {
             cards.isNotEmpty() -> ReviewPhase.Reviewing(ReviewPass(requested, cards, kind = when {
                 rated.ratings == 0 -> ReviewPassKind.First
@@ -116,7 +132,6 @@ internal class FlashcardViewModel internal constructor(
             else -> ReviewPhase.Empty
         }
         mutable.value = state.copy(phase = phase, progress = rated.withServerTotal(due))
-        if (saved != null) markChanged(confirmed = true)
     }
 
     fun consumeChange(): Pair<String, Boolean>? {
@@ -138,7 +153,7 @@ internal class FlashcardViewModel internal constructor(
         val state = mutable.value
         val phase = state.phase as? ReviewPhase.Reviewing ?: return
         if (state.cardKey != key) return
-        mutable.compareAndSet(state, state.copy(phase = phase.copy(back = !phase.back, rejected = null)))
+        mutable.compareAndSet(state, state.copy(phase = phase.copy(back = !phase.back, rejected = null, notSaved = false)))
     }
 
     fun rate(key: ReviewCardKey, rating: FlashcardRating) {
@@ -154,18 +169,23 @@ internal class FlashcardViewModel internal constructor(
             if (!current(owner, epoch)) return@launch
             val result = submit(owner, key.vocabularyId, rating)
             if (!current(owner, epoch)) return@launch
+            currentCoroutineContext().ensureActive()
             when (result) {
                 is ApiResult.Success -> if (result.data.vocabularyId == key.vocabularyId) {
                     markChanged(confirmed = true)
                     advance(owner, epoch, pass, state.progress.rated(key.vocabularyId, rating))
                 } else {
-                    showUnconfirmed(pass, rating)
+                    beginVerification(owner, epoch, pass, rating, waitForCommit = false)
                 }
                 is ApiResult.Failure -> {
                     val status = result.error.httpStatus
                     when {
-                        // No idempotency key / receipt lookup in the contract. Never blindly resend an ambiguous POST.
-                        status == null || status !in 400..499 || status == 408 -> showUnconfirmed(pass, rating)
+                        result.error.transportIssue == TransportIssue.PRE_CONNECTION -> showNotSaved(pass)
+                        // A timeout or server error can arrive after the rating has been committed.
+                        status == null || status !in 400..499 || status == 408 -> beginVerification(
+                            owner, epoch, pass, rating,
+                            waitForCommit = status == 408 || result.error.transportIssue == TransportIssue.TIMEOUT,
+                        )
                         status == 404 -> {
                             markChanged(confirmed = false)
                             advance(owner, epoch, pass, state.progress, removed = true)
@@ -178,10 +198,81 @@ internal class FlashcardViewModel internal constructor(
         }
     }
 
-    private fun showUnconfirmed(pass: ReviewPass, rating: FlashcardRating) {
-        mutable.update { it.copy(phase = ReviewPhase.Unconfirmed(pass, rating)) }
-        markChanged(confirmed = false)
+    private fun showNotSaved(pass: ReviewPass) {
+        mutable.update { it.copy(phase = ReviewPhase.Reviewing(pass, back = true, notSaved = true)) }
     }
+
+    private suspend fun beginVerification(
+        owner: SessionSnapshot,
+        epoch: Long,
+        pass: ReviewPass,
+        rating: FlashcardRating,
+        waitForCommit: Boolean,
+    ) {
+        val phase = ReviewPhase.Verifying(pass, rating, waitForCommit)
+        mutable.update { it.copy(phase = phase) }
+        markChanged(confirmed = false)
+        verifyRating(owner, epoch, phase)
+    }
+
+    private suspend fun verifyRating(
+        owner: SessionSnapshot,
+        epoch: Long,
+        phase: ReviewPhase.Verifying,
+    ) {
+        val pass = phase.pass
+        val card = pass.card
+        val vocabularyId = card.vocabulary.id
+        var waitForCommit = phase.waitForCommit
+        while (current(owner, epoch)) {
+            val result = getMemory(owner, vocabularyId)
+            if (!current(owner, epoch)) return
+            currentCoroutineContext().ensureActive()
+            val outcome = when (result) {
+                is ApiResult.Success -> if (result.data.vocabularyId == vocabularyId) {
+                    compareReviewTime(card.lastReviewedAt, result.data.lastReviewedAt)
+                } else Verification.Unknown
+                is ApiResult.Failure -> if (result.error.httpStatus == 404) Verification.Removed
+                    else Verification.Unknown
+            }
+            when (outcome) {
+                Verification.Saved -> {
+                    markChanged(confirmed = true)
+                    advance(owner, epoch, pass, mutable.value.progress.rated(vocabularyId, phase.rating))
+                }
+                Verification.Removed -> {
+                    advance(owner, epoch, pass, mutable.value.progress, removed = true)
+                }
+                Verification.Unchanged -> {
+                    if (waitForCommit) {
+                        waitForCommit = false
+                        delay(RatingCommitGraceMillis)
+                        continue
+                    }
+                    showNotSaved(pass)
+                }
+                Verification.Unknown -> mutable.update {
+                    it.copy(phase = ReviewPhase.Unconfirmed(pass, phase.rating, waitForCommit))
+                }
+            }
+            return
+        }
+    }
+
+    private enum class Verification { Saved, Unchanged, Removed, Unknown }
+
+    private fun compareReviewTime(before: String?, after: String?): Verification =
+        try {
+            val previous = before?.let(Instant::parse)
+            val latest = after?.let(Instant::parse)
+            when {
+                latest == previous -> Verification.Unchanged
+                latest != null && (previous == null || latest > previous) -> Verification.Saved
+                else -> Verification.Unknown
+            }
+        } catch (_: DateTimeParseException) {
+            Verification.Unknown
+        }
 
     /** Running out of downloaded cards proves nothing: only the server knows whether words are still due. */
     private suspend fun advance(owner: SessionSnapshot, epoch: Long, pass: ReviewPass, progress: ReviewProgress,
@@ -190,7 +281,7 @@ internal class FlashcardViewModel internal constructor(
         if (next != null) {
             mutable.update { it.copy(progress = progress, phase = ReviewPhase.Reviewing(next, previousRemoved = removed)) }
         } else {
-            mutable.update { it.copy(progress = progress, phase = ReviewPhase.Checking(pass, unconfirmed = null)) }
+            mutable.update { it.copy(progress = progress, phase = ReviewPhase.Checking(pass)) }
             loadQueue(owner, epoch)
         }
     }

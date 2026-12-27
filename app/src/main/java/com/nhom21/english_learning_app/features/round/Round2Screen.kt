@@ -1,6 +1,7 @@
 package com.nhom21.english_learning_app.features.round
 
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -167,7 +168,7 @@ private fun Round2QuestionScreen(
     RoundFrame(
         header = {
             val repair = state.repair
-            val repairCaption = repair?.let { stringResource(R.string.round_repair_progress, it.repairedCount, it.total) }
+            val repairCaption = repair?.let { pluralStringResource(R.plurals.round_repair_progress, it.total, it.repairedCount, it.total) }
             if (finalReview) {
                 Round5Header(
                     state.number, state.total, state.runStars, onExit, repairCaption,

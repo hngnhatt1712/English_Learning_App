@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.profile
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
@@ -150,10 +151,11 @@ internal fun NotificationSettingsScreen(
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? NotificationSettingsState.Ready
     val saveError = ready?.saveError
-    LaunchedEffect(saveError) {
+    val saveErrorText = saveError?.let { stringResource(it) }
+    LaunchedEffect(saveError, saveErrorText) {
         snackbar.currentSnackbarData?.dismiss()
-        if (saveError != null) {
-            snackbar.showSnackbar(saveError)
+        if (saveError != null && saveErrorText != null) {
+            snackbar.showSnackbar(saveErrorText)
             viewModel.dismissSaveError(saveError)
         }
     }
@@ -172,19 +174,19 @@ internal fun NotificationSettingsScreen(
             Modifier.widthIn(max = 600.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            TextButton(onClick = onBack) { Text("Quay lại", color = colors.accentInk) }
-            Text("Thông báo", color = colors.ink, style = OwlaType.h1, modifier = Modifier.semantics { heading() })
+            TextButton(onClick = onBack) { Text(stringResource(R.string.action_back), color = colors.accentInk) }
+            Text(stringResource(R.string.profile_notifications), color = colors.ink, style = OwlaType.h1, modifier = Modifier.semantics { heading() })
             when (val current = state) {
                 NotificationSettingsState.Loading -> LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
                     repeat(3) { SkeletonBlock(64.dp, Modifier.fillMaxWidth(), 16.dp) }
                 }
                 is NotificationSettingsState.Error -> ErrorState(
-                    ErrorMapper.map(ApiErrorType.UNKNOWN), message = current.message, onRetry = viewModel::retry,
+                    ErrorMapper.map(ApiErrorType.UNKNOWN), message = stringResource(current.message), onRetry = viewModel::retry,
                 )
                 is NotificationSettingsState.Ready -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Image(painterResource(R.drawable.owla_head), null, Modifier.size(44.dp))
-                        Text("Chọn những lời nhắc bạn muốn nhận từ Owla.", color = colors.ink, style = OwlaType.body)
+                        Text(stringResource(R.string.profile_reminders_intro), color = colors.ink, style = OwlaType.body)
                     }
                     val settings = current.settings
                     if (settings.canSetReminderTime && asked != null && !permission.allowsReminders) {
@@ -200,17 +202,17 @@ internal fun NotificationSettingsScreen(
                     }
                     Surface(shape = RoundedCornerShape(16.dp), color = colors.surface) {
                         Column {
-                            ReminderSwitch("Nhắc học hằng ngày", "Nhắc khi hôm nay bạn chưa học", settings.dailyReminderEnabled) {
+                            ReminderSwitch(stringResource(R.string.notification_daily_channel), stringResource(R.string.profile_daily_reminder_hint), settings.dailyReminderEnabled) {
                                 viewModel.setDaily(it)
                                 if (asked != null && shouldExplainNotificationPermission(it, permission)) showExplanation = true
                             }
-                            ReminderSwitch("Nhắc ôn từ đến hạn", "Nhắc khi có từ cần ôn", settings.reviewReminderEnabled) {
+                            ReminderSwitch(stringResource(R.string.profile_review_reminder), stringResource(R.string.profile_review_reminder_hint), settings.reviewReminderEnabled) {
                                 viewModel.setReview(it)
                                 if (asked != null && shouldExplainNotificationPermission(it, permission)) showExplanation = true
                             }
                             Row(
                                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                                    .clickable(enabled = settings.canSetReminderTime, role = Role.Button, onClickLabel = "Thay đổi giờ nhắc") { showTime = true }
+                                    .clickable(enabled = settings.canSetReminderTime, role = Role.Button, onClickLabel = stringResource(R.string.profile_reminder_change_time)) { showTime = true }
                                     .semantics(mergeDescendants = true) { stateDescription = settings.reminderTime }
                                     .padding(16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -218,17 +220,17 @@ internal fun NotificationSettingsScreen(
                             ) {
                                 val timeColor = if (settings.canSetReminderTime) colors.ink else MaterialTheme.colorScheme.onSurfaceVariant
                                 Column(Modifier.weight(1f)) {
-                                    Text("Giờ nhắc", color = timeColor, style = OwlaType.body)
-                                    Text("Giờ Việt Nam (GMT+7)", color = MaterialTheme.colorScheme.onSurfaceVariant, style = OwlaType.caption)
+                                    Text(stringResource(R.string.profile_reminder_time), color = timeColor, style = OwlaType.body)
+                                    Text(stringResource(R.string.profile_reminder_timezone), color = MaterialTheme.colorScheme.onSurfaceVariant, style = OwlaType.caption)
                                 }
                                 Text(settings.reminderTime, color = timeColor, style = OwlaType.h2)
                             }
                         }
                     }
-                    Text("Owla sẽ nhắc khi cần, từ giờ này đến hết ngày.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = OwlaType.caption)
+                    Text(stringResource(R.string.profile_reminder_time_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = OwlaType.caption)
                     val status = when {
-                        current.saving -> "Đang lưu…"
-                        showSaved -> "Đã lưu"
+                        current.saving -> stringResource(R.string.profile_saving)
+                        showSaved -> stringResource(R.string.profile_saved)
                         else -> null
                     }
                     Box(Modifier.heightIn(min = 30.dp)) {
@@ -245,11 +247,11 @@ internal fun NotificationSettingsScreen(
         AlertDialog(
             onDismissRequest = { showExplanation = false },
             icon = { Image(painterResource(R.drawable.ic_owla_ask), null, Modifier.size(72.dp)) },
-            title = { Text("Bật lời nhắc từ Owla?", style = OwlaType.h1) },
-            text = { Text("Owla có thể nhắc bạn học đều và ôn từ khi đến hạn.", style = OwlaType.body) },
+            title = { Text(stringResource(R.string.profile_reminder_permission_title), style = OwlaType.h1) },
+            text = { Text(stringResource(R.string.profile_reminder_permission_hint), style = OwlaType.body) },
             confirmButton = {
                 Owla3DButton(
-                    text = "Bật nhắc học",
+                    text = stringResource(R.string.profile_reminder_enable),
                     labelStyle = OwlaType.button,
                     height = 56.dp,
                     onClick = {
@@ -258,7 +260,7 @@ internal fun NotificationSettingsScreen(
                     },
                 )
             },
-            dismissButton = { TextButton(onClick = { showExplanation = false }) { Text("Để sau") } },
+            dismissButton = { TextButton(onClick = { showExplanation = false }) { Text(stringResource(R.string.profile_reminder_later)) } },
         )
     }
 
@@ -296,16 +298,16 @@ private fun ReminderSwitch(title: String, description: String, checked: Boolean,
 private fun PermissionBanner(permission: NotificationPermissionState, action: () -> Unit) {
     val colors = roundColors()
     val message = when (permission) {
-        NotificationPermissionState.BlockedInSystem -> "Thông báo của Owla hoặc một loại lời nhắc đang tắt trong Cài đặt."
-        NotificationPermissionState.PermanentlyDenied -> "Bạn có thể bật lại thông báo của Owla trong Cài đặt."
-        else -> "Owla cần quyền thông báo để gửi lời nhắc trên thiết bị này."
+        NotificationPermissionState.BlockedInSystem -> stringResource(R.string.profile_reminder_blocked)
+        NotificationPermissionState.PermanentlyDenied -> stringResource(R.string.profile_reminder_denied)
+        else -> stringResource(R.string.profile_reminder_permission_needed)
     }
     Surface(shape = RoundedCornerShape(16.dp), color = colors.surface) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("Lời nhắc trên thiết bị", color = colors.ink, style = OwlaType.h2)
+            Text(stringResource(R.string.profile_device_reminders), color = colors.ink, style = OwlaType.h2)
             Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, style = OwlaType.body)
             TextButton(onClick = action) {
-                Text(if (permission.canRequest) "Bật quyền thông báo" else "Mở cài đặt", color = colors.accentInk)
+                Text(if (permission.canRequest) stringResource(R.string.profile_allow_notifications) else stringResource(R.string.profile_open_settings), color = colors.accentInk)
             }
         }
     }
@@ -326,11 +328,11 @@ private fun ReminderTimeDialog(value: String, onDismiss: () -> Unit, onConfirm: 
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Giờ nhắc", style = OwlaType.h1)
+                Text(stringResource(R.string.profile_reminder_time), style = OwlaType.h1)
                 TimePicker(state = picker)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onDismiss) { Text("Hủy") }
-                    TextButton(onClick = { onConfirm(picker.hour, picker.minute) }) { Text("Xác nhận") }
+                    TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                    TextButton(onClick = { onConfirm(picker.hour, picker.minute) }) { Text(stringResource(R.string.action_confirm)) }
                 }
             }
         }

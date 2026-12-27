@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.core.ui.retryWaitText
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -109,14 +110,14 @@ fun SelectLevelScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_owla),
-                    contentDescription = "Mascot Owla",
+                    contentDescription = stringResource(R.string.auth_mascot),
                     modifier = Modifier.size(90.dp)
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
 
                 OwlaSpeechBubble(
-                    text = "How much English\ndo you know?",
+                    text = stringResource(R.string.auth_level_prompt),
                     isDark = isDark,
                     modifier = Modifier.weight(1f)
                 )
@@ -143,7 +144,7 @@ fun SelectLevelScreen(
                         ErrorState(error, onRetry = onRetry)
                     } else {
                         EmptyState(
-                            "Chưa có trình độ nào.", actionLabel = stringResource(R.string.state_retry), onAction = onRetry,
+                            stringResource(R.string.auth_no_levels), actionLabel = stringResource(R.string.state_retry), onAction = onRetry,
                         )
                     }
                 } else uiState.levels.forEach { option ->
@@ -234,12 +235,12 @@ fun SelectLevelScreen(
 
             if (!uiState.isLoading && uiState.levels.isNotEmpty() && uiState.errorMessage != null) {
                 Text(
-                    text = uiState.responseError?.let { stringResource(it.message) } ?: uiState.errorMessage,
+                    text = stringResource(uiState.responseError?.message ?: uiState.errorMessage),
                     fontFamily = Quicksand,
                     color = textPrimary,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
-                val retryText = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
+                val retryText = if (uiState.retrySeconds > 0L) retryWaitText(uiState.retrySeconds)
                     else stringResource(R.string.state_retry)
                 Owla3DButton(text = retryText, onClick = onRetry, enabled = uiState.retrySeconds == 0L && !uiState.isSubmitting)
                 Spacer(modifier = Modifier.height(16.dp))
@@ -247,7 +248,7 @@ fun SelectLevelScreen(
 
             // 3. Nút 3D Continue
             Owla3DButton(
-                text = "Continue",
+                text = stringResource(R.string.feedback_continue),
                 onClick = onContinueClick,
                 isLoading = uiState.isSubmitting,
                 enabled = uiState.canContinue,
@@ -268,20 +269,21 @@ private val knownCefrCode = Regex(
 )
 
 /** Adapts display copy only; selection and submission keep the original level UUID. */
+@Composable
 private fun levelCardPresentation(level: Level): LevelCardPresentation {
     val code = knownCefrCode.findAll(level.name)
         .map { it.value.uppercase() }
         .distinct()
         .singleOrNull()
     val description = when (code) {
-        "A1" -> "I just started learning English"
-        "A2" -> "I know some words and phrases"
-        "B1" -> "I can have a simple conversation"
+        "A1" -> stringResource(R.string.auth_level_a1)
+        "A2" -> stringResource(R.string.auth_level_a2)
+        "B1" -> stringResource(R.string.auth_level_b1)
         else -> level.description.orEmpty().replace(Regex("""\s+"""), " ").trim()
-            .ifBlank { "Choose this level" }
+            .ifBlank { stringResource(R.string.auth_level_choose) }
     }
     return LevelCardPresentation(
-        label = code ?: level.name.trim().ifBlank { "Level" },
+        label = code ?: level.name.trim().ifBlank { stringResource(R.string.auth_level_label) },
         description = description
     )
 }

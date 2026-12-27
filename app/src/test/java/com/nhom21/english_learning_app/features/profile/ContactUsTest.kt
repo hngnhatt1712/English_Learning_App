@@ -13,16 +13,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ContactUsTest {
-    private val info = ContactDeviceInfo("1.0 (1)", "Google Pixel", "15 (API 35)")
+    private val copy = ContactEmailCopy(
+        categories = mapOf(
+            ContactCategory.FEEDBACK to "Góp ý",
+            ContactCategory.BUG_REPORT to "Báo lỗi",
+            ContactCategory.OTHER to "Khác",
+        ),
+        attachmentTitle = "Thông tin gửi kèm",
+        attachmentLines = listOf("Phiên bản app: 1.0 (1)", "Thiết bị: Google Pixel", "Android: 15 (API 35)"),
+    )
 
     @Test
     fun emptyAndWhitespaceCannotLaunch() {
         val vm = ContactUsViewModel(SavedStateHandle())
-        assertNull(vm.beginOpening(info))
+        assertNull(vm.beginOpening(copy))
         vm.updateBody(" \n\t ")
-        assertNull(vm.beginOpening(info))
+        assertNull(vm.beginOpening(copy))
         vm.updateBody("Góp ý cho Owla")
-        assertNotNull(vm.beginOpening(info))
+        assertNotNull(vm.beginOpening(copy))
     }
 
     @Test
@@ -35,22 +43,22 @@ class ContactUsTest {
     @Test
     fun subjectsIncludeEachCategoryNormalizeWhitespaceAndUseConfiguredRecipient() {
         ContactCategory.entries.forEach { category ->
-            val mail = buildContactEmail(ContactDraft(category, " Dòng đầu\nDòng sau "), info)
-            assertEquals("[Owla][${category.label}] Dòng đầu Dòng sau", mail.subject)
+            val mail = buildContactEmail(ContactDraft(category, " Dòng đầu\nDòng sau "), copy)
+            assertEquals("[Owla][${copy.categories.getValue(category)}] Dòng đầu Dòng sau", mail.subject)
             assertEquals(BuildConfig.ADMIN_EMAIL, mail.recipient)
         }
     }
 
     @Test
     fun subjectSummaryIsShortAndHasAFallback() {
-        val mail = buildContactEmail(ContactDraft(body = "a".repeat(400)), info)
+        val mail = buildContactEmail(ContactDraft(body = "a".repeat(400)), copy)
         assertEquals("[Owla][Góp ý] " + "a".repeat(64), mail.subject)
-        assertEquals("[Owla][Khác] Khác", buildContactEmail(ContactDraft(ContactCategory.OTHER, " "), info).subject)
+        assertEquals("[Owla][Khác] Khác", buildContactEmail(ContactDraft(ContactCategory.OTHER, " "), copy).subject)
     }
 
     @Test
     fun bodyAddsOnlyTheThreeDeviceFields() {
-        val mail = buildContactEmail(ContactDraft(body = "  Nội dung\nDòng sau  "), info)
+        val mail = buildContactEmail(ContactDraft(body = "  Nội dung\nDòng sau  "), copy)
         assertEquals(
             "Nội dung\nDòng sau\n\n---\nThông tin gửi kèm\n" +
                 "Phiên bản app: 1.0 (1)\nThiết bị: Google Pixel\nAndroid: 15 (API 35)",
@@ -64,11 +72,11 @@ class ContactUsTest {
         val firstVm = ContactUsViewModel(state)
         firstVm.selectCategory(ContactCategory.BUG_REPORT)
         firstVm.updateBody("Dữ liệu mẫu")
-        assertNotNull(firstVm.beginOpening(info))
-        assertNull(firstVm.beginOpening(info))
+        assertNotNull(firstVm.beginOpening(copy))
+        assertNull(firstVm.beginOpening(copy))
 
         val restoredVm = ContactUsViewModel(state)
-        assertNull(restoredVm.beginOpening(info))
+        assertNull(restoredVm.beginOpening(copy))
         restoredVm.emailReturned()
         restoredVm.emailReturned()
 
@@ -82,10 +90,10 @@ class ContactUsTest {
     fun missingClientRequestsCopyAndLeavesTheFormUsable() = runTest {
         val vm = ContactUsViewModel(SavedStateHandle())
         vm.updateBody("Dữ liệu mẫu")
-        assertNotNull(vm.beginOpening(info))
+        assertNotNull(vm.beginOpening(copy))
         vm.emailUnavailable()
         assertEquals(ContactOutcome.COPY_ADDRESS, vm.outcome.first())
         assertFalse(vm.openingEmail.value)
-        assertNotNull(vm.beginOpening(info))
+        assertNotNull(vm.beginOpening(copy))
     }
 }

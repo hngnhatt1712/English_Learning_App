@@ -11,7 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -147,7 +147,7 @@ internal fun VocabularyQuizScreen(
             QuizAction(stringResource(R.string.quiz_check), check, enabled = state.editable && state.answer() != null, loading = state.checking)
         }
     }) {
-        val context = LocalContext.current
+        val resources = LocalResources.current
         CompositionLocalProvider(LocalRoundQuestionImage provides { url, modifier -> QuizImage(url, modifier) }) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -172,7 +172,7 @@ internal fun VocabularyQuizScreen(
                         ), { onOption(question.id, it) }, audio::play,
                             instruction = stringResource(if (picture) R.string.quiz_choose_picture else R.string.quiz_choose_meaning),
                             preservePrompt = true, audioLabel = stringResource(R.string.quiz_play_audio),
-                            pictureDescription = { context.getString(R.string.quiz_picture_option, it) })
+                            pictureDescription = { resources.getString(R.string.quiz_picture_option, it) })
                     }
                     is QuestionContent.FillBlank, is QuestionContent.Translate -> {
                         val title = if (content is QuestionContent.FillBlank) R.string.quiz_fill_title

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_lab_title">Phòng thí nghiệm trí nhớ</string>
+    <string name="memory_lab_entry">Owla giúp bạn ghi nhớ thế nào?</string>
+    <string name="memory_lab_disclaimer">Mô phỏng · không ảnh hưởng đến việc học của bạn</string>
+    <string name="memory_lab_scenario">Chọn kịch bản</string>
+    <string name="memory_lab_steady">Nhớ tốt</string>
+    <string name="memory_lab_forgetful">Hay quên</string>
+    <string name="memory_lab_absent">Bỏ học 30 ngày</string>
+    <string name="memory_lab_custom">Tự thử</string>
+    <string name="memory_lab_axis">Số ngày từ lượt ôn đầu</string>
+    <string name="memory_lab_fsrs_due">FSRS hẹn</string>
+    <string name="memory_lab_sm2_due">SM-2 hẹn</string>
+    <string name="memory_lab_both_due">FSRS và SM-2 hẹn</string>
+    <string name="memory_lab_due_on_day">%1$s ngày %2$d</string>
+    <string name="memory_lab_today">Ôn lại hôm nay</string>
+    <string name="memory_lab_outside">%1$s · ngoài biểu đồ</string>
+    <string name="memory_lab_out_of_range">Vượt quá phạm vi</string>
+    <string name="memory_lab_chart_title">Đường cong quên</string>
+    <string name="memory_lab_chart_description">Đường cong quên, %1$s. %2$s %3$s</string>
+    <string name="memory_lab_chart_end_guess">Owla đoán còn nhớ %1$s ở điểm cuối đường cong.</string>
+    <string name="memory_lab_sm2_out_description">SM-2 vượt quá phạm vi</string>
+    <string name="memory_lab_target">Mục tiêu nhớ</string>
+    <string name="memory_lab_expanded">Đang mở</string>
+    <string name="memory_lab_collapsed">Đang đóng</string>
+    <string name="memory_lab_add">Thêm lượt ôn</string>
+    <string name="memory_lab_add_spoken">Thêm lượt %1$s, ngày %2$d</string>
+    <string name="memory_lab_first">Chọn một mức đánh giá để bắt đầu vào ngày 0.</string>
+    <string name="memory_lab_day">Ngày %1$d</string>
+    <string name="memory_lab_same_day">Cùng ngày · ngày %1$d</string>
+    <string name="memory_lab_day_limit">Đã đến ngày 365. Bạn vẫn có thể thêm lượt ôn cùng ngày.</string>
+    <string name="memory_lab_count_limit">Đã có 20 lượt ôn. Hoàn tác lượt cuối để thêm lượt mới.</string>
+    <string name="memory_lab_gap">Số ngày sau lượt ôn trước</string>
+    <string name="memory_lab_day_less">Sớm hơn một ngày</string>
+    <string name="memory_lab_day_more">Muộn hơn một ngày</string>
+    <string name="memory_lab_undo">Hoàn tác lượt cuối</string>
+    <string name="memory_lab_restart">Làm lại</string>
+    <string name="memory_lab_waiting">Đang tính…</string>
+    <string name="memory_lab_waiting_previous">Đang tính… Đang hiển thị biểu đồ trước.</string>
+    <string name="memory_lab_update">Đã cập nhật mô phỏng. %1$s</string>
+    <string name="memory_lab_connection">Chưa kết nối được. Bạn kiểm tra mạng rồi thử lại nhé.</string>
+    <string name="memory_lab_error">Chưa tính được mô phỏng. Bạn thử lại nhé.</string>
+    <string name="memory_lab_stale">Đang hiển thị biểu đồ trước. Thay đổi mới chưa được tính.</string>
+    <string name="memory_lab_comparison">So sánh FSRS và SM-2</string>
+    <string name="memory_lab_review_column">Lượt ôn</string>
+    <string name="memory_lab_latest">Lượt mới nhất</string>
+    <string name="memory_lab_guess">Owla đoán còn nhớ %1$s trước khi ôn</string>
+    <string name="memory_lab_summary">Với cùng chuỗi này, FSRS hẹn %1$s, SM-2 hẹn %2$s.</string>
+    <string name="memory_lab_summary_out">Với cùng chuỗi này, FSRS hẹn %1$s, SM-2 vượt quá phạm vi</string>
+    <string name="memory_lab_curve_pending">Biểu đồ hiện sau khi Owla tính xong các lượt ôn.</string>
+    <string name="memory_lab_sm2_note">SM-2 không có mục tiêu nhớ. Thanh trượt chỉ thay đổi lịch FSRS.</string>
+    <string name="memory_lab_marker_key">Chấm tròn: ôn · Hình thoi: quên · Số: lượt ôn trong ngày</string>
+    <string name="memory_lab_explain">Cách đọc biểu đồ</string>
+    <string name="memory_lab_explain_curve">Đường cong cho thấy khả năng nhớ giảm dần theo thời gian. Sau mỗi lượt ôn, kể cả khi bấm Quên, đường cong trở lại %1$s vì bạn vừa xem đáp án.</string>
+    <string name="memory_lab_explain_stability">Khi trí nhớ bền hơn, đường cong giảm chậm hơn. Mốc ôn FSRS thường gần chỗ đường cong chạm mục tiêu.</string>
+    <string name="memory_lab_explain_target">Mục tiêu nhớ cao hơn thường cần ôn sớm hơn. Việc làm tròn ngày và giới hạn 365 ngày có thể làm mốc FSRS lệch nhẹ.</string>
+    <string name="memory_lab_explain_sm2">SM-2 hẹn ngày ôn mà không dự đoán khả năng nhớ, nên không có đường cong.</string>
+
+    <plurals name="memory_lab_gap_days">
+        <item quantity="other">Sau %1$d ngày · ngày %2$d</item>
+    </plurals>
+    <plurals name="memory_lab_after_days">
+        <item quantity="other">sau %1$d ngày</item>
+    </plurals>
+    <plurals name="memory_lab_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <plurals name="memory_lab_reviews">
+        <item quantity="other">%1$d lượt ôn</item>
+    </plurals>
+</resources>

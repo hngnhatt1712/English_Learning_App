@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_title">Luyện tập</string>
+    <string name="practice_subtitle">Học một chút mỗi ngày!</string>
+    <string name="practice_vocabulary_section">Từ vựng</string>
+    <string name="practice_grammar_section">Ngữ pháp</string>
+    <string name="practice_flashcards">Flashcard</string>
+    <string name="practice_flashcards_description">Ôn các từ bạn đã lưu</string>
+    <string name="practice_vocabulary_quiz">Kiểm tra từ vựng</string>
+    <string name="practice_vocabulary_quiz_description">Thử sức với từ vựng</string>
+    <string name="practice_grammar">Ngữ pháp</string>
+    <string name="practice_grammar_description">Học các quy tắc ngữ pháp</string>
+    <string name="practice_grammar_quiz">Kiểm tra ngữ pháp</string>
+    <string name="practice_grammar_quiz_description">Thử sức với ngữ pháp</string>
+    <string name="practice_coming_soon">Sắp ra mắt</string>
+    <string name="practice_caught_up">Bạn đã ôn hết từ rồi!</string>
+    <string name="practice_one_word_due">1 từ cần ôn</string>
+    <plurals name="practice_words_due">
+        <item quantity="other">%d từ cần ôn</item>
+    </plurals>
+    <string name="practice_last_known">Số từ cần ôn gần nhất</string>
+    <string name="practice_back">Về Luyện tập</string>
+    <string name="practice_tab_due">Từ cần ôn</string>
+</resources>

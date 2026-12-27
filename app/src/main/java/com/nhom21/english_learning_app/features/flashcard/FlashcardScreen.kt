@@ -63,7 +63,7 @@ internal fun FlashcardReviewRoute(
     }
     LaunchedEffect(changes, state.ownerGeneration) { notify() }
     FlashcardScreen(state, viewModel::flip, viewModel::rate, viewModel::retry,
-        onBack = { notify(); onBack() }, onLesson = { notify(); onLesson() })
+        onBack = { viewModel.leave(); notify(); onBack() }, onLesson = { notify(); onLesson() })
 }
 
 @Composable
@@ -95,10 +95,11 @@ internal fun FlashcardScreen(
         dismissButton = { TextButton({ exitDialog = false }) { Text(stringResource(R.string.flashcard_stay), color = colors.ink) } },
         containerColor = colors.surface,
     )
-    Box(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 800.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding(),
+        contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 800.dp).fillMaxSize().padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(requestExit, enabled = !submitting, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Rounded.Close, stringResource(R.string.flashcard_close), tint = colors.ink)
                 }
@@ -109,24 +110,30 @@ internal fun FlashcardScreen(
                     Text("${progress.done}/${progress.total}", Modifier.padding(start = 8.dp), color = colors.ink)
                 }
             }
-            Text(stringResource(R.string.flashcard_review_title), style = OwlaType.h1, color = colors.ink)
-            when (phase) {
-                ReviewPhase.Loading -> LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
-                    SkeletonBlock(16.dp, Modifier.fillMaxWidth(), 8.dp)
-                    SkeletonBlock(256.dp, Modifier.fillMaxWidth(), 28.dp)
-                }
-                is ReviewPhase.LoadFailed -> ErrorState(ErrorMapper.map(phase.error), onRetry = onRetry)
-                ReviewPhase.Empty -> FlashcardEmpty(stringResource(R.string.flashcard_empty_review),
-                    stringResource(R.string.flashcard_empty_review_hint), onLesson)
-                ReviewPhase.Complete -> FlashcardEmpty(stringResource(R.string.flashcard_completed),
-                    completedText(state.progress.done), onBack, complete = true)
-                is ReviewPhase.CheckFailed -> CheckFailed(phase, state.progress, onRetry, onBack)
-                is ReviewPhase.Reviewing, is ReviewPhase.Submitting,
-                is ReviewPhase.Unconfirmed, is ReviewPhase.Checking -> {
-                    phase.pass?.let { pass ->
-                        ReviewCard(phase, pass, state.cardKey, audio, onFlip, onRate)
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(stringResource(R.string.flashcard_review_title), style = OwlaType.h1, color = colors.ink)
+                when (phase) {
+                    ReviewPhase.Loading -> LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
+                        SkeletonBlock(16.dp, Modifier.fillMaxWidth(), 8.dp)
+                        SkeletonBlock(256.dp, Modifier.fillMaxWidth(), 28.dp)
                     }
-                    ReviewStatus(phase, state.cardKey, onRate, onRetry, onBack)
+                    is ReviewPhase.LoadFailed -> ErrorState(ErrorMapper.map(phase.error), onRetry = onRetry)
+                    ReviewPhase.Empty -> FlashcardEmpty(stringResource(R.string.flashcard_empty_review),
+                        stringResource(R.string.flashcard_empty_review_hint), onLesson)
+                    ReviewPhase.Complete -> FlashcardEmpty(stringResource(R.string.flashcard_completed),
+                        completedText(state.progress.done), onBack, complete = true)
+                    is ReviewPhase.CheckFailed -> CheckFailed(phase, state.progress, onRetry, onBack)
+                    is ReviewPhase.Reviewing, is ReviewPhase.Submitting,
+                    is ReviewPhase.Verifying, is ReviewPhase.Unconfirmed, is ReviewPhase.Checking -> {
+                        phase.pass?.let { pass ->
+                            ReviewCard(phase, pass, state.cardKey, audio, onFlip, onRate)
+                        }
+                        ReviewStatus(phase, state.cardKey, onRate, onRetry, onBack)
+                    }
                 }
             }
         }
@@ -162,6 +169,10 @@ private fun ReviewCard(
             if (revealed && phase !is ReviewPhase.Unconfirmed) {
                 Text(stringResource(R.string.flashcard_remember), style = OwlaType.body.copy(fontWeight = FontWeight.Medium), color = colors.ink,
                     textAlign = TextAlign.Center)
+                if (reviewing?.notSaved == true) StatusText(stringResource(R.string.flashcard_rating_not_saved))
+                if (phase is ReviewPhase.Verifying) DelayedContent(CheckingNoticeDelayMillis) {
+                    StatusText(stringResource(R.string.flashcard_verifying_rating))
+                }
                 FlashcardRatingButtons(pass.card.intervalPreview, enabled = reviewing != null) { rating ->
                     cardKey?.let { onRate(it, rating) }
                 }
@@ -190,7 +201,13 @@ private fun ReviewStatus(
         is ReviewPhase.Unconfirmed -> {
             StatusText(stringResource(R.string.flashcard_rating_uncertain))
             FlashcardAction(stringResource(R.string.flashcard_check_again), onRetry)
-            FlashcardAction(stringResource(R.string.flashcard_return_library), onBack)
+            OutlinedButton(
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = practiceColors().ink),
+            ) {
+                Text(stringResource(R.string.flashcard_return_library))
+            }
         }
         is ReviewPhase.Reviewing -> phase.rejected?.let { rejected ->
             StatusText(stringResource(R.string.flashcard_rating_error))
@@ -203,9 +220,7 @@ private fun ReviewStatus(
 
 @Composable
 private fun CheckFailed(phase: ReviewPhase.CheckFailed, progress: ReviewProgress, onRetry: () -> Unit, onBack: () -> Unit) {
-    if (phase.unconfirmed != null) {
-        StatusText(stringResource(R.string.flashcard_rating_uncertain))
-    } else if (progress.ratings > 0) {
+    if (progress.ratings > 0) {
         StatusText(stringResource(R.string.flashcard_ratings_saved))
     }
     ErrorState(ErrorMapper.map(phase.error), onRetry = onRetry,

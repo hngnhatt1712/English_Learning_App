@@ -58,6 +58,9 @@ data object FlashcardReview
 internal data class WordMemoryPage(val vocabularyId: String)
 
 @Serializable
+internal data object MemoryLabPage
+
+@Serializable
 data object VocabularyQuizSetup
 
 @Serializable

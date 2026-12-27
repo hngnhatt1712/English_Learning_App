@@ -60,6 +60,7 @@ import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryRoute
 import com.nhom21.english_learning_app.features.flashcard.FlashcardLibraryViewModel
 import com.nhom21.english_learning_app.features.flashcard.FlashcardReviewRoute
 import com.nhom21.english_learning_app.features.flashcard.FlashcardViewModel
+import com.nhom21.english_learning_app.features.flashcard.MemoryLabRoute
 import com.nhom21.english_learning_app.features.flashcard.WordMemoryRoute
 import com.nhom21.english_learning_app.features.flashcard.WordMemoryViewModel
 import com.nhom21.english_learning_app.features.round.RoundRoute
@@ -203,9 +204,8 @@ fun AppNavHost(
             mainGraph(
                 startDestination = MainTab.entries.firstOrNull { it.destination == startDestination }
                     ?.destination ?: Home,
-                profileEdit = {
-                    val parent = remember { navController.getBackStackEntry(MainGraph) }
-                    val entry = remember { navController.getBackStackEntry(ProfileEdit) }
+                profileEdit = { entry ->
+                    val parent = remember(entry) { navController.getBackStackEntry(MainGraph) }
                     EditProfileScreen(
                         viewModel = hiltViewModel(parent),
                         onBack = {
@@ -219,9 +219,8 @@ fun AppNavHost(
                         },
                     )
                 },
-                profileChangePassword = {
-                    val parent = remember { navController.getBackStackEntry(MainGraph) }
-                    val entry = remember { navController.getBackStackEntry(ProfileChangePassword) }
+                profileChangePassword = { entry ->
+                    val parent = remember(entry) { navController.getBackStackEntry(MainGraph) }
                     ChangePasswordScreen(viewModel = hiltViewModel(parent)) {
                         if (navController.currentBackStackEntry == entry) navController.popBackStack()
                     }
@@ -238,7 +237,19 @@ fun AppNavHost(
                             }
                         },
                         onReview = { navController.navigate(FlashcardReview) { launchSingleTop = true } },
+                        onMemoryLab = {
+                            if (navController.currentDestination?.hasRoute<Statistics>() == true) {
+                                navController.navigate(MemoryLabPage) { launchSingleTop = true }
+                            }
+                        },
                     )
+                },
+                memoryLab = {
+                    MemoryLabRoute(onBack = {
+                        if (navController.currentDestination?.hasRoute<MemoryLabPage>() == true) {
+                            navController.popBackStack()
+                        }
+                    })
                 },
                 flashcardLibrary = {
                     homeViewModel?.let { shared ->
