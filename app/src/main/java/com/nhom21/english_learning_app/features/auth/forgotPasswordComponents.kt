@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -129,7 +131,7 @@ fun CaptchaBox(
         ) {
             Icon(
                 imageVector = Icons.Default.Refresh,
-                contentDescription = "Tải lại mã CAPTCHA",
+                contentDescription = stringResource(R.string.auth_reload_captcha),
                 tint = if (isDark) OwlaColors.DarkTextPrimary else Color(0xFF1A2634),
                 modifier = Modifier.size(20.dp)
             )

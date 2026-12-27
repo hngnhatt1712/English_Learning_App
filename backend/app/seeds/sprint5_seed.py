@@ -10,6 +10,11 @@ from typing import Any, cast
 from uuid import UUID, uuid5
 
 from alembic.runtime.migration import MigrationContext
+from sqlalchemy import Table, or_, select, text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.orm import Session
+
 from app.models.activity import ROUND_TYPE_VALUES, Activity
 from app.models.question import Question
 from app.models.vocabulary import PART_OF_SPEECH_VALUES, Vocabulary
@@ -26,10 +31,6 @@ from app.seeds.content_seed import (
     verify_final_state,
 )
 from app.utils.media import validate_media_path
-from sqlalchemy import Table, or_, select, text
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import DBAPIError, SQLAlchemyError
-from sqlalchemy.orm import Session
 
 DATA_FILE = Path(__file__).with_name("sprint5_vocabulary.csv")
 STATIC_ROOT = Path(__file__).resolve().parents[1] / "static"

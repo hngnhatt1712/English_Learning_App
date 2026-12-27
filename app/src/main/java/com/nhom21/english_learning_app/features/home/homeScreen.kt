@@ -275,7 +275,7 @@ private fun LevelProgressCard(level: HomeLevelProgress?) {
         } else {
             Text(level.name, style = OwlaType.body, color = colors.ink)
             Text(stringResource(R.string.home_level_stars, level.stars, level.maxStars), style = OwlaType.h1, color = colors.ink)
-            ProgressPill(level.stars, level.maxStars, caption = null, stars = null, tone = ProgressPillTone.Secondary)
+            ProgressPill(level.stars, level.maxStars, caption = null, tone = ProgressPillTone.Secondary)
         }
     }
 }

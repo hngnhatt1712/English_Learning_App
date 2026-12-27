@@ -7,8 +7,8 @@ import com.nhom21.english_learning_app.core.network.SessionSnapshot
 import com.nhom21.english_learning_app.core.network.callApi
 import com.nhom21.english_learning_app.data.remote.api.VocabularyApi
 import com.nhom21.english_learning_app.data.remote.dto.FlashcardReviewRequest
-import com.nhom21.english_learning_app.data.remote.dto.SrsRatingDto
 import com.nhom21.english_learning_app.data.remote.mapper.toDomain
+import com.nhom21.english_learning_app.data.remote.mapper.toDto
 import com.nhom21.english_learning_app.domain.model.*
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,6 +17,12 @@ interface FlashcardRepository {
     suspend fun library(session: SessionSnapshot, topicId: String?, search: String?, page: Int, limit: Int = 20): ApiResult<FlashcardPage<FlashcardWord>>
     suspend fun review(session: SessionSnapshot, page: Int, limit: Int = 100): ApiResult<FlashcardPage<ReviewFlashcard>>
     suspend fun rate(session: SessionSnapshot, id: String, rating: FlashcardRating): ApiResult<FlashcardRatingReceipt>
+
+    /** Not cached: every rating makes the previous answer outdated. */
+    suspend fun memory(session: SessionSnapshot, vocabularyId: String): ApiResult<WordMemory>
+
+    /** Reads and writes no learning progress. */
+    suspend fun simulate(session: SessionSnapshot, input: MemorySimulationInput): ApiResult<MemorySimulation>
 }
 
 @Singleton
@@ -36,12 +42,13 @@ class FlashcardRepositoryImpl @Inject constructor(
         }
 
     override suspend fun rate(session: SessionSnapshot, id: String, rating: FlashcardRating) =
-        errors.callApi({ api.submitFlashcardRating(FlashcardReviewRequest(id, when (rating) {
-            FlashcardRating.AGAIN -> SrsRatingDto.AGAIN
-            FlashcardRating.HARD -> SrsRatingDto.HARD
-            FlashcardRating.GOOD -> SrsRatingDto.GOOD
-            FlashcardRating.EASY -> SrsRatingDto.EASY
-        }), SessionRequest(session)) }) {
+        errors.callApi({ api.submitFlashcardRating(FlashcardReviewRequest(id, rating.toDto()), SessionRequest(session)) }) {
             it.toDomain()
         }
+
+    override suspend fun memory(session: SessionSnapshot, vocabularyId: String) =
+        errors.callApi({ api.getFlashcardMemory(vocabularyId, SessionRequest(session)) }) { it.toDomain() }
+
+    override suspend fun simulate(session: SessionSnapshot, input: MemorySimulationInput) =
+        errors.callApi({ api.simulateMemory(input.toDto(), SessionRequest(session)) }) { it.toDomain() }
 }

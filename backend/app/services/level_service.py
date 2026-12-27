@@ -3,6 +3,8 @@ import uuid
 from collections.abc import Sequence
 from collections.abc import Set as AbstractSet
 
+from sqlalchemy.orm import Session
+
 from app.models.level import Level
 from app.models.user import User
 from app.repositories.level_repository import LevelRepository
@@ -18,7 +20,6 @@ from app.services.level_progress_provider import (
     compute_level_statuses,
     get_user_level_progress,
 )
-from sqlalchemy.orm import Session
 
 # Legacy MVP limits retained for existing Profile statistics callers.
 # GET /levels uses actual topic counts from its snapshot instead.

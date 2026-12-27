@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.core.ui.retryWaitText
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -71,7 +72,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import com.nhom21.english_learning_app.ui.theme.Baloo2
 import com.nhom21.english_learning_app.ui.theme.Quicksand
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
@@ -173,7 +173,7 @@ fun LoginScreen(
 
                 Image(
                     painter = painterResource(id = R.drawable.ic_owla),
-                    contentDescription = "Mascot Owla chào mừng",
+                    contentDescription = stringResource(R.string.auth_mascot_welcome),
                     modifier = Modifier.size(120.dp)
                 )
             }
@@ -186,11 +186,13 @@ fun LoginScreen(
                 visible = visible,
                 enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 6 }
             ) {
+                val title = stringResource(R.string.auth_login_title, "Owla")
                 Text(
                     text = buildAnnotatedString {
-                        append("Đăng nhập vào ")
-                        withStyle(SpanStyle(color = OwlaColors.PrimaryBase)) {
-                            append("Owla")
+                        append(title)
+                        val brandStart = title.lastIndexOf("Owla")
+                        if (brandStart >= 0) {
+                            addStyle(SpanStyle(color = OwlaColors.PrimaryBase), brandStart, brandStart + "Owla".length)
                         }
                     },
                     fontSize = 24.sp,
@@ -205,7 +207,7 @@ fun LoginScreen(
 
             // Mô tả phụ (Quicksand Body/Caption)
             Text(
-                text = "Cùng luyện tiếng Anh mỗi ngày để giữ streak nhé!",
+                text = stringResource(R.string.auth_login_streak),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 fontFamily = Quicksand,
@@ -223,7 +225,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        text = "Email hoặc tên đăng nhập",
+                        text = stringResource(R.string.auth_email_or_username),
                         fontFamily = Quicksand,
                         color = textSecondary,
                         fontSize = 16.sp
@@ -235,7 +237,7 @@ fun LoginScreen(
                     {
                         Text(
                             text = uiState.responseError?.fieldMessages?.get("identifier")?.let { stringResource(it) }
-                                ?: uiState.identifierError,
+                                ?: stringResource(uiState.identifierError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -270,7 +272,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        text = "Mật khẩu",
+                        text = stringResource(R.string.auth_password),
                         fontFamily = Quicksand,
                         color = textSecondary,
                         fontSize = 15.sp
@@ -282,7 +284,7 @@ fun LoginScreen(
                     {
                         Text(
                             text = uiState.responseError?.fieldMessages?.get("password")?.let { stringResource(it) }
-                                ?: uiState.passwordError,
+                                ?: stringResource(uiState.passwordError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -297,7 +299,7 @@ fun LoginScreen(
                             painter = painterResource(
                                 id = if (uiState.isPasswordVisible) R.drawable.ic_visibility else R.drawable.ic_visibility_off
                             ),
-                            contentDescription = if (uiState.isPasswordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
+                            contentDescription = if (uiState.isPasswordVisible) stringResource(R.string.auth_hide_password) else stringResource(R.string.auth_show_password),
                             tint = if (uiState.isPasswordVisible) OwlaColors.PrimaryBase else textSecondary,
                             modifier = Modifier.size(22.dp)
                         )
@@ -332,7 +334,7 @@ fun LoginScreen(
             )
 
             Text(
-                text = "Quên mật khẩu?",
+                text = stringResource(R.string.auth_forgot_password),
                 fontFamily = Quicksand,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
@@ -342,7 +344,7 @@ fun LoginScreen(
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .clickable(
                         role = Role.Button,
-                        onClickLabel = "Mở màn hình quên mật khẩu",
+                        onClickLabel = stringResource(R.string.auth_forgot_password_action),
                         onClick = onForgotPasswordClick
                     )
                     .wrapContentSize(Alignment.CenterEnd)
@@ -351,8 +353,8 @@ fun LoginScreen(
             // 5. Hiển thị thông báo lỗi (Ẩn khi null - Dùng màu Danger Red - Mục 2.1 & 2.2)
             // Wire-up: generalError (or legacy errorMessage) drives this AnimatedVisibility (D-B1)
             val displayError = uiState.generalError?.let { original ->
-                uiState.responseError?.let { stringResource(it.message) } ?: original
-            } ?: uiState.errorMessage
+                uiState.responseError?.let { stringResource(it.message) } ?: stringResource(original)
+            } ?: uiState.errorMessage?.let { stringResource(it) }
             AnimatedVisibility(
                 visible = displayError != null,
                 enter = fadeIn(),
@@ -381,8 +383,8 @@ fun LoginScreen(
             // 6. Nút Đăng nhập 3D Button (base/shadow, lún khi bấm theo mục 3 và 6)
             // Wire-up: enabled connected to !isLoading to prevent double-tap (D-B4)
             Owla3DButton(
-                text = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
-                    else "ĐĂNG NHẬP",
+                text = if (uiState.retrySeconds > 0L) retryWaitText(uiState.retrySeconds)
+                    else stringResource(R.string.auth_login),
                 onClick = {
                     focusManager.clearFocus()
                     onLoginClick()
@@ -402,13 +404,13 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Chưa có tài khoản? ",
+                    text = stringResource(R.string.auth_login_no_account) + " ",
                     fontSize = 15.sp,
                     fontFamily = Quicksand,
                     color = textSecondary
                 )
                 Text(
-                    text = "Đăng ký",
+                    text = stringResource(R.string.auth_signup),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = Quicksand,
@@ -454,7 +456,7 @@ fun LoginScreenErrorPreview() {
             LoginUiState(
                 identifier = "user@owla.edu",
                 password = "123",
-                errorMessage = "Email hoặc mật khẩu không chính xác. Vui lòng thử lại!"
+                errorMessage = R.string.login_error_invalid_credentials
             )
         )
     }

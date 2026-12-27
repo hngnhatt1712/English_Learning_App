@@ -1,13 +1,14 @@
 """Levels API router (contract 7.4)."""
 from typing import Annotated
 
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
 from app.core.dependencies import CurrentUser
 from app.core.schemas import ApiResponse, ok
 from app.database.session import get_db
 from app.schemas.level import LevelListDto
 from app.services import level_service
-from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/levels", tags=["levels"])
 

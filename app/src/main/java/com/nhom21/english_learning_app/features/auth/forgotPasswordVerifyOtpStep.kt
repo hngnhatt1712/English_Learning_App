@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.core.ui.retryWaitText
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.stringResource
 import com.nhom21.english_learning_app.R
@@ -59,7 +61,7 @@ fun ForgotPasswordVerifyOtpStep(
     ) {
         // Tiêu đề Bước 2
         Text(
-            text = "Nhập mã OTP xác nhận",
+            text = stringResource(R.string.auth_reset_otp_title),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Baloo2,
@@ -70,7 +72,7 @@ fun ForgotPasswordVerifyOtpStep(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Mã xác nhận 4-6 chữ số đã được gửi tới:\n${uiState.emailOrPhone}",
+            text = stringResource(R.string.auth_reset_otp_sent, uiState.emailOrPhone),
             fontSize = 14.sp,
             fontFamily = Quicksand,
             color = textSecondary,
@@ -88,7 +90,7 @@ fun ForgotPasswordVerifyOtpStep(
             enabled = !uiState.isLoading,
             placeholder = {
                 Text(
-                    text = "Mã OTP (ví dụ: 123456)",
+                    text = stringResource(R.string.auth_reset_otp_example),
                     fontFamily = Quicksand,
                     color = textSecondary,
                     fontSize = 15.sp
@@ -125,7 +127,7 @@ fun ForgotPasswordVerifyOtpStep(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Chưa nhận được mã? ",
+                text = stringResource(R.string.auth_reset_code_missing) + " ",
                 fontSize = 14.sp,
                 fontFamily = Quicksand,
                 color = textSecondary
@@ -133,7 +135,7 @@ fun ForgotPasswordVerifyOtpStep(
 
             if (uiState.isResendEnabled) {
                 Text(
-                    text = "Gửi lại ngay",
+                    text = stringResource(R.string.auth_reset_resend),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = Quicksand,
@@ -150,7 +152,7 @@ fun ForgotPasswordVerifyOtpStep(
                     uiState.resendTimerSeconds
                 }
                 Text(
-                    text = "Gửi lại sau ${cooldownSeconds}s",
+                    text = pluralStringResource(R.plurals.auth_reset_resend_wait, cooldownSeconds, cooldownSeconds),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = Quicksand,
@@ -163,8 +165,8 @@ fun ForgotPasswordVerifyOtpStep(
 
         // Nút 3D "Xác nhận mã OTP ➔"
         Owla3DButton(
-            text = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
-                else "Xác nhận mã OTP  \u2794",
+            text = if (uiState.retrySeconds > 0L) retryWaitText(uiState.retrySeconds)
+                else stringResource(R.string.auth_reset_confirm_otp),
             onClick = {
                 focusManager.clearFocus()
                 onVerifyOtpClick()

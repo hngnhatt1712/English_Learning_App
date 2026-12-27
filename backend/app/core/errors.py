@@ -29,6 +29,7 @@ class ErrorType(str, Enum):
     EMAIL_TAKEN = "email-taken"
     USERNAME_TAKEN = "username-taken"
     ROUND_INCOMPLETE = "round-incomplete"
+    PAYLOAD_TOO_LARGE = "payload-too-large"
     VALIDATION_ERROR = "validation-error"
     RATE_LIMITED = "rate-limited"
     INTERNAL_ERROR = "internal-error"
@@ -91,6 +92,7 @@ _HTTP_TYPES = {
     403: "forbidden",
     404: "not-found",
     405: "method-not-allowed",
+    413: "payload-too-large",
     429: "rate-limited",
     503: "internal-error",  # DB/infrastructure unavailable — giữ nguyên 503, bọc envelope chuẩn
 }

@@ -1,0 +1,131 @@
+{
+  "status": true,
+  "message": "OK",
+  "data": {
+    "vocabularyId": "00000000-0000-4000-8000-000000000006",
+    "word": "home",
+    "meaning": "nhà, tổ ấm",
+    "targetRetention": 0.9,
+    "memory": {
+      "stability": 10.96,
+      "difficulty": 2.11,
+      "retrievability": 0.8998
+    },
+    "memoryLevel": "fair",
+    "lastReviewedAt": "2026-12-13T00:12:34Z",
+    "nextReviewAt": "2026-12-23T17:00:00Z",
+    "elapsedDays": 11,
+    "intervalDays": 11,
+    "curve": [
+      {
+        "day": 0,
+        "retrievability": 1.0
+      },
+      {
+        "day": 1,
+        "retrievability": 0.9869
+      },
+      {
+        "day": 2,
+        "retrievability": 0.975
+      },
+      {
+        "day": 3,
+        "retrievability": 0.964
+      },
+      {
+        "day": 4,
+        "retrievability": 0.9539
+      },
+      {
+        "day": 5,
+        "retrievability": 0.9446
+      },
+      {
+        "day": 6,
+        "retrievability": 0.9359
+      },
+      {
+        "day": 7,
+        "retrievability": 0.9278
+      },
+      {
+        "day": 8,
+        "retrievability": 0.9202
+      },
+      {
+        "day": 9,
+        "retrievability": 0.913
+      },
+      {
+        "day": 10,
+        "retrievability": 0.9062
+      },
+      {
+        "day": 11,
+        "retrievability": 0.8998
+      },
+      {
+        "day": 12,
+        "retrievability": 0.8937
+      },
+      {
+        "day": 13,
+        "retrievability": 0.8879
+      },
+      {
+        "day": 14,
+        "retrievability": 0.8823
+      },
+      {
+        "day": 15,
+        "retrievability": 0.8771
+      },
+      {
+        "day": 16,
+        "retrievability": 0.872
+      },
+      {
+        "day": 17,
+        "retrievability": 0.8672
+      },
+      {
+        "day": 18,
+        "retrievability": 0.8625
+      },
+      {
+        "day": 19,
+        "retrievability": 0.8581
+      },
+      {
+        "day": 20,
+        "retrievability": 0.8537
+      },
+      {
+        "day": 21,
+        "retrievability": 0.8496
+      },
+      {
+        "day": 22,
+        "retrievability": 0.8456
+      }
+    ],
+    "history": [
+      {
+        "reviewedAt": "2026-12-13T00:12:34Z",
+        "rating": "good",
+        "elapsedDays": 2,
+        "predictedRetrievability": 0.9095,
+        "intervalDays": 11
+      },
+      {
+        "reviewedAt": "2026-12-11T00:12:33Z",
+        "rating": "good",
+        "elapsedDays": null,
+        "predictedRetrievability": null,
+        "intervalDays": 2
+      }
+    ]
+  },
+  "error": null
+}

@@ -1,6 +1,6 @@
 """Tạo / verify JWT access token bằng PyJWT."""
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt as pyjwt
@@ -33,7 +33,7 @@ def create_access_token(
     """Sinh access token. `subject` thường là user id."""
     if type(auth_version) is not int or not 0 <= auth_version <= 2**63 - 1:
         raise ValueError("Invalid credential version")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
 
     payload: dict[str, Any] = {

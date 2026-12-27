@@ -1,9 +1,10 @@
 """Read-only lesson retrieval."""
 import uuid
 
-from app.models.lesson import Lesson
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from app.models.lesson import Lesson
 
 
 class LessonRepository:

@@ -2,11 +2,12 @@
 from typing import Literal
 from uuid import UUID
 
+from pydantic import Field
+
 from app.core.schemas import CamelModel
 from app.schemas.profile import LevelBriefDto
 from app.schemas.streak import StreakDto
 from app.services.content_constants import ROUNDS_PER_TOPIC
-from pydantic import Field
 
 
 class HomeRoundDto(CamelModel):

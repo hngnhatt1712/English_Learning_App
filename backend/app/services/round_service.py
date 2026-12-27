@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
+from sqlalchemy.orm import Session
+
 from app.core.errors import AppError, ErrorType
 from app.models.activity import Activity
 from app.models.progress import UserRoundProgress
@@ -58,8 +60,8 @@ from app.schemas.round import (
     VocabularyActionRequest,
     VocabularyActionResultDto,
 )
-from app.services.level_progress_provider import get_user_level_progress
 from app.services.grammar_service import GRAMMAR_QUESTION_TYPES, require_grammar_lesson
+from app.services.level_progress_provider import get_user_level_progress
 from app.services.quiz_service import (
     require_vocabulary_quiz_topic,
     vocabulary_quiz_payload,
@@ -74,7 +76,6 @@ from app.services.round_content import (
 from app.services.streak_service import touch
 from app.services.topic_service import get_topic_states_for_level
 from app.utils.answer_text import normalize_answer_text
-from sqlalchemy.orm import Session
 
 RECOGNITION_TYPES = frozenset({"multiple_choice", "picture_choice"})
 MATCHING_TYPES = frozenset({"matching"})
@@ -503,6 +504,7 @@ class RoundService:
                     row.status, row.is_in_flashcard = "in_flashcard", True
                     row.repetition_count, row.interval, row.ease_factor = 0, 0, Decimal("2.5")
                     row.last_reviewed, row.next_review = None, now
+                    row.stability, row.difficulty = None, None
                 if row.added_to_flashcard_at is None:
                     row.added_to_flashcard_at = now
             elif row.status == "new" or (
@@ -511,6 +513,7 @@ class RoundService:
                 row.status, row.is_in_flashcard = "skipped", False
                 row.repetition_count, row.interval, row.ease_factor = 0, 0, Decimal("2.5")
                 row.last_reviewed, row.next_review, row.added_to_flashcard_at = None, None, None
+                row.stability, row.difficulty = None, None
             result = VocabularyActionResultDto.model_validate({
                 "vocabulary_id": row.vocabulary_id, "status": row.status, "is_in_flashcard": row.is_in_flashcard,
             })

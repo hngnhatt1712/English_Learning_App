@@ -1,8 +1,9 @@
 """Shared Streak response shape from contract section 6.9."""
 from datetime import date
 
-from app.core.schemas import CamelModel
 from pydantic import Field
+
+from app.core.schemas import CamelModel
 
 
 class StreakDto(CamelModel):

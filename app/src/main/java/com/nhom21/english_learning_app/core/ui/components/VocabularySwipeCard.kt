@@ -97,10 +97,10 @@ internal fun VocabularySwipeCard(
                         style = OwlaType.body.copy(fontFamily = FontFamily.SansSerif),
                         textAlign = TextAlign.Center
                     )
-                    val audioLabel = if (audio == VocabularyAudioState.Playing) {
-                        R.string.round_audio_playing
-                    } else {
-                        R.string.round_audio_play
+                    val audioLabel = when (audio) {
+                        VocabularyAudioState.Loading -> R.string.round_audio_loading
+                        VocabularyAudioState.Playing -> R.string.round_audio_playing
+                        else -> R.string.round_audio_play
                     }
                     IconButton(
                         onClick = onAudio,
@@ -128,12 +128,11 @@ internal fun VocabularySwipeCard(
                         }
                     }
                 }
+                // Loading and playing live on the button only; a text row here would move the card on every tap.
                 val audioStatus = when (audio) {
-                    VocabularyAudioState.Loading -> R.string.round_audio_loading
-                    VocabularyAudioState.Playing -> R.string.round_audio_playing
                     VocabularyAudioState.Unavailable -> R.string.round_audio_unavailable
                     VocabularyAudioState.Error -> R.string.round_audio_error
-                    VocabularyAudioState.Ready -> null
+                    VocabularyAudioState.Loading, VocabularyAudioState.Playing, VocabularyAudioState.Ready -> null
                 }
                 if (audioStatus != null) {
                     Text(stringResource(audioStatus), style = OwlaType.caption, color = colors.ink, textAlign = TextAlign.Center)

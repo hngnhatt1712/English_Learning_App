@@ -1,5 +1,8 @@
 package com.nhom21.english_learning_app.core.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import com.nhom21.english_learning_app.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -16,3 +19,10 @@ internal fun CoroutineScope.startRetryCountdown(error: UiError, onTick: (Long) -
         }
     }
 }
+
+@Composable
+internal fun retryWaitText(seconds: Long): String = pluralStringResource(
+    R.plurals.state_retry_wait,
+    seconds.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
+    seconds,
+)

@@ -3,16 +3,17 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
+
 from app.models.progress import UserVocabularyProgress
 from app.models.topic import Topic
 from app.models.user import User
 from app.models.vocabulary import Vocabulary
 from app.schemas.flashcard import FlashcardLibrarySort
 from app.schemas.vocabulary import VocabularySort, VocabularyStatus
-from sqlalchemy import and_, func, or_, select
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
-from sqlalchemy.sql.elements import ColumnElement
 
 
 def due_flashcard_predicate(user_id: UUID, cutoff: datetime) -> ColumnElement[bool]:
@@ -127,6 +128,16 @@ class VocabularyRepository:
             cards.order_by(progress.next_review, Vocabulary.id).offset(offset).limit(limit)
         )
         return [(word, state) for word, state in rows], total
+
+    def get_flashcard(self, user_id: UUID, vocabulary_id: UUID) -> tuple[Vocabulary, UserVocabularyProgress] | None:
+        progress = UserVocabularyProgress
+        row = self.db.execute(
+            select(Vocabulary, progress).join(progress, progress.vocabulary_id == Vocabulary.id).where(
+                progress.user_id == user_id, progress.vocabulary_id == vocabulary_id,
+                progress.is_in_flashcard.is_(True),
+            )
+        ).one_or_none()
+        return None if row is None else (row[0], row[1])
 
     def lock_flashcard_for_review(self, user: User, vocabulary_id: UUID) -> UserVocabularyProgress | None:
         # Serialize streak writes with Round submissions before locking the card for rating/Undo.

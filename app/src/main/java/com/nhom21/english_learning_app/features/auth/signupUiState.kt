@@ -1,4 +1,5 @@
 package com.nhom21.english_learning_app.features.auth
+import androidx.annotation.StringRes
 import com.nhom21.english_learning_app.core.ui.UiError
 
 /**
@@ -22,12 +23,18 @@ data class SignUpUiState(
     val isLoading: Boolean = false,
     val retrySeconds: Long = 0,
     val responseError: UiError? = null,
-    val usernameError: String? = null,
-    val emailError: String? = null,
-    val passwordError: String? = null,
-    val confirmPasswordError: String? = null,
-    val generalError: String? = null,
-    val errorMessage: String? = null
+    @StringRes
+    val usernameError: Int? = null,
+    @StringRes
+    val emailError: Int? = null,
+    @StringRes
+    val passwordError: Int? = null,
+    @StringRes
+    val confirmPasswordError: Int? = null,
+    @StringRes
+    val generalError: Int? = null,
+    @StringRes
+    val errorMessage: Int? = null
 )
 
 /** Type alias matching the canonical `SignupUiState` naming in specification F.2 / D-C12. */

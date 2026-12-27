@@ -10,9 +10,10 @@ import hashlib
 import json
 import re
 from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Callable, Sequence, cast
-from uuid import NAMESPACE_URL, UUID, uuid5
+from typing import Any, cast
+from uuid import NAMESPACE_URL, uuid5
 
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import Table, create_engine, func, inspect, select, text
@@ -28,8 +29,8 @@ from app.seeds.content_seed import get_head_revision
 from app.seeds.grammar_content import LESSONS
 from app.utils.answer_text import normalize_answer_text
 
-# The later reviewed migrations change notifications and user auth only.
-REVIEWED_REVISIONS = frozenset({"d3a9f6b21c80", "c2d8a7e941f0"})
+# The later reviewed migrations change notifications, user auth and flashcard review storage only.
+REVIEWED_REVISIONS = frozenset({"d3a9f6b21c80", "c2d8a7e941f0", "e7b31f5c9a48"})
 NAMESPACE = uuid5(NAMESPACE_URL, "owla/grammar/s9-be-03/v1")
 KINDS = {"multiple_choice", "sentence_correction", "sentence_completion", "fill_blank"}
 PLACEMENT = {"present-simple": (1, 1), "articles": (1, 2), "present-continuous": (2, 1),

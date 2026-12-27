@@ -45,7 +45,7 @@ sealed interface Round1UiState : RoundUiState {
         val feedback: Round1Feedback? = null,
         val actionsEnabled: Boolean = true,
         @param:StringRes val syncError: Int? = null,
-        val savedStars: Int = 0,
+        val runStars: Int = 0,
     ) : Round1UiState
 
     data class Finishing(
@@ -54,7 +54,7 @@ sealed interface Round1UiState : RoundUiState {
         val feedback: Round1Feedback? = null,
         @param:StringRes val errorMessage: Int = R.string.round_error,
         val hasPendingActions: Boolean = false,
-        val savedStars: Int = 0,
+        val runStars: Int = 0,
     ) : Round1UiState
 
     data class Completed(

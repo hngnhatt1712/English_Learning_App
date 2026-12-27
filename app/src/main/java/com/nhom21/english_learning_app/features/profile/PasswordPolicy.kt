@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.profile
 
+import com.nhom21.english_learning_app.R
+
 /**
  * Pure password validation policy aligned with api-contract section 4.4 and backend schema rules.
  *
@@ -12,24 +14,24 @@ object PasswordPolicy {
     const val MIN_CODE_POINTS = 8
     const val MAX_CODE_POINTS = 64
 
-    const val ERROR_CURRENT_REQUIRED = "Vui lòng nhập mật khẩu hiện tại"
-    const val ERROR_CURRENT_TOO_LONG = "Mật khẩu hiện tại không được vượt quá 64 ký tự"
-    const val ERROR_CURRENT_INVALID = "Mật khẩu hiện tại không hợp lệ"
-    const val ERROR_CURRENT_WRONG = "Mật khẩu hiện tại không đúng"
+    val ERROR_CURRENT_REQUIRED = R.string.password_current_required
+    val ERROR_CURRENT_TOO_LONG = R.string.password_current_too_long
+    val ERROR_CURRENT_INVALID = R.string.password_current_invalid
+    val ERROR_CURRENT_WRONG = R.string.state_error_wrong_password
 
-    const val ERROR_NEW_REQUIRED = "Vui lòng nhập mật khẩu mới"
-    const val ERROR_NEW_TOO_SHORT = "Mật khẩu mới phải có tối thiểu 8 ký tự"
-    const val ERROR_NEW_TOO_LONG = "Mật khẩu mới không được vượt quá 64 ký tự"
-    const val ERROR_NEW_COMPLEXITY = "Mật khẩu mới phải chứa ít nhất 1 chữ cái và 1 chữ số"
-    const val ERROR_NEW_FORMAT_OR_SAME = "Mật khẩu mới phải chứa ít nhất 1 chữ cái và 1 chữ số"
-    const val ERROR_NEW_INVALID = "Mật khẩu mới không hợp lệ"
+    val ERROR_NEW_REQUIRED = R.string.password_new_required
+    val ERROR_NEW_TOO_SHORT = R.string.password_new_short
+    val ERROR_NEW_TOO_LONG = R.string.password_new_long
+    val ERROR_NEW_COMPLEXITY = R.string.signup_error_password_complexity
+    val ERROR_NEW_FORMAT_OR_SAME = R.string.signup_error_password_complexity
+    val ERROR_NEW_INVALID = R.string.password_new_invalid
 
-    const val ERROR_CONFIRM_MISMATCH = "Mật khẩu xác nhận không khớp"
+    val ERROR_CONFIRM_MISMATCH = R.string.signup_error_confirm_mismatch
 
-    const val ERROR_VALIDATION_GENERAL = "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại."
-    const val ERROR_NETWORK = "Không thể kết nối. Vui lòng thử lại."
-    const val ERROR_UNKNOWN = "Đã xảy ra lỗi. Vui lòng thử lại sau."
-    const val MESSAGE_SUCCESS = "Đã đổi mật khẩu thành công!"
+    val ERROR_VALIDATION_GENERAL = R.string.state_error_invalid_input
+    val ERROR_NETWORK = R.string.state_error_connection
+    val ERROR_UNKNOWN = R.string.state_error_general
+    val MESSAGE_SUCCESS = R.string.password_changed
 
     /**
      * Counts the number of Unicode code points in [value] without trimming or normalizing.
@@ -40,7 +42,7 @@ object PasswordPolicy {
      * Validates the current password field on the client side.
      * Only rejects empty strings; maximum length is delegated to the backend.
      */
-    fun validateCurrentPassword(value: String): String? {
+    fun validateCurrentPassword(value: String): Int? {
         if (value.isEmpty()) {
             return ERROR_CURRENT_REQUIRED
         }
@@ -51,7 +53,7 @@ object PasswordPolicy {
      * Validates the new password field according to contract section 4.4 (8..64 Unicode code points,
      * at least one ASCII letter and one ASCII digit, without trimming).
      */
-    fun validateNewPassword(value: String): String? {
+    fun validateNewPassword(value: String): Int? {
         val cpCount = codePointLength(value)
         if (cpCount == 0) {
             return ERROR_NEW_REQUIRED
@@ -85,7 +87,7 @@ object PasswordPolicy {
     /**
      * Validates that the confirmation password matches the new password verbatim.
      */
-    fun validateConfirmPassword(newPassword: String, confirmPassword: String): String? {
+    fun validateConfirmPassword(newPassword: String, confirmPassword: String): Int? {
         if (confirmPassword != newPassword) {
             return ERROR_CONFIRM_MISMATCH
         }
@@ -93,9 +95,9 @@ object PasswordPolicy {
     }
 
     /**
-     * Maps server validation error code for `currentPassword` into a localized Vietnamese message.
+     * Maps server validation error code for `currentPassword` into a localized message resource.
      */
-    fun mapCurrentPasswordCode(code: String): String {
+    fun mapCurrentPasswordCode(code: String): Int {
         return when (code) {
             "REQUIRED", "MIN_LENGTH" -> ERROR_CURRENT_REQUIRED
             "MAX_LENGTH" -> ERROR_CURRENT_TOO_LONG
@@ -104,9 +106,9 @@ object PasswordPolicy {
     }
 
     /**
-     * Maps server validation error code for `newPassword` into a localized Vietnamese message.
+     * Maps server validation error code for `newPassword` into a localized message resource.
      */
-    fun mapNewPasswordCode(code: String): String {
+    fun mapNewPasswordCode(code: String): Int {
         return when (code) {
             "REQUIRED" -> ERROR_NEW_REQUIRED
             "MIN_LENGTH" -> ERROR_NEW_TOO_SHORT

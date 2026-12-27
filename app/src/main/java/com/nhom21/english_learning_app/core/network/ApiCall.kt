@@ -5,7 +5,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerializationException
 import retrofit2.Response
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
 /** Executes one Retrofit call and maps the envelope before returning to the caller. */
@@ -53,6 +56,9 @@ internal fun transportFailure(error: Throwable): ApiFailure = when (error) {
     )
     is SSLException -> ApiFailure(
         ApiErrorType.NETWORK, "Secure connection failed", transportIssue = TransportIssue.SECURE_CONNECTION,
+    )
+    is UnknownHostException, is ConnectException, is NoRouteToHostException -> ApiFailure(
+        ApiErrorType.NETWORK, "Connection could not be opened", transportIssue = TransportIssue.PRE_CONNECTION,
     )
     is IOException -> ApiFailure(
         ApiErrorType.NETWORK, "Network error", transportIssue = TransportIssue.CONNECTION,

@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,7 @@ fun ForgotPasswordFooter(
     ) {
         Image(
             painter = painterResource(id = R.drawable.ic_owla),
-            contentDescription = "Owla hỗ trợ",
+            contentDescription = stringResource(R.string.auth_mascot_help),
             modifier = Modifier.size(92.dp)
         )
 
@@ -56,7 +57,7 @@ fun ForgotPasswordFooter(
             modifier = Modifier.padding(bottom = 10.dp)
         ) {
             Text(
-                text = "Đừng lo!",
+                text = stringResource(R.string.auth_reset_encouragement),
                 fontFamily = Baloo2,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
@@ -64,7 +65,7 @@ fun ForgotPasswordFooter(
             )
 
             Text(
-                text = "Chúng tôi sẽ giúp bạn\nlấy lại mật khẩu nhé!",
+                text = stringResource(R.string.auth_reset_help),
                 fontFamily = Quicksand,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,

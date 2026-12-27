@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.profile
 
+import com.nhom21.english_learning_app.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -82,9 +84,9 @@ internal fun EditProfileScreen(
         }
     }
     ProfileAccountForm(
-        title = "Chỉnh sửa hồ sơ",
+        title = stringResource(R.string.profile_edit),
         saving = state.isSaving,
-        error = state.editProfileError,
+        error = state.editProfileError?.let { stringResource(it) },
         onBack = {
             if (state.hasUsernameChanges && state.showEditUsernameDialog) {
                 keyboard?.hide()
@@ -93,7 +95,7 @@ internal fun EditProfileScreen(
         },
         action = {
             Owla3DButton(
-                text = "Lưu",
+                text = stringResource(R.string.action_save),
                 onClick = save,
                 isLoading = state.isSaving,
                 enabled = state.canSaveUsername,
@@ -103,9 +105,9 @@ internal fun EditProfileScreen(
         },
     ) {
         if (!loaded) {
-            Text(state.errorMessage ?: "Đang tải hồ sơ", style = OwlaType.body, color = roundColors().ink)
+            Text(stringResource(state.errorMessage ?: R.string.profile_loading), style = OwlaType.body, color = roundColors().ink)
             if (state.errorMessage != null) {
-                TextButton(onClick = { viewModel.loadProfile() }) { Text("Thử lại") }
+                TextButton(onClick = { viewModel.loadProfile() }) { Text(stringResource(R.string.state_retry)) }
             }
         } else {
             val nameError = state.editUsernameError ?: USERNAME_REQUIREMENTS.takeIf {
@@ -115,11 +117,11 @@ internal fun EditProfileScreen(
                 value = state.editUsernameInput,
                 onValueChange = viewModel::onUsernameInputChange,
                 modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username },
-                label = { Text("Tên người dùng") },
+                label = { Text(stringResource(R.string.auth_username)) },
                 singleLine = true,
                 enabled = !state.isSaving && state.showEditUsernameDialog,
                 isError = nameError != null,
-                supportingText = { FieldFeedback(nameError ?: USERNAME_REQUIREMENTS, nameError != null) },
+                supportingText = { FieldFeedback(stringResource(nameError ?: USERNAME_REQUIREMENTS), nameError != null) },
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
             )
@@ -127,11 +129,11 @@ internal fun EditProfileScreen(
                 value = state.email,
                 onValueChange = {},
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Email") },
+                label = { Text(stringResource(R.string.auth_email)) },
                 enabled = false,
                 readOnly = true,
                 singleLine = true,
-                supportingText = { Text("Không thể thay đổi địa chỉ email") },
+                supportingText = { Text(stringResource(R.string.profile_email_fixed)) },
                 trailingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             )
         }
@@ -139,11 +141,11 @@ internal fun EditProfileScreen(
     if (confirmDiscard) {
         AlertDialog(
             onDismissRequest = { confirmDiscard = false },
-            title = { Text("Bỏ thay đổi?") },
-            text = { Text("Tên người dùng đang nhập chưa được lưu.") },
-            confirmButton = { TextButton(onClick = close) { Text("Bỏ thay đổi") } },
+            title = { Text(stringResource(R.string.profile_discard_title)) },
+            text = { Text(stringResource(R.string.profile_discard_hint)) },
+            confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.profile_discard)) } },
             dismissButton = {
-                TextButton(onClick = { confirmDiscard = false }) { Text("Ở lại") }
+                TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.action_stay)) }
             },
         )
     }
@@ -174,13 +176,13 @@ internal fun ChangePasswordScreen(viewModel: ProfileViewModel, onBack: () -> Uni
         }
     }
     ProfileAccountForm(
-        title = "Đổi mật khẩu",
+        title = stringResource(R.string.profile_password),
         saving = state.isSaving,
-        error = state.passwordError,
+        error = state.passwordError?.let { stringResource(it) },
         onBack = onBack,
         action = {
             Owla3DButton(
-                text = "Đổi mật khẩu",
+                text = stringResource(R.string.profile_password),
                 onClick = submit,
                 isLoading = state.isSaving,
                 enabled = state.canChangePassword,
@@ -190,21 +192,20 @@ internal fun ChangePasswordScreen(viewModel: ProfileViewModel, onBack: () -> Uni
         },
     ) {
         ProfilePasswordField(
-            "Mật khẩu hiện tại", state.currentPasswordInput, viewModel::onCurrentPasswordChange,
-            state.currentPasswordError, enabled, ContentType.Password,
+            stringResource(R.string.profile_current_password), state.currentPasswordInput, viewModel::onCurrentPasswordChange,
+            state.currentPasswordError?.let { stringResource(it) }, enabled, ContentType.Password,
         )
         val newPasswordValid = PasswordPolicy.validateNewPassword(state.newPasswordInput) == null
         ProfilePasswordField(
-            "Mật khẩu mới", state.newPasswordInput, viewModel::onNewPasswordChange,
-            state.newPasswordError, enabled, ContentType.NewPassword,
-            hint = if (newPasswordValid) "Mật khẩu đáp ứng yêu cầu"
-            else "Dùng 8–64 ký tự, gồm ít nhất một chữ cái A–Z và một chữ số",
+            stringResource(R.string.auth_new_password), state.newPasswordInput, viewModel::onNewPasswordChange,
+            state.newPasswordError?.let { stringResource(it) }, enabled, ContentType.NewPassword,
+            hint = if (newPasswordValid) stringResource(R.string.profile_password_valid)
+            else stringResource(R.string.profile_password_rules),
         )
         ProfilePasswordField(
-            "Nhập lại mật khẩu mới", state.confirmPasswordInput, viewModel::onConfirmPasswordChange,
-            state.confirmPasswordError ?: PasswordPolicy.ERROR_CONFIRM_MISMATCH.takeIf {
-                state.confirmPasswordInput.isNotEmpty() && state.confirmPasswordInput != state.newPasswordInput
-            },
+            stringResource(R.string.profile_repeat_new_password), state.confirmPasswordInput, viewModel::onConfirmPasswordChange,
+            (state.confirmPasswordError ?: PasswordPolicy.ERROR_CONFIRM_MISMATCH.takeIf { state.confirmPasswordInput.isNotEmpty() && state.confirmPasswordInput != state.newPasswordInput
+            })?.let { stringResource(it) },
             enabled, ContentType.NewPassword, onDone = submit,
         )
     }
@@ -239,7 +240,7 @@ private fun ProfileAccountForm(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 TextButton(onClick = onBack, enabled = !saving) {
-                    Text("Quay lại", color = colors.accentInk)
+                    Text(stringResource(R.string.action_back), color = colors.accentInk)
                 }
                 Text(title, style = OwlaType.h1, color = colors.ink, modifier = Modifier.semantics { heading() })
                 content()
@@ -290,7 +291,7 @@ private fun ProfilePasswordField(
             IconButton(onClick = { visible = !visible }, enabled = enabled) {
                 Icon(
                     if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                    contentDescription = if (visible) "Ẩn ${label.lowercase()}" else "Hiện ${label.lowercase()}",
+                    contentDescription = stringResource(if (visible) R.string.auth_hide_field else R.string.auth_show_field, label.lowercase()),
                 )
             }
         },

@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.network.ApiErrorType
 import com.nhom21.english_learning_app.core.network.ApiFailure
 import com.nhom21.english_learning_app.core.network.ApiResult
@@ -106,7 +107,7 @@ class SelectLevelViewModelTest {
         advanceUntilIdle()
         assertEquals(ApiErrorType.NETWORK, vm.uiState.value.errorType)
         assertNotNull(vm.uiState.value.errorMessage)
-        assertFalse(vm.uiState.value.errorMessage!!.contains("internal trace"))
+        assertEquals(R.string.state_error_connection, vm.uiState.value.errorMessage)
         assertFalse(vm.uiState.value.isLoading)
         levelRepository.result = ApiResult.Success(levels)
         vm.onRetry()
@@ -212,7 +213,16 @@ class SelectLevelViewModelTest {
             assertTrue(events.isEmpty())
             assertEquals(type, vm.uiState.value.errorType)
             assertNotNull(vm.uiState.value.errorMessage)
-            assertFalse(vm.uiState.value.errorMessage!!.contains("internal trace"))
+            val expectedMessage = when (type) {
+                ApiErrorType.UNAUTHORIZED -> R.string.state_error_session
+                ApiErrorType.LEVEL_LOCKED -> R.string.auth_level_choose_another
+                ApiErrorType.FORBIDDEN -> R.string.auth_level_forbidden
+                ApiErrorType.NOT_FOUND -> R.string.auth_level_missing
+                ApiErrorType.VALIDATION_ERROR -> R.string.auth_level_invalid
+                ApiErrorType.NETWORK -> R.string.state_error_connection
+                else -> R.string.state_error_general
+            }
+            assertEquals(expectedMessage, vm.uiState.value.errorMessage)
             assertFalse(vm.uiState.value.isSubmitting)
             assertFalse(vm.uiState.value.isSelectionSaved)
             assertTrue(vm.uiState.value.canContinue)

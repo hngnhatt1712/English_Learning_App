@@ -4,8 +4,9 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from app.repositories.device_token_repository import DeviceTokenRepository
 from sqlalchemy.orm import Session
+
+from app.repositories.device_token_repository import DeviceTokenRepository
 
 
 def logout(

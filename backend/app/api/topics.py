@@ -2,13 +2,14 @@
 from typing import Annotated
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, Path, Query
+from sqlalchemy.orm import Session
+
 from app.core.dependencies import CurrentUser
 from app.core.schemas import ApiResponse, ListData, ok
 from app.database.session import get_db
 from app.schemas.topic import TopicDetailDto, TopicDto
 from app.services import topic_service
-from fastapi import APIRouter, Depends, Path, Query
-from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/topics", tags=["topics"])
 DbSession = Annotated[Session, Depends(get_db)]

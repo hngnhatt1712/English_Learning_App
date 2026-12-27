@@ -1,0 +1,15 @@
+-r requirements.txt
+# pytest and its own dependencies.
+pytest==9.1.1
+iniconfig==2.3.0
+packaging==26.3
+pluggy==1.6.0
+Pygments==2.21.0
+colorama==0.4.6 ; sys_platform == "win32"
+# Only for `uvicorn --reload`.
+watchfiles==1.3.0
+# Test-only reference for app/services/fsrs_core.py. Never import it from app/,
+# and do not add the [optimizer] extra: it pulls in PyTorch.
+fsrs==6.3.4
+# Linter. CI reads the version from this line, so change it only here.
+ruff==0.17.8

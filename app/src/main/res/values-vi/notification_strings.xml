@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_daily_channel">Nhắc học hằng ngày</string>
+    <string name="notification_daily_description">Nhắc bạn học tiếng Anh mỗi ngày.</string>
+    <string name="notification_review_channel">Nhắc ôn từ vựng</string>
+    <string name="notification_review_description">Báo khi có thẻ từ vựng đến hạn ôn.</string>
+    <string name="startup_loading">Đang tải Owla…</string>
+    <string name="startup_network_error">Kiểm tra kết nối mạng rồi thử lại.</string>
+    <string name="startup_server_error">Chưa thể kết nối với Owla. Bạn thử lại nhé.</string>
+    <string name="startup_retry">Thử lại</string>
+</resources>

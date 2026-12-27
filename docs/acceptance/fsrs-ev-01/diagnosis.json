@@ -1,0 +1,55 @@
+{
+  "notice": "Diagnosis added after the results were seen: analysis-plan-changes.md.",
+  "planSha256": "cdcbeed71db7d89dca7fe6512b5424806e321efefc6743e6066b5fa372b1adbf",
+  "configSha256": "dc91e2762de05d1d477aa8a8e5a441ae0dab82921a2fa1845cf34b3590ed9da1",
+  "levels": [
+    {
+      "reviews": 100,
+      "lam": 8.0,
+      "users": 50,
+      "mean": -0.00882881553435449,
+      "ci95": [
+        -0.01521422403192816,
+        -0.0032772135543043404
+      ],
+      "firstBetterShare": 0.74,
+      "verdict": "better"
+    },
+    {
+      "reviews": 500,
+      "lam": 2.0,
+      "users": 50,
+      "mean": -0.002935407228508451,
+      "ci95": [
+        -0.030752317089348256,
+        0.03847751206134694
+      ],
+      "firstBetterShare": 0.72,
+      "verdict": "no clear difference"
+    },
+    {
+      "reviews": 2000,
+      "lam": 2.0,
+      "users": 45,
+      "mean": 0.005757032153625843,
+      "ci95": [
+        -0.032907204331857065,
+        0.06780750899193116
+      ],
+      "firstBetterShare": 0.7333333333333333,
+      "verdict": "no clear difference"
+    },
+    {
+      "reviews": 10000,
+      "lam": 0.5,
+      "users": 25,
+      "mean": -0.001969664984263377,
+      "ci95": [
+        -0.019248641090665725,
+        0.02253591558641664
+      ],
+      "firstBetterShare": 0.68,
+      "verdict": "no clear difference"
+    }
+  ]
+}

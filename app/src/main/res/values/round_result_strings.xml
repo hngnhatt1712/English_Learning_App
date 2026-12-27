@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="round_result_passed_score">Đạt · %1$s%%</string>
-    <string name="round_result_failed_score">Chưa đạt · %1$s%%</string>
-    <string name="round_result_units">Đúng %1$d/%2$d</string>
-    <string name="round_result_new_best">Kỷ lục mới!</string>
-    <string name="round_result_topic_unlocked">Đã mở chủ đề tiếp theo</string>
-    <string name="round_result_level_unlocked">Đã mở cấp độ tiếp theo</string>
-    <string name="lesson_best_score">Điểm tốt nhất: %1$s%%</string>
-    <string name="lesson_attempts">Số lượt đã nộp: %1$d</string>
-    <string name="home_refresh_network">Mất kết nối. Dữ liệu đang có vẫn được giữ.</string>
-    <string name="home_refresh_failed">Chưa cập nhật được Home. Hãy thử lại.</string>
+    <string name="lesson_best_score">Best score: %1$s%%</string>
+    <string name="lesson_attempts">Submitted attempts: %1$d</string>
+    <!-- Shared result page of every Round and Quiz -->
+    <string name="result_round_complete">Round complete!</string>
+    <string name="result_quiz_complete">Quiz complete!</string>
+    <string name="result_keep_trying">Keep trying!</string>
+    <string name="result_required_percent">Earn at least %1$d%% to unlock the next activity</string>
+    <string name="result_accuracy">Accuracy</string>
+    <string name="result_streak">Streak</string>
+    <string name="result_stars">Stars</string>
+    <string name="result_correct">Correct answers</string>
+    <string name="result_review_answers">Review answers</string>
+    <!-- Dash used when a value is unavailable. -->
+    <string name="result_unknown" translatable="false">–</string>
+    <string name="result_accuracy_spoken">Accuracy %1$s percent</string>
+    <string name="result_accuracy_unknown">Accuracy unavailable</string>
+    <plurals name="result_streak_spoken">
+        <item quantity="one">Learning streak: %1$d day</item>
+        <item quantity="other">Learning streak: %1$d days</item>
+    </plurals>
+    <string name="result_streak_unknown">Couldn\'t load your learning streak</string>
+    <string name="result_stars_spoken">Earned %1$d out of %2$d stars</string>
+    <string name="result_correct_spoken">%1$d out of %2$d answers correct</string>
 </resources>

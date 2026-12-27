@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import androidx.compose.ui.res.stringResource
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -68,7 +69,7 @@ fun WelcomeSuccessScreen(
             ) {
                 // 1. Bong bóng thoại "Hurray!!" chỉ hướng xuống Mascot Owla
                 OwlaTopSpeechBubble(
-                    text = "Hurray!!",
+                    text = stringResource(R.string.auth_welcome_celebrate),
                     isDark = isDark
                 )
 
@@ -77,7 +78,7 @@ fun WelcomeSuccessScreen(
                 // 2. Mascot Owla
                 Image(
                     painter = painterResource(id = R.drawable.ic_owla),
-                    contentDescription = "Mascot Owla Hurray",
+                    contentDescription = stringResource(R.string.auth_mascot_celebrating),
                     modifier = Modifier.size(150.dp)
                 )
 
@@ -88,7 +89,7 @@ fun WelcomeSuccessScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Welcome",
+                        text = stringResource(R.string.auth_welcome_title),
                         fontFamily = Baloo2,
                         fontWeight = FontWeight.Bold,
                         fontSize = 36.sp,
@@ -104,7 +105,7 @@ fun WelcomeSuccessScreen(
 
                 // 4. Mô tả "Your profile has been created successfully."
                 Text(
-                    text = "Your profile has been created\nsuccessfully.",
+                    text = stringResource(R.string.auth_welcome_profile),
                     fontFamily = Quicksand,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp,
@@ -116,7 +117,7 @@ fun WelcomeSuccessScreen(
 
             // 5. Nút 3D START LEARNING
             Owla3DButton(
-                text = "START LEARNING",
+                text = stringResource(R.string.auth_welcome_cta),
                 onClick = onContinueToLogin,
                 baseColor = OwlaColors.PrimaryBase,
                 shadowColor = OwlaColors.PrimaryShadow

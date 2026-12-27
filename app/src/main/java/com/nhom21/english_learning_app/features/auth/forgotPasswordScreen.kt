@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.R
 import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
 import com.nhom21.english_learning_app.core.ui.UiErrorKind
@@ -186,8 +187,8 @@ fun ForgotPasswordScreen(
                     val isError = uiState.errorMessage != null
                     val message = uiState.errorMessage?.let { original ->
                         val remote = uiState.responseError
-                        if (remote != null && remote.kind != UiErrorKind.FIELD) stringResource(remote.message) else original
-                    } ?: uiState.successMessage.orEmpty()
+                        if (remote != null && remote.kind != UiErrorKind.FIELD) stringResource(remote.message) else stringResource(original)
+                    } ?: uiState.successMessage?.let { stringResource(it) }.orEmpty()
                     val msgColor = if (isError) OwlaColors.DangerBase else OwlaColors.SuccessBase
 
                     Text(
@@ -216,9 +217,9 @@ fun ForgotPasswordScreen(
                     )
 
                     val linkText = if (uiState.currentStep == ForgotPasswordStep.REQUEST_CODE || uiState.currentStep == ForgotPasswordStep.SUCCESS) {
-                        "Quay lại đăng nhập"
+                        stringResource(R.string.auth_reset_back_login)
                     } else {
-                        " Quay lại bước trước"
+                        stringResource(R.string.auth_reset_previous_step)
                     }
 
                     val linkAction = if (uiState.currentStep == ForgotPasswordStep.REQUEST_CODE || uiState.currentStep == ForgotPasswordStep.SUCCESS) {

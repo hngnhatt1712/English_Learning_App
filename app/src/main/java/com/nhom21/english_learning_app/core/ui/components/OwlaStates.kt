@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.core.ui.components
 
+import com.nhom21.english_learning_app.core.ui.retryWaitText
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -129,7 +130,7 @@ fun ErrorState(
             pressedRetry.value = false
         }
     }
-    val retryLabel = if (waiting > 0) stringResource(R.string.state_retry_wait, waiting)
+    val retryLabel = if (waiting > 0) retryWaitText(waiting)
         else stringResource(R.string.state_retry)
     Column(
         modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },

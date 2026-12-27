@@ -15,6 +15,7 @@ internal fun ProgressRoute(
     home: HomeViewModel?,
     onBack: () -> Unit,
     onReview: () -> Unit,
+    onMemoryLab: () -> Unit,
     viewModel: ProgressViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -41,6 +42,7 @@ internal fun ProgressRoute(
             viewModel.refresh()
             if (summary?.streak == null) home?.refresh() else home?.refreshIfDirty()
         },
+        onMemoryLab = onMemoryLab,
         onReview = {
             if (!reviewOpened) {
                 reviewOpened = true

@@ -1,0 +1,8 @@
+# Allow-list: a file reaches the image only if it is named here.
+*
+!requirements.txt
+!alembic.ini
+!alembic/
+!app/
+**/__pycache__/
+**/*.py[cod]

@@ -2,10 +2,11 @@
 from typing import Annotated
 from uuid import UUID
 
+from fastapi import APIRouter, Path
+
 from app.core.dependencies import CurrentUser, RoundServiceDep
 from app.core.schemas import ApiResponse, ok
 from app.schemas.question import CheckAnswerRequest, CheckQuestionResultDto
-from fastapi import APIRouter, Path
 
 router = APIRouter(prefix="/questions", tags=["questions"])
 

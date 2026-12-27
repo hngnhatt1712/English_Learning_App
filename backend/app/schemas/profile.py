@@ -2,9 +2,10 @@
 from typing import Any, cast
 from uuid import UUID
 
+from pydantic import ConfigDict, Field, model_validator
+
 from app.core.schemas import CamelModel
 from app.schemas.types import USERNAME_MAX, USERNAME_MIN, USERNAME_PATTERN, UtcDatetime
-from pydantic import ConfigDict, Field, model_validator
 
 
 class LevelBriefDto(CamelModel):
@@ -32,7 +33,7 @@ class ProfileDto(CamelModel):
 
 def _remove_default_none(schema: dict, _model_class: type) -> None:
     props = schema.get("properties", {})
-    for _k, v in props.items():
+    for v in props.values():
         if isinstance(v, dict) and "default" in v and v["default"] is None:
             del v["default"]
 

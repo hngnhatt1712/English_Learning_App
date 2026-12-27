@@ -1,8 +1,9 @@
 """Notification settings wire schemas (contract 2.3 and 7.10)."""
 from typing import Annotated, Literal
 
-from app.core.schemas import CamelModel
 from pydantic import Field, StrictBool, StringConstraints, field_validator
+
+from app.core.schemas import CamelModel
 
 ReminderTime = Annotated[
     str,

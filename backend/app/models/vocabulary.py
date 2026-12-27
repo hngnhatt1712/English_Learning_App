@@ -2,7 +2,6 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from app.database.base import Base
 from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
@@ -14,9 +13,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.database.base import Base
+
 if TYPE_CHECKING:
     from app.models.level import Level
     from app.models.progress import UserVocabularyProgress
+    from app.models.review_log import ReviewLog
     from app.models.topic import Topic
 
 PART_OF_SPEECH_VALUES: tuple[str, ...] = (
@@ -69,6 +71,7 @@ class Vocabulary(Base):
     vocabulary_progress: Mapped[list["UserVocabularyProgress"]] = relationship(
         back_populates="vocabulary", passive_deletes="all",
     )
+    review_logs: Mapped[list["ReviewLog"]] = relationship(back_populates="vocabulary", passive_deletes="all")
 
     def __repr__(self) -> str:
         return f"<Vocabulary(id={self.id}, word={self.word!r}, part_of_speech={self.part_of_speech!r})>"

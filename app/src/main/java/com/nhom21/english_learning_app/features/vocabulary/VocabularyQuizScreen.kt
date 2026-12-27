@@ -11,7 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -28,6 +28,7 @@ import com.nhom21.english_learning_app.core.ui.components.ProgressPillMotionScop
 import com.nhom21.english_learning_app.core.ui.components.VocabularyAudioState
 import com.nhom21.english_learning_app.domain.model.*
 import com.nhom21.english_learning_app.features.round.*
+import com.nhom21.english_learning_app.features.round.applicationMeaning
 import com.nhom21.english_learning_app.features.round.components.*
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 import com.nhom21.english_learning_app.ui.theme.roundColors
@@ -121,7 +122,7 @@ internal fun VocabularyQuizScreen(
             RoundCloseButton(onClose, description = stringResource(R.string.quiz_close))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.quiz_header, state.index + 1, state.questions.size), style = OwlaType.h2, color = colors.accentInk)
-                ProgressPill(completed = state.answers.size, total = state.questions.size, caption = null, stars = null)
+                ProgressPill(completed = state.answers.size, total = state.questions.size, caption = null)
             }
         }
     }, footer = {
@@ -146,7 +147,7 @@ internal fun VocabularyQuizScreen(
             QuizAction(stringResource(R.string.quiz_check), check, enabled = state.editable && state.answer() != null, loading = state.checking)
         }
     }) {
-        val context = LocalContext.current
+        val resources = LocalResources.current
         CompositionLocalProvider(LocalRoundQuestionImage provides { url, modifier -> QuizImage(url, modifier) }) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -169,16 +170,16 @@ internal fun VocabularyQuizScreen(
                             state.index + 1, state.questions.size, state.optionId,
                             state.feedback?.let { Round2Feedback(it.isCorrect, correctId) }, checking = !state.editable,
                         ), { onOption(question.id, it) }, audio::play,
-                            instruction = stringResource(if (picture) R.string.quiz_choose_picture else R.string.quiz_choose_answer),
+                            instruction = stringResource(if (picture) R.string.quiz_choose_picture else R.string.quiz_choose_meaning),
                             preservePrompt = true, audioLabel = stringResource(R.string.quiz_play_audio),
-                            pictureDescription = { context.getString(R.string.quiz_picture_option, it) })
+                            pictureDescription = { resources.getString(R.string.quiz_picture_option, it) })
                     }
                     is QuestionContent.FillBlank, is QuestionContent.Translate -> {
                         val title = if (content is QuestionContent.FillBlank) R.string.quiz_fill_title
                             else if ((content as QuestionContent.Translate).direction == TranslationDirection.EN_TO_VI) R.string.quiz_translate_vi else R.string.quiz_translate_en
                         Text(stringResource(title), style = OwlaType.h2, color = colors.accentInk)
-                        val source = (content as? QuestionContent.Translate)?.sourceText
-                        if (question.prompt.isNotBlank() && question.prompt != source) Text(question.prompt, style = OwlaType.body, color = colors.ink)
+                        // Vietnamese meaning of the whole sentence; absent when no translation was authored.
+                        question.applicationMeaning()?.let { Text(it, style = OwlaType.body, color = colors.ink) }
                         question.imageUrl?.let { QuizImage(it, Modifier.fillMaxWidth().height(112.dp)) }
                         val sentence = when (content) {
                             is QuestionContent.FillBlank -> {
