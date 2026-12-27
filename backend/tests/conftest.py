@@ -2,6 +2,14 @@
 import pytest
 
 from app.core.config import settings
+from app.core.rate_limit import auth_limiter
+
+
+# Every test shares one process and the address "testclient". Without this, sign-ins of one test
+# would use up the limit of another, depending on the order of the files.
+@pytest.fixture(autouse=True)
+def empty_auth_limiter():
+    auth_limiter.clear()
 
 
 # monkeypatch restores the setting after each test, so a mode never leaks out.

@@ -1,11 +1,13 @@
 """Auth API router: register, login, me, password change & reset (contract 7.2)."""
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.dependencies import CurrentUser
 from app.core.mailer import EmailSender, get_email_sender
+from app.core.rate_limit import auth_limiter
 from app.core.schemas import ApiResponse, ok
 from app.database.session import get_db
 from app.schemas.auth import (
@@ -36,6 +38,19 @@ DbSession = Annotated[Session, Depends(get_db)]
 EmailSenderDep = Annotated[EmailSender, Depends(get_email_sender)]
 
 
+def _limit_attempts(request: Request, identifier: str | None = None) -> None:
+    """Answer 429 before any database or Argon2 work, whether or not the account exists."""
+    # Uvicorn has already replaced this with the address reported by the proxy.
+    ip = request.client.host if request.client else ""
+    limits: list[tuple[tuple[str, ...], int]] = [(("ip", ip), settings.AUTH_ATTEMPTS_PER_MINUTE_PER_IP)]
+    if identifier is not None:
+        account = auth_service.normalize_identifier(identifier)
+        limits.append((("login", ip, account), settings.LOGIN_ATTEMPTS_PER_MINUTE))
+    wait = auth_limiter.hit(*limits)
+    if wait:
+        raise HTTPException(429, "Too many attempts", headers={"Retry-After": str(wait)})
+
+
 @router.post(
     "/register",
     status_code=201,
@@ -44,9 +59,11 @@ EmailSenderDep = Annotated[EmailSender, Depends(get_email_sender)]
     responses={
         409: {"model": ApiResponse[None], "description": "email-taken or username-taken"},
         422: {"model": ApiResponse[None], "description": "validation-error"},
+        429: {"model": ApiResponse[None], "description": "rate-limited; Retry-After gives the seconds to wait"},
     },
 )
-def register(payload: RegisterRequest, db: DbSession):
+def register(payload: RegisterRequest, request: Request, db: DbSession):
+    _limit_attempts(request)
     return ok(auth_service.register(db, payload), "User registered")
 
 
@@ -57,9 +74,11 @@ def register(payload: RegisterRequest, db: DbSession):
     responses={
         401: {"model": ApiResponse[None], "description": "invalid-credentials"},
         422: {"model": ApiResponse[None], "description": "validation-error"},
+        429: {"model": ApiResponse[None], "description": "rate-limited; Retry-After gives the seconds to wait"},
     },
 )
-def login(payload: LoginRequest, db: DbSession):
+def login(payload: LoginRequest, request: Request, db: DbSession):
+    _limit_attempts(request, payload.identifier)
     return ok(auth_service.login(db, payload), "Login successful")
 
 
