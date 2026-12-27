@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.core.config import Settings, settings
+from app.core.mailer import get_email_sender
 from app.core.rate_limit import MAX_KEYS, RateLimiter, auth_limiter
 from app.database.session import get_db
 from app.main import app
@@ -276,6 +277,8 @@ def test_invalid_requests_are_not_counted(backend):
 
 
 def test_password_reset_never_answers_429(backend, monkeypatch):
+    # The real sender refuses production mode, the default when ENV is not set (as in CI).
+    monkeypatch.setitem(app.dependency_overrides, get_email_sender, lambda: None)
     monkeypatch.setattr(password_reset_service, "request_reset",
                         lambda *_, **__: ForgotPasswordResultDto(retry_after_seconds=60))
     monkeypatch.setattr(password_reset_service, "verify_otp",

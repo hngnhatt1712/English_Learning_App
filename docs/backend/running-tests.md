@@ -242,6 +242,8 @@ Workflow là `.github/workflows/backend.yml`. Nó chạy khi có PR hoặc push 
 | `backend-ci` | Tổng hợp các job trên. **Đây là check bắt buộc duy nhất** | |
 | `publish` | Đẩy image đã thử, chỉ khi push vào `develop` | |
 
+**Trước khi push:** CI không đặt `ENV` nên app chạy ở chế độ `production`, còn `.env` ở máy dev có thể che lỗi chỉ xuất hiện ở chế độ này. Hãy chạy test với cấu hình giống CI trong một cửa sổ PowerShell riêng rồi đóng cửa sổ đó, vì biến môi trường được ưu tiên hơn `.env`: `$env:ENV="production"; $env:EMAIL_BACKEND="console"; $env:MEDIA_BASE_URL="https://media.example.test/static/"; .venv\Scripts\python.exe -m tests.run_all --jobs 4`
+
 Các lệnh trong bảng chạy từ `backend/`. Riêng gitleaks chạy từ thư mục gốc, bằng PowerShell:
 
 ```powershell
