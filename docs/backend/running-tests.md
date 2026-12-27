@@ -163,13 +163,41 @@ python -m venv .venv-research
 
 ## Thông tin cho CI
 
+Workflow là `.github/workflows/backend.yml`. Nó chạy khi có PR hoặc push vào `develop`, `main`, và khi bấm **Run workflow**.
+
+| Job | Kiểm tra | Chạy lại trên máy |
+|---|---|---|
+| `changes` | PR có đụng backend không. Nếu không, bốn job `lint`, `test`, `content`, `image` được bỏ qua | |
+| `secrets` | Secret trong toàn bộ lịch sử Git | Lệnh gitleaks bên dưới |
+| `lint` | Sai cú pháp, tên chưa khai báo | `ruff check --isolated --select E9,F63,F7,F82 app alembic scripts tests` |
+| `test` | Toàn bộ test với PostgreSQL 17, không test nào bị bỏ qua | `python -m tests.run_all --jobs 4` |
+| `content` | Gói nội dung học khớp với seed | `python scripts/build_content_package.py` |
+| `image` | Build image, so file với Git, chạy thử stack production qua HTTPS | Các lệnh trong job, với `deploy/docker-compose.prod.yml` |
+| `backend-ci` | Tổng hợp các job trên. **Đây là check bắt buộc duy nhất** | |
+| `publish` | Đẩy image đã thử, chỉ khi push vào `develop` | |
+
+Các lệnh trong bảng chạy từ `backend/`. Riêng gitleaks chạy từ thư mục gốc, bằng PowerShell:
+
+```powershell
+docker run --rm -v "${PWD}:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git --config /repo/.gitleaks.toml --log-opts=--all --redact -v /repo
+```
+
+Kết quả phải có `commits scanned` lớn hơn 0: khi Git lỗi, công cụ quét 0 commit mà vẫn báo sạch. Nếu nó báo nhầm dữ liệu giả, thêm đúng file và đúng giá trị vào `.gitleaks.toml`. Nếu là secret thật, đổi secret đó ngay, vì repo công khai.
+
+**Xem lỗi:** mở `backend-ci` để biết job nào hỏng, rồi mở job đó. Khi `test` hỏng, file JUnit nằm ở mục **Artifacts** của lượt chạy, giữ 7 ngày. Khi `image` hỏng, log container nằm ở bước `Show the container logs of a failed run`.
+
+**Image:** `ghcr.io/hngnhatt1712/owla-backend:<mã commit đầy đủ>`, không có tag `latest`. Trang tóm tắt của lượt chạy ghi sẵn dòng `BACKEND_IMAGE` để chép vào `.env` trên server.
+
+**Thêm job kiểm tra mới:** cho job `needs: changes` với cùng điều kiện `if`, rồi thêm tên vào `needs` của `backend-ci`.
+
+Môi trường của job `test`:
+
 | Mục | Giá trị |
 |---|---|
-| Dịch vụ | PostgreSQL 17, mở cổng trên `localhost` của runner |
+| Dịch vụ | PostgreSQL 17, mở cổng trên `127.0.0.1` của runner |
 | Cài đặt | `pip install -r requirements-dev.txt` |
-| Biến môi trường | `DATABASE_URL`, `JWT_SECRET_KEY`, `MEDIA_BASE_URL` |
+| Biến môi trường | `DATABASE_URL`, `JWT_SECRET_KEY` (sinh mới mỗi lượt), `MEDIA_BASE_URL` |
 | Quyền database | `CREATEDB`, tạo schema và function trong scratch |
-| Lệnh | `python -m tests.run_all --jobs 4 --junit test-results` |
 | File cần có trong bản checkout | `backend/tests/`, `api-contract.md`, `backend/app/static/media/` |
 
-Bộ test không có test nào bị bỏ qua khi chạy đủ database, nên CI có thể coi `skipped > 0` là lỗi. Các script `s10_be13_*.py` và `run_sprint10_acceptance.py` là công cụ nghiệm thu chạy tay, cần Docker hoặc máy ảo Android và không thuộc bộ test này. `s10_be13_live.py` gửi thông báo thật nên chỉ chạy khi đã đặt đủ bốn biến `S10_BE13_*`; thiếu biến nào script báo tên biến đó rồi dừng.
+Bộ test không có test nào bị bỏ qua khi chạy đủ database, nên CI coi `skipped > 0` là lỗi. Các script `s10_be13_*.py` và `run_sprint10_acceptance.py` là công cụ nghiệm thu chạy tay, cần Docker hoặc máy ảo Android và không thuộc bộ test này. `s10_be13_live.py` gửi thông báo thật nên chỉ chạy khi đã đặt đủ bốn biến `S10_BE13_*`; thiếu biến nào script báo tên biến đó rồi dừng.

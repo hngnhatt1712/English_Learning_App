@@ -1,0 +1,31 @@
+# Secret scan rules for the Git history (job "secrets" in .github/workflows/backend.yml).
+# Each entry names exact files and exact values. Never exclude a whole folder.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Alembic revision IDs"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^backend/tests/schema_history\.py$''']
+regexes = ['''^[0-9a-f]{12}$''']
+
+[[allowlists]]
+description = "Topic keys of the seed data, such as l2_travel_directions"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^backend/app/seeds/content_data\.py$''']
+regexes = ['''^l[123]_[a-z]+(_[a-z]+)*$''']
+
+[[allowlists]]
+description = "Made-up passwords and device token in tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^backend/tests/(s10_be13_http|test_api_auth_change_password|test_db_auth_credentials|test_db_notification_storage|test_password_service)\.py$''',
+  '''^app/src/test/java/com/nhom21/english_learning_app/features/auth/ForgotPasswordViewModelTest\.kt$''',
+]
+regexes = ['''^(WrongSynthetic7|WrongPassw0rd1|FinalPassw0rd3|synthetic-legacy-0|MySecretPass123)$''']
