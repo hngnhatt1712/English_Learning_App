@@ -1,7 +1,7 @@
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import ValidationInfo, field_validator
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.utils.media import validate_media_base
@@ -21,6 +21,24 @@ class Settings(BaseSettings):
     return validate_media_base(value, environment=info.data.get("ENV", "production"))
 
   DATABASE_URL: str
+
+  # One request holds at most one connection, so the request limit must stay below
+  # DB_POOL_SIZE + DB_MAX_OVERFLOW. Otherwise requests wait for the pool until it times out.
+  DB_POOL_SIZE: int = Field(default=5, ge=1)
+  DB_MAX_OVERFLOW: int = Field(default=10, ge=0)
+  MAX_CONCURRENT_REQUESTS: int = Field(default=12, ge=1)
+  # Each Argon2 run needs about 64 MB of RAM.
+  MAX_CONCURRENT_PASSWORD_HASHES: int = Field(default=2, ge=1)
+
+  @model_validator(mode="after")
+  def request_limit_below_pool(self) -> Self:
+    connections = self.DB_POOL_SIZE + self.DB_MAX_OVERFLOW
+    if self.MAX_CONCURRENT_REQUESTS >= connections:
+      raise ValueError(
+          f"MAX_CONCURRENT_REQUESTS ({self.MAX_CONCURRENT_REQUESTS}) must be less than "
+          f"DB_POOL_SIZE + DB_MAX_OVERFLOW ({connections})"
+      )
+    return self
 
   JWT_SECRET_KEY: str
   JWT_ALGORITHM: str = "HS256"
@@ -49,6 +67,7 @@ class Settings(BaseSettings):
       env_file=str(BASE_DIR / ".env"),  # Trỏ file .env
       env_file_encoding="utf-8",
       extra="ignore",
+      hide_input_in_errors=True,  # a startup error must not print secrets from .env
   )
 
 
