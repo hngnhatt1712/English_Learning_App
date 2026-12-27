@@ -1,0 +1,2 @@
+# analysis-plan.lock.json holds the SHA-256 of analysis-plan.md, so Git must not change line endings here.
+/docs/acceptance/fsrs-ev-01/** -text

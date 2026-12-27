@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.profile
 
+import com.nhom21.english_learning_app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiErrorParser
@@ -113,8 +114,8 @@ class ProfileViewModel @Inject constructor(
     )
 
     private fun profileError(type: ApiErrorType) = when (type) {
-        ApiErrorType.NETWORK -> "Không có kết nối. Kiểm tra mạng rồi thử lại."
-        else -> "Không tải được hồ sơ. Thử lại sau."
+        ApiErrorType.NETWORK -> R.string.state_error_connection
+        else -> R.string.profile_load_failed
     }
 
     // --- DIALOG SHOW / HIDE ---
@@ -234,7 +235,7 @@ class ProfileViewModel @Inject constructor(
                         it.withProfile(result.data).copy(
                             isSaving = false,
                             showEditUsernameDialog = false,
-                            snackbarMessage = "Đã cập nhật tên người dùng!"
+                            snackbarMessage = R.string.profile_username_updated
                         )
                     }
                     onUpdated()
@@ -242,7 +243,7 @@ class ProfileViewModel @Inject constructor(
                 is ApiResult.Failure -> _uiState.update {
                     val failure = result.error
                     val usernameError = when {
-                        failure.type == ApiErrorType.USERNAME_TAKEN -> "Tên người dùng đã được sử dụng."
+                        failure.type == ApiErrorType.USERNAME_TAKEN -> R.string.state_error_username_taken
                         failure.type == ApiErrorType.VALIDATION_ERROR &&
                             failure.fieldErrors.any { field -> field.field == "username" } ->
                             USERNAME_REQUIREMENTS
@@ -252,8 +253,8 @@ class ProfileViewModel @Inject constructor(
                         usernameError != null || failure.type == ApiErrorType.UNAUTHORIZED -> null
                         failure.type == ApiErrorType.NETWORK -> profileError(failure.type)
                         failure.type == ApiErrorType.VALIDATION_ERROR ->
-                            "Thông tin chưa hợp lệ. Kiểm tra rồi thử lại."
-                        else -> "Chưa lưu được thay đổi. Thử lại sau."
+                            R.string.state_error_invalid_input
+                        else -> R.string.profile_save_error
                     }
                     it.copy(isSaving = false, editUsernameError = usernameError, editProfileError = formError)
                 }
@@ -357,8 +358,8 @@ class ProfileViewModel @Inject constructor(
                     }
 
                     is ChangePasswordResult.ValidationError -> {
-                        var serverCurErr: String? = null
-                        var serverNewErr: String? = null
+                        var serverCurErr: Int? = null
+                        var serverNewErr: Int? = null
                         var hasUnknownField = false
 
                         for ((field, code) in result.fieldErrors) {

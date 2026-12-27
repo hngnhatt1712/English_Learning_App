@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.profile
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -94,12 +96,14 @@ private fun ProfileScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val hasProfile = uiState.userId.isNotBlank()
 
-    LaunchedEffect(uiState.errorMessage, hasProfile) {
-        val message = uiState.errorMessage
+    val retryLabel = stringResource(R.string.state_retry)
+    val refreshError = uiState.errorMessage?.let { stringResource(it) }
+    LaunchedEffect(refreshError, hasProfile, retryLabel) {
+        val message = refreshError
         if (hasProfile && message != null) {
             val result = snackbarHostState.showSnackbar(
                 message = message,
-                actionLabel = "Thử lại",
+                actionLabel = retryLabel,
                 withDismissAction = true,
                 duration = SnackbarDuration.Long,
             )
@@ -108,8 +112,9 @@ private fun ProfileScreen(
         }
     }
 
-    LaunchedEffect(uiState.snackbarMessage) {
-        uiState.snackbarMessage?.let {
+    val snackbarMessage = uiState.snackbarMessage?.let { stringResource(it) }
+    LaunchedEffect(snackbarMessage) {
+        snackbarMessage?.let {
             snackbarHostState.showSnackbar(it)
             onSuccessMessageShown()
         }
@@ -127,13 +132,13 @@ private fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    "Hồ sơ cá nhân", style = OwlaType.h1, color = colors.ink,
+                    stringResource(R.string.profile_title), style = OwlaType.h1, color = colors.ink,
                     modifier = Modifier.semantics { heading() },
                 )
                 when {
                     hasProfile -> ProfileHeaderCard(uiState)
                     uiState.errorMessage != null -> ErrorState(
-                        ErrorMapper.map(ApiErrorType.UNKNOWN), message = uiState.errorMessage, onRetry = onRetryProfile,
+                        ErrorMapper.map(ApiErrorType.UNKNOWN), message = refreshError, onRetry = onRetryProfile,
                     )
                     else -> ProfileHeaderSkeleton()
                 }
@@ -193,7 +198,7 @@ private fun ProfileHeaderCard(uiState: ProfileUiState) {
                             Modifier.size(20.dp), tint = OwlaColors.SecondaryBase,
                         )
                         Text(
-                            "${uiState.totalStars}/${uiState.maxStars} sao",
+                            stringResource(R.string.profile_star_count, uiState.totalStars, uiState.maxStars),
                             style = OwlaType.h2, color = colors.ink,
                         )
                     }
@@ -219,27 +224,27 @@ private fun ProfileHeaderSkeleton() {
 }
 
 internal enum class ProfileItem(
-    val title: String,
+    @StringRes val titleRes: Int,
     val destination: Any?,
     val icon: Int? = null,
     val vector: ImageVector? = null,
 ) {
-    StatisticsItem("Thống kê học tập", Statistics, R.drawable.ic_star),
-    Edit("Chỉnh sửa hồ sơ", ProfileEdit, R.drawable.ic_name),
-    Password("Đổi mật khẩu", ProfileChangePassword, R.drawable.ic_reset_password),
-    Notifications("Thông báo", ProfileNotifications, vector = Icons.Filled.Notifications),
-    Appearance("Giao diện", ProfileAppearance, vector = Icons.Filled.Settings),
-    Sound("Âm thanh", ProfileAppearance, vector = Icons.AutoMirrored.Filled.VolumeUp),
-    Vibration("Rung", ProfileAppearance, vector = Icons.Filled.Vibration),
-    Contact("Liên hệ", ProfileContact, R.drawable.ic_profile),
-    Logout("Đăng xuất", null, R.drawable.ic_logout),
+    StatisticsItem(R.string.profile_statistics, Statistics, R.drawable.ic_star),
+    Edit(R.string.profile_edit, ProfileEdit, R.drawable.ic_name),
+    Password(R.string.profile_password, ProfileChangePassword, R.drawable.ic_reset_password),
+    Notifications(R.string.profile_notifications, ProfileNotifications, vector = Icons.Filled.Notifications),
+    Appearance(R.string.profile_appearance, ProfileAppearance, vector = Icons.Filled.Settings),
+    Sound(R.string.profile_sound, ProfileAppearance, vector = Icons.AutoMirrored.Filled.VolumeUp),
+    Vibration(R.string.profile_vibration, ProfileAppearance, vector = Icons.Filled.Vibration),
+    Contact(R.string.profile_contact, ProfileContact, R.drawable.ic_profile),
+    Logout(R.string.profile_logout, null, R.drawable.ic_logout),
 }
 
 internal val profileMenuGroups = listOf(
-    "Học tập" to listOf(ProfileItem.StatisticsItem),
-    "Tài khoản" to listOf(ProfileItem.Edit, ProfileItem.Password),
-    "Ứng dụng" to listOf(ProfileItem.Notifications, ProfileItem.Appearance, ProfileItem.Sound, ProfileItem.Vibration),
-    "Hỗ trợ" to listOf(ProfileItem.Contact),
+    R.string.profile_learning_group to listOf(ProfileItem.StatisticsItem),
+    R.string.profile_account_group to listOf(ProfileItem.Edit, ProfileItem.Password),
+    R.string.profile_app_group to listOf(ProfileItem.Notifications, ProfileItem.Appearance, ProfileItem.Sound, ProfileItem.Vibration),
+    R.string.profile_help_group to listOf(ProfileItem.Contact),
 )
 
 @Composable
@@ -259,7 +264,7 @@ private fun ProfileOptionList(enabled: Boolean, onItemClick: (ProfileItem) -> Un
     val colors = roundColors()
     profileMenuGroups.forEach { (title, items) ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = OwlaType.h2, color = colors.ink, modifier = Modifier.semantics { heading() })
+            Text(stringResource(title), style = OwlaType.h2, color = colors.ink, modifier = Modifier.semantics { heading() })
             ProfileCard {
                 Column {
                     items.forEachIndexed { index, item ->
@@ -288,7 +293,7 @@ private fun ProfileOptionRow(item: ProfileItem, enabled: Boolean, onClick: () ->
     ) {
         item.icon?.let { Icon(painterResource(it), null, Modifier.size(24.dp), tint = iconTint) }
         item.vector?.let { Icon(it, null, Modifier.size(24.dp), tint = iconTint) }
-        Text(item.title, Modifier.weight(1f), style = OwlaType.h2, color = ink)
+        Text(stringResource(item.titleRes), Modifier.weight(1f), style = OwlaType.h2, color = ink)
         Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = iconTint)
     }
 }
@@ -318,20 +323,20 @@ private fun LogoutDialog(
     AlertDialog(
         onDismissRequest = { if (!isLoggingOut) onDismissRequest() },
         containerColor = colors.surface,
-        title = { Text("Đăng xuất tài khoản?", style = OwlaType.h2, color = colors.ink) },
-        text = { Text("Bạn có thể đăng nhập lại để học tiếp.", style = OwlaType.body, color = colors.ink) },
+        title = { Text(stringResource(R.string.profile_logout_title), style = OwlaType.h2, color = colors.ink) },
+        text = { Text(stringResource(R.string.profile_logout_hint), style = OwlaType.body, color = colors.ink) },
         confirmButton = {
             Column(
                 Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Owla3DButton(text = "Hủy", onClick = onDismissRequest, enabled = !isLoggingOut)
+                Owla3DButton(text = stringResource(R.string.action_cancel), onClick = onDismissRequest, enabled = !isLoggingOut)
                 TextButton(onClick = onConfirmLogout, enabled = !isLoggingOut) {
                     if (isLoggingOut) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     } else {
-                        Text("Đăng xuất", color = MaterialTheme.colorScheme.error, style = OwlaType.button)
+                        Text(stringResource(R.string.profile_logout), color = MaterialTheme.colorScheme.error, style = OwlaType.button)
                     }
                 }
             }

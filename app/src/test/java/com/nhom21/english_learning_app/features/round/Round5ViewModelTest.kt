@@ -46,10 +46,8 @@ import com.nhom21.english_learning_app.domain.usecase.CheckAnswerUseCase
 import com.nhom21.english_learning_app.domain.usecase.GetRoundUseCase
 import com.nhom21.english_learning_app.domain.usecase.SubmitRoundUseCase
 import com.nhom21.english_learning_app.domain.usecase.SwipeVocabularyUseCase
-import com.nhom21.english_learning_app.features.review.RepairedItems
-import com.nhom21.english_learning_app.features.review.ResultUnlock
-import com.nhom21.english_learning_app.features.review.presentation
-import java.util.Locale
+import com.nhom21.english_learning_app.features.review.ResultTally
+import com.nhom21.english_learning_app.features.review.toResultUiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -236,16 +234,16 @@ class Round5ViewModelTest {
         runCurrent()
         val state = model.uiState.value as Round5UiState.Completed
         assertEquals(dto.toDomain(), state.result)
-        val result = state.result.presentation(state.repairedCount, state.repairTotal, Locale.US)
-        assertEquals("75.0", result.score)
-        assertEquals(1, result.stars)
+        val result = state.toResultUiState()
+        assertEquals(75.0, result.scorePercent)
+        assertEquals(ResultTally.Stars(1), result.tally)
         assertEquals(1, state.result.bestStars)
         assertEquals(75.0, state.result.bestScorePercent)
-        assertTrue(result.isNewBest)
-        assertEquals(ResultUnlock.TopicCompleted, result.unlock)
+        assertTrue(state.result.isNewBest)
+        assertTrue(state.result.unlocks.topicCompleted)
         assertEquals("next-topic", state.result.unlocks.nextTopicId)
         assertEquals(5, result.streakDays)
-        assertEquals(RepairedItems(1, 1), result.repaired)
+        assertEquals(1 to 1, state.repairedCount to state.repairTotal)
         assertEquals(2, repo.submissions.size)
 
         model.retry()

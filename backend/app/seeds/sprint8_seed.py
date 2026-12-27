@@ -9,7 +9,9 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Protocol, cast
 from uuid import UUID, uuid5
 
@@ -39,6 +41,8 @@ KINDS = ("multiple_choice", "picture_choice", "fill_blank", "translate")
 WORD_COLUMNS = ("id", "topic_id", "word", "meaning", "part_of_speech", "phonetic", "audio_url", "image_url", "example")
 MIN_POOL = 20
 IDENTITY = ("source", "topic_id", "type", "activity_id", "grammar_lesson_id", "purpose")
+# Vietnamese meaning of each authored example, keyed by the exact English sentence it translates.
+TRANSLATIONS_FILE = Path(__file__).with_name("sprint8_example_translations.v1.json")
 CONTENT = ("prompt", "payload", "explanation", "image_url", "audio_url")
 
 
@@ -67,6 +71,21 @@ class Generated:
 
 def question_id(word_id: UUID, kind: str) -> UUID:
     return uuid5(QUIZ_NAMESPACE, f"{word_id}:{kind}:v1")
+
+
+@cache
+def example_translations() -> Mapping[str, str]:
+    data = json.loads(TRANSLATIONS_FILE.read_text(encoding="utf-8"))
+    return MappingProxyType(data)
+
+
+def question_prompt(kind: str, word: Word) -> str:
+    """Content only: the client title already states the task (contract 7.6)."""
+    if kind == "fill_blank":
+        # Never pair a sentence with the meaning of a different one. The generic
+        # instruction is hidden by the client, which then shows no meaning at all.
+        return example_translations().get(word.example or "", "Complete the sentence.")
+    return "Translate into English." if kind == "translate" else word.word
 
 
 def canonical(value: object) -> str:
@@ -110,18 +129,12 @@ def generate(words: Sequence[Word], available_images: frozenset[str]) -> Generat
                 if payload is None:
                     result.skipped[word.topic_id, kind, reason] += 1
                     continue
-                prompts = {
-                    "multiple_choice": f'What does "{word.word}" mean?',
-                    "picture_choice": f'Choose the picture for "{word.word}".',
-                    "fill_blank": "Complete the sentence.",
-                    "translate": "Translate into English.",
-                }
                 explanation = f'"{word.word}" means "{word.meaning}".'
                 result.rows.append({
                     "id": question_id(word.id, kind),
                     "type": kind, "source": SOURCE, "topic_id": word.topic_id,
                     "activity_id": None, "grammar_lesson_id": None, "purpose": None,
-                    "image_url": None, "audio_url": None, "prompt": prompts[kind],
+                    "image_url": None, "audio_url": None, "prompt": question_prompt(kind, word),
                     "explanation": explanation if kind in KINDS[:2] else None,
                     "payload": json.loads(canonical(payload)),
                 })

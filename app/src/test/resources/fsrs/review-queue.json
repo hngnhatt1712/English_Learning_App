@@ -1,0 +1,187 @@
+{
+  "status": true,
+  "message": "OK",
+  "data": {
+    "items": [
+      {
+        "vocabulary": {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "topicId": "00000000-0000-4000-8000-000000000004",
+          "levelId": "00000000-0000-4000-8000-000000000009",
+          "word": "family",
+          "meaning": "gia đình",
+          "partOfSpeech": "noun",
+          "phonetic": "/ˈfæm.əl.i/",
+          "example": "My whole family shares one last name.",
+          "imageUrl": "https://owla.example/static/media/image/1.1/family.png",
+          "audioUrl": "https://owla.example/static/media/audio/1.1/family.mp3",
+          "status": "learning",
+          "isInFlashcard": true
+        },
+        "repetitionCount": 1,
+        "intervalDays": 2,
+        "easeFactor": 2.5,
+        "lastReviewedAt": "2026-11-29T00:12:34Z",
+        "nextReviewAt": "2026-11-30T17:00:00Z",
+        "retrievability": 0.685,
+        "memoryLevel": "forgetting",
+        "intervalPreview": {
+          "again": 0,
+          "hard": 22,
+          "good": 35,
+          "easy": 64
+        }
+      },
+      {
+        "vocabulary": {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "topicId": "00000000-0000-4000-8000-000000000004",
+          "levelId": "00000000-0000-4000-8000-000000000009",
+          "word": "name",
+          "meaning": "tên",
+          "partOfSpeech": "noun",
+          "phonetic": "/neɪm/",
+          "example": "My name is spelled with four letters.",
+          "imageUrl": "https://owla.example/static/media/image/1.1/name.png",
+          "audioUrl": "https://owla.example/static/media/audio/1.1/name.mp3",
+          "status": "learning",
+          "isInFlashcard": true
+        },
+        "repetitionCount": 0,
+        "intervalDays": 1,
+        "easeFactor": 2.35,
+        "lastReviewedAt": "2026-12-23T00:12:33Z",
+        "nextReviewAt": "2026-12-23T17:00:00Z",
+        "retrievability": 0.9167,
+        "memoryLevel": "strong",
+        "intervalPreview": {
+          "again": 0,
+          "hard": 3,
+          "good": 5,
+          "easy": 7
+        }
+      },
+      {
+        "vocabulary": {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "topicId": "00000000-0000-4000-8000-000000000004",
+          "levelId": "00000000-0000-4000-8000-000000000009",
+          "word": "home",
+          "meaning": "nhà, tổ ấm",
+          "partOfSpeech": "noun",
+          "phonetic": "/həʊm/",
+          "example": "Our home has three rooms and a garden.",
+          "imageUrl": "https://owla.example/static/media/image/1.1/home.png",
+          "audioUrl": "https://owla.example/static/media/audio/1.1/home.mp3",
+          "status": "review",
+          "isInFlashcard": true
+        },
+        "repetitionCount": 2,
+        "intervalDays": 11,
+        "easeFactor": 2.5,
+        "lastReviewedAt": "2026-12-13T00:12:34Z",
+        "nextReviewAt": "2026-12-23T17:00:00Z",
+        "retrievability": 0.8998,
+        "memoryLevel": "fair",
+        "intervalPreview": {
+          "again": 0,
+          "hard": 32,
+          "good": 46,
+          "easy": 77
+        }
+      },
+      {
+        "vocabulary": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "topicId": "00000000-0000-4000-8000-000000000004",
+          "levelId": "00000000-0000-4000-8000-000000000009",
+          "word": "baby",
+          "meaning": "em bé",
+          "partOfSpeech": "noun",
+          "phonetic": "/ˈbeɪ.bi/",
+          "example": "The baby is just two days old.",
+          "imageUrl": "https://owla.example/static/media/image/1.1/baby.png",
+          "audioUrl": "https://owla.example/static/media/audio/1.1/baby.mp3",
+          "status": "learning",
+          "isInFlashcard": true
+        },
+        "repetitionCount": 0,
+        "intervalDays": 0,
+        "easeFactor": 2.1,
+        "lastReviewedAt": "2026-12-24T00:12:34Z",
+        "nextReviewAt": "2026-12-23T17:00:00Z",
+        "retrievability": 1.0,
+        "memoryLevel": "forgetting",
+        "intervalPreview": {
+          "again": 0,
+          "hard": 1,
+          "good": 1,
+          "easy": 1
+        }
+      },
+      {
+        "vocabulary": {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "topicId": "00000000-0000-4000-8000-000000000004",
+          "levelId": "00000000-0000-4000-8000-000000000009",
+          "word": "brother",
+          "meaning": "anh trai / em trai",
+          "partOfSpeech": "noun",
+          "phonetic": "/ˈbrʌð.ər/",
+          "example": "My brother is my parents' son.",
+          "imageUrl": "https://owla.example/static/media/image/1.1/brother.png",
+          "audioUrl": "https://owla.example/static/media/audio/1.1/brother.mp3",
+          "status": "in_flashcard",
+          "isInFlashcard": true
+        },
+        "repetitionCount": 0,
+        "intervalDays": 0,
+        "easeFactor": 2.5,
+        "lastReviewedAt": null,
+        "nextReviewAt": "2026-12-24T00:12:32Z",
+        "retrievability": null,
+        "memoryLevel": "not_reviewed",
+        "intervalPreview": {
+          "again": 0,
+          "hard": 1,
+          "good": 2,
+          "easy": 8
+        }
+      },
+      {
+        "vocabulary": {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "topicId": "00000000-0000-4000-8000-000000000004",
+          "levelId": "00000000-0000-4000-8000-000000000009",
+          "word": "sister",
+          "meaning": "chị gái / em gái",
+          "partOfSpeech": "noun",
+          "phonetic": "/ˈsɪs.tər/",
+          "example": "My sister is my parents' daughter.",
+          "imageUrl": "https://owla.example/static/media/image/1.1/sister.png",
+          "audioUrl": "https://owla.example/static/media/audio/1.1/sister.mp3",
+          "status": "in_flashcard",
+          "isInFlashcard": true
+        },
+        "repetitionCount": 0,
+        "intervalDays": 0,
+        "easeFactor": 2.5,
+        "lastReviewedAt": null,
+        "nextReviewAt": "2026-12-24T00:12:33Z",
+        "retrievability": null,
+        "memoryLevel": "not_reviewed",
+        "intervalPreview": {
+          "again": 0,
+          "hard": 1,
+          "good": 2,
+          "easy": 8
+        }
+      }
+    ],
+    "total": 6,
+    "page": 1,
+    "limit": 100,
+    "totalPages": 1
+  },
+  "error": null
+}

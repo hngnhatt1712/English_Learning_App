@@ -28,8 +28,8 @@ from app.seeds.content_seed import get_head_revision
 from app.seeds.grammar_content import LESSONS
 from app.utils.answer_text import normalize_answer_text
 
-# The later reviewed migrations change notifications and user auth only.
-REVIEWED_REVISIONS = frozenset({"d3a9f6b21c80", "c2d8a7e941f0"})
+# The later reviewed migrations change notifications, user auth and flashcard review storage only.
+REVIEWED_REVISIONS = frozenset({"d3a9f6b21c80", "c2d8a7e941f0", "e7b31f5c9a48"})
 NAMESPACE = uuid5(NAMESPACE_URL, "owla/grammar/s9-be-03/v1")
 KINDS = {"multiple_choice", "sentence_correction", "sentence_completion", "fill_blank"}
 PLACEMENT = {"present-simple": (1, 1), "articles": (1, 2), "present-continuous": (2, 1),

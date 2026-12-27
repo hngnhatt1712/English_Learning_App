@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.round
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
@@ -39,7 +40,7 @@ internal fun MistakeFixScreen(
         ) {
             Round5Artwork(OwlaExpression.Encourage, pencil = true)
             Text(
-                stringResource(R.string.round5_fix_count, total),
+                pluralStringResource(R.plurals.round5_fix_count, total, total),
                 style = OwlaType.h1, color = roundColors().ink, textAlign = TextAlign.Center,
             )
             Text(

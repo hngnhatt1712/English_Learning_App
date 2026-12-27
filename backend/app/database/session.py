@@ -9,8 +9,9 @@ from app.core.config import settings
 engine = create_engine(
     settings.DATABASE_URL,  # postgresql+psycopg2://user:pass@localhost:5432/dbname
     pool_pre_ping=True,     # tự bỏ connection chết 
-    pool_size=5,
-    max_overflow=10,
+    pool_size=settings.DB_POOL_SIZE,
+    max_overflow=settings.DB_MAX_OVERFLOW,
+    hide_parameters=True,   # lỗi SQL được ghi vào log, không kèm email hay mật khẩu đã băm
 )
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

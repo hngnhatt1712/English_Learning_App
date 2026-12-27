@@ -2,7 +2,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Path, Query
 
 from app.core.dependencies import CurrentUser, VocabularyRepositoryDep
 from app.core.schemas import ApiResponse, PageData, ok, paginated
@@ -10,8 +10,11 @@ from app.schemas.flashcard import (
     FlashcardDto,
     FlashcardLibraryItemDto,
     FlashcardLibrarySort,
+    FlashcardMemoryDto,
     FlashcardReviewRequest,
     FlashcardReviewResultDto,
+    MemorySimulationDto,
+    MemorySimulationRequest,
 )
 from app.services import flashcard_service
 
@@ -77,3 +80,40 @@ def list_due_flashcards(
 )
 def rate_flashcard(body: FlashcardReviewRequest, user: CurrentUser, repository: VocabularyRepositoryDep):
     return ok(flashcard_service.rate_flashcard(repository, user, body))
+
+
+@router.post(
+    "/memory/simulate",
+    summary="Simulate a review sequence with FSRS-6 and SM-2",
+    description=(
+        "Replays the given ratings on a new card with both algorithms and returns their schedules, plus the FSRS "
+        "forgetting curve. It neither reads nor changes any learning progress."
+    ),
+    response_model=ApiResponse[MemorySimulationDto],
+    responses={
+        401: {"model": ApiResponse[None], "description": "unauthorized"},
+        422: {"model": ApiResponse[None], "description": "validation-error"},
+        500: {"model": ApiResponse[None], "description": "internal-error"},
+    },
+)
+def simulate_flashcard_memory(body: MemorySimulationRequest, _user: CurrentUser):
+    return ok(flashcard_service.simulate_flashcard_memory(body))
+
+
+@router.get(
+    "/{vocabularyId}/memory",
+    summary="Get the memory state, forgetting curve and review history of a flashcard",
+    response_model=ApiResponse[FlashcardMemoryDto],
+    responses={
+        401: {"model": ApiResponse[None], "description": "unauthorized"},
+        404: {"model": ApiResponse[None], "description": "not-found"},
+        422: {"model": ApiResponse[None], "description": "validation-error"},
+        500: {"model": ApiResponse[None], "description": "internal-error"},
+    },
+)
+def get_flashcard_memory(
+    vocabulary_id: Annotated[UUID, Path(alias="vocabularyId")],
+    user: CurrentUser,
+    repository: VocabularyRepositoryDep,
+):
+    return ok(flashcard_service.get_flashcard_memory(repository, user.id, vocabulary_id))

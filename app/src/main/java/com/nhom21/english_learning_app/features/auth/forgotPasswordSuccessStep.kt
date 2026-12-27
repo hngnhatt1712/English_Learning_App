@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -57,13 +58,13 @@ fun ForgotPasswordSuccessStep(
 
             Image(
                 painter = painterResource(id = R.drawable.ic_owla),
-                contentDescription = "Owla ăn mừng",
+                contentDescription = stringResource(R.string.auth_mascot_celebrating),
                 modifier = Modifier.size(90.dp)
             )
         }
 
         Text(
-            text = "Thành công! 🎉",
+            text = stringResource(R.string.auth_reset_done),
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Baloo2,
@@ -74,7 +75,7 @@ fun ForgotPasswordSuccessStep(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Mật khẩu của bạn đã được đặt lại thành công.\nHãy đăng nhập ngay để tiếp tục học nhé!",
+            text = stringResource(R.string.auth_reset_done_hint),
             fontSize = 15.sp,
             fontFamily = Quicksand,
             color = textSecondary,
@@ -86,7 +87,7 @@ fun ForgotPasswordSuccessStep(
 
         // Nút 3D "Đăng nhập ngay ➔"
         Owla3DButton(
-            text = "Đăng nhập ngay  \u2794",
+            text = stringResource(R.string.auth_reset_done_login),
             onClick = onNavigateToLogin,
             baseColor = OwlaColors.PrimaryBase,
             shadowColor = OwlaColors.PrimaryShadow

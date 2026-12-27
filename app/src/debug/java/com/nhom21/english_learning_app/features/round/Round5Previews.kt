@@ -38,7 +38,7 @@ private val meaning = Round2UiState.Question(
             Round2Option("brother", "anh trai / em trai"),
         ),
     ),
-    number = 1, total = 6, selectedOptionId = "sister", savedStars = 2,
+    number = 1, total = 6, selectedOptionId = "sister", runStars = 2,
 )
 
 @Composable
@@ -47,7 +47,7 @@ private fun ReviewPreview(state: Round5UiState, intro: Boolean = false, topicNam
         val artwork = rememberRound3DemoArtwork()
         Round5Screen(
             roundId = "preview", state = state, actions = previewActions,
-            topicName = topicName, previousStreak = 4, showIntro = intro,
+            topicName = topicName, showIntro = intro,
             imageContent = { key, modifier -> Round3DemoImage(artwork, key, modifier) },
         )
     }
@@ -71,7 +71,7 @@ private fun Round5PicturePreview() = ReviewPreview(
                 id = "picture", variant = Round2Variant.Picture, prompt = "strawberry",
                 options = listOf("strawberry", "grape", "pear", "cherry").map { Round2Option(it, imageUrl = it) },
             ),
-            number = 2, total = 6, selectedOptionId = "strawberry", savedStars = 2,
+            number = 2, total = 6, selectedOptionId = "strawberry", runStars = 2,
         ),
     ),
     topicName = "Trái cây",
@@ -87,7 +87,7 @@ private fun Round5MatchingPreview() = ReviewPreview(
                 left = listOf(MatchingItem("sister", "sister", null), MatchingItem("brother", "brother", null)),
                 right = listOf(MatchingItem("brother-meaning", "anh trai", null), MatchingItem("sister-meaning", "chị gái", null)),
             ),
-            number = 3, questionCount = 6, totalQuestions = 7, savedStars = 2, selectedLeftId = "sister",
+            number = 3, questionCount = 6, totalQuestions = 7, runStars = 2, selectedLeftId = "sister",
         ),
     ),
 )
@@ -158,7 +158,7 @@ private fun Round5RepairQuestionPreview() = ReviewPreview(
             number = 1,
             total = 2,
             selectedOptionId = null,
-            repair = RepairProgress(repairedCount = 0, total = 2, stars = 2),
+            repair = RepairProgress(repairedCount = 0, total = 2),
         ),
     ),
 )

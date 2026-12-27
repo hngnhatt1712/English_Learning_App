@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.features.round.components.RoundExitDialogContent
 import com.nhom21.english_learning_app.features.round.components.RoundHeading
-import com.nhom21.english_learning_app.core.ui.components.ProgressPill
+import com.nhom21.english_learning_app.features.round.components.RoundStarProgressBar
 import com.nhom21.english_learning_app.core.ui.components.VocabularySwipeCard
 import com.nhom21.english_learning_app.ui.theme.roundColors
 import com.nhom21.english_learning_app.ui.theme.English_Learning_AppTheme
@@ -75,7 +75,7 @@ private fun SwipePreview(fraction: Float) {
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             RoundHeading(stringResource(R.string.round_title), stringResource(R.string.round_learn_words), {})
-            ProgressPill(3, 10, stringResource(R.string.round_words_progress, 3, 10), stars = 0)
+            RoundStarProgressBar(3, 10, 0, caption = stringResource(R.string.round_words_progress, 3, 10))
             VocabularySwipeCard(
                 word = round1DemoWords.first().cardContent(),
                 audio = VocabularyAudioState.Ready,

@@ -14,6 +14,7 @@ from app.models.question import Question
 from app.models.quiz import QuizAnswer, QuizAttempt
 from app.models.reminder import ReminderEvent, ReminderReceipt
 from app.models.reminder_attempt import ReminderAttempt
+from app.models.review_log import ReviewLog
 from app.models.topic import Topic
 from app.models.user import User
 from app.models.vocabulary import Vocabulary
@@ -32,6 +33,7 @@ __all__ = [
     "ReminderAttempt",
     "ReminderEvent",
     "ReminderReceipt",
+    "ReviewLog",
     "Topic",
     "User",
     "UserRoundProgress",

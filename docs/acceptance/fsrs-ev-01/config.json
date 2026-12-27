@@ -1,0 +1,284 @@
+{
+  "notice": "Chosen on the tuning group only. The report refuses to run without this file.",
+  "dataset": "open-spaced-repetition/anki-revlogs-10k",
+  "revision": "75299740cff05894ef42d7ad990666691efdd2da",
+  "planSha256": "cdcbeed71db7d89dca7fe6512b5424806e321efefc6743e6066b5fa372b1adbf",
+  "selectionSeed": 20261224,
+  "settings": {
+    "seed": 20261224,
+    "tune_users": 20,
+    "report_users": 50,
+    "max_reviews": 100000,
+    "min_scored_train": 1000,
+    "min_scored_test": 200,
+    "lambdas": [
+      0.5,
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "max_lambda_extensions": 3,
+    "review_levels": [
+      100,
+      500,
+      2000,
+      10000
+    ],
+    "resamples": 10000,
+    "checked_cards": 3
+  },
+  "tuningUsers": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C19",
+    "C20"
+  ],
+  "sm2Variant": "power/all/scaled",
+  "sm2VariantLoss": {
+    "power/all/raw": 0.44972407039788365,
+    "exp/all/raw": 0.6609611651607041,
+    "power/daily/raw": 0.4483703188038978,
+    "exp/daily/raw": 0.8830238148823082,
+    "power/all/scaled": 0.36038405918851424,
+    "exp/all/scaled": 0.46437706135636725,
+    "power/daily/scaled": 0.3685377465610221,
+    "exp/daily/scaled": 0.44512094339776287
+  },
+  "lam": 0.0078125,
+  "lamLoss": {
+    "0.0078125": 0.31478720884615985,
+    "0.015625": 0.3150086565184746,
+    "0.03125": 0.31520506679579513,
+    "0.0625": 0.31547200257516983,
+    "0.125": 0.31585303917760366,
+    "0.25": 0.31671161722453156,
+    "0.5": 0.3181508318966755,
+    "1": 0.31961834305020503,
+    "2": 0.3211182606778986,
+    "4": 0.3253871363152486,
+    "8": 0.32525192649733387,
+    "16": 0.3283701776321698
+  },
+  "lamExtensions": 3,
+  "lamAtEdge": true,
+  "tuningUserLoss": {
+    "C01": {
+      "power/all/raw": 0.3786011037956454,
+      "exp/all/raw": 1.9142633885742613,
+      "power/daily/raw": 0.40897737919430754,
+      "exp/daily/raw": 2.2170009403929916,
+      "power/all/scaled": 0.3194787797033497,
+      "exp/all/scaled": 0.7225919407041594,
+      "power/daily/scaled": 0.32899495283070207,
+      "exp/daily/scaled": 0.6244517426881537
+    },
+    "C02": {
+      "power/all/raw": 0.43744910203308424,
+      "exp/all/raw": 0.8078626095779299,
+      "power/daily/raw": 0.4418079665766029,
+      "exp/daily/raw": 0.8334771484933197,
+      "power/all/scaled": 0.4324441434940343,
+      "exp/all/scaled": 0.4984118448207077,
+      "power/daily/scaled": 0.4348485921270485,
+      "exp/daily/scaled": 0.5014689299973166
+    },
+    "C03": {
+      "power/all/raw": 0.8089110707396728,
+      "exp/all/raw": 0.7706578196411776,
+      "power/daily/raw": 0.6444888515054725,
+      "exp/daily/raw": 0.8592858384974761,
+      "power/all/scaled": 0.6453319723602833,
+      "exp/all/scaled": 0.6710081827108442,
+      "power/daily/scaled": 0.6353052209310579,
+      "exp/daily/scaled": 0.6787761710791838
+    },
+    "C04": {
+      "power/all/raw": 0.7018600889229052,
+      "exp/all/raw": 0.7664861630851227,
+      "power/daily/raw": 0.664338211805697,
+      "exp/daily/raw": 0.7364509784850066,
+      "power/all/scaled": 0.6380622414968887,
+      "exp/all/scaled": 0.8610879010930947,
+      "power/daily/scaled": 0.6597277885481734,
+      "exp/daily/scaled": 0.8612880432277771
+    },
+    "C05": {
+      "power/all/raw": 0.38810896303860265,
+      "exp/all/raw": 0.3947318562138676,
+      "power/daily/raw": 0.36100800731666116,
+      "exp/daily/raw": 0.3897580443913728,
+      "power/all/scaled": 0.3269862404700857,
+      "exp/all/scaled": 0.3356401432164615,
+      "power/daily/scaled": 0.3592458943775691,
+      "exp/daily/scaled": 0.3901390093818441
+    },
+    "C06": {
+      "power/all/raw": 0.8674666615318103,
+      "exp/all/raw": 0.826683093599754,
+      "power/daily/raw": 0.8549292283126461,
+      "exp/daily/raw": 0.8216525732601729,
+      "power/all/scaled": 0.6999279929455474,
+      "exp/all/scaled": 0.8484721179300359,
+      "power/daily/scaled": 0.7449688452404514,
+      "exp/daily/scaled": 0.8292007479335787
+    },
+    "C07": {
+      "power/all/raw": 0.22446635672437878,
+      "exp/all/raw": 0.26313250048400944,
+      "power/daily/raw": 0.24784228900693867,
+      "exp/daily/raw": 0.3312644455100016,
+      "power/all/scaled": 0.21169896248961262,
+      "exp/all/scaled": 0.23706817590631524,
+      "power/daily/scaled": 0.18539391098990057,
+      "exp/daily/scaled": 0.1992225220548942
+    },
+    "C08": {
+      "power/all/raw": 0.7858452119696808,
+      "exp/all/raw": 0.8100209892494419,
+      "power/daily/raw": 0.6762531329455704,
+      "exp/daily/raw": 0.7246722160225212,
+      "power/all/scaled": 0.6402924372992639,
+      "exp/all/scaled": 0.7824394019291727,
+      "power/daily/scaled": 0.6328641902767147,
+      "exp/daily/scaled": 0.7204001288877188
+    },
+    "C09": {
+      "power/all/raw": 0.3284329551550513,
+      "exp/all/raw": 0.33299592771142156,
+      "power/daily/raw": 0.32324226640820497,
+      "exp/daily/raw": 0.3294427984516526,
+      "power/all/scaled": 0.3307136245001287,
+      "exp/all/scaled": 0.36461022170870727,
+      "power/daily/scaled": 0.32866905942254954,
+      "exp/daily/scaled": 0.383918166048107
+    },
+    "C10": {
+      "power/all/raw": 0.09962805540005634,
+      "exp/all/raw": 0.2146028855732763,
+      "power/daily/raw": 0.15417587965219626,
+      "exp/daily/raw": 0.3930711789772344,
+      "power/all/scaled": 0.03203600164766385,
+      "exp/all/scaled": 0.03416007102296535,
+      "power/daily/scaled": 0.029481241803689735,
+      "exp/daily/scaled": 0.04022432942769115
+    },
+    "C11": {
+      "power/all/raw": 0.1705570639363475,
+      "exp/all/raw": 0.17833611670210264,
+      "power/daily/raw": 0.19252966217275178,
+      "exp/daily/raw": 0.2145299783064192,
+      "power/all/scaled": 0.17027585558730354,
+      "exp/all/scaled": 0.1722080080874503,
+      "power/daily/scaled": 0.16937967736579945,
+      "exp/daily/scaled": 0.17086405807889404
+    },
+    "C12": {
+      "power/all/raw": 0.2747461090745089,
+      "exp/all/raw": 0.2848406456606714,
+      "power/daily/raw": 0.25503480611814916,
+      "exp/daily/raw": 0.26435011505790307,
+      "power/all/scaled": 0.2647832392417271,
+      "exp/all/scaled": 0.27639216599282085,
+      "power/daily/scaled": 0.25514959597948866,
+      "exp/daily/scaled": 0.2617575112034939
+    },
+    "C13": {
+      "power/all/raw": 0.23505319977737973,
+      "exp/all/raw": 0.5193021225614973,
+      "power/daily/raw": 0.32659429264576845,
+      "exp/daily/raw": 1.2316001222072566,
+      "power/all/scaled": 0.007081367116034203,
+      "exp/all/scaled": 0.005193021225614974,
+      "power/daily/scaled": 0.015627664760835377,
+      "exp/daily/scaled": 0.0125485622208413
+    },
+    "C14": {
+      "power/all/raw": 0.07747127310358135,
+      "exp/all/raw": 0.32006178258763285,
+      "power/daily/raw": 0.14041717208987264,
+      "exp/daily/raw": 0.45530557098712887,
+      "power/all/scaled": 0.039050234344109425,
+      "exp/all/scaled": 0.07934895063234333,
+      "power/daily/scaled": 0.036166452024015784,
+      "exp/daily/scaled": 0.04980705160853371
+    },
+    "C15": {
+      "power/all/raw": 1.0206527282628661,
+      "exp/all/raw": 0.9220976358127407,
+      "power/daily/raw": 0.877897003209423,
+      "exp/daily/raw": 0.7545896454106781,
+      "power/all/scaled": 0.6645011798157882,
+      "exp/all/scaled": 0.9073894204136727,
+      "power/daily/scaled": 0.6828373540790826,
+      "exp/daily/scaled": 0.8082688346864959
+    },
+    "C16": {
+      "power/all/raw": 0.8976595652173931,
+      "exp/all/raw": 1.2578108394792165,
+      "power/daily/raw": 0.8299998033734461,
+      "exp/daily/raw": 1.3416292247893395,
+      "power/all/scaled": 0.6324903666530761,
+      "exp/all/scaled": 1.2660230215269765,
+      "power/daily/scaled": 0.6830624894010539,
+      "exp/daily/scaled": 1.168833453005496
+    },
+    "C17": {
+      "power/all/raw": 0.27447695535649363,
+      "exp/all/raw": 1.1021748816496855,
+      "power/daily/raw": 0.4570434508470062,
+      "exp/daily/raw": 3.429086959829974,
+      "power/all/scaled": 0.14599883610696887,
+      "exp/all/scaled": 0.13971114946331253,
+      "power/daily/scaled": 0.18181439302787064,
+      "exp/daily/scaled": 0.18058266086431835
+    },
+    "C18": {
+      "power/all/raw": 0.25686570822893506,
+      "exp/all/raw": 0.4252714863043097,
+      "power/daily/raw": 0.3425282193994037,
+      "exp/daily/raw": 0.8463037506143112,
+      "power/all/scaled": 0.27305557792933544,
+      "exp/all/scaled": 0.26674313680221834,
+      "power/daily/scaled": 0.2945502523481705,
+      "exp/daily/scaled": 0.27125629828544373
+    },
+    "C19": {
+      "power/all/raw": 0.31692718558259914,
+      "exp/all/raw": 0.6216139046561119,
+      "power/daily/raw": 0.3662915580488584,
+      "exp/daily/raw": 1.0061733409746427,
+      "power/all/scaled": 0.30199455716718077,
+      "exp/all/scaled": 0.3215116902119657,
+      "power/daily/scaled": 0.30533572044736906,
+      "exp/daily/scaled": 0.31769786235883507
+    },
+    "C20": {
+      "power/all/raw": 0.44930205010668134,
+      "exp/all/raw": 0.4862766540898553,
+      "power/daily/raw": 0.4020071954489793,
+      "exp/daily/raw": 0.480831426986761,
+      "power/all/scaled": 0.43147757340190196,
+      "exp/all/scaled": 0.49753066172850696,
+      "power/daily/scaled": 0.40733163523889954,
+      "exp/daily/scaled": 0.43171278491663717
+    }
+  }
+}

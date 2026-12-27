@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
@@ -52,7 +53,7 @@ fun ForgotPasswordHeader(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_owla),
-                contentDescription = "Logo Owla",
+                contentDescription = stringResource(R.string.auth_logo_mascot),
                 modifier = Modifier.size(52.dp)
             )
 
@@ -60,7 +61,7 @@ fun ForgotPasswordHeader(
 
             Image(
                 painter = painterResource(id = R.drawable.ic_name),
-                contentDescription = "Logo Owla English",
+                contentDescription = stringResource(R.string.auth_logo_name),
                 modifier = Modifier.height(48.dp)
             )
         }

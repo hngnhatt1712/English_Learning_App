@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.vocabulary
 
+import com.nhom21.english_learning_app.core.ui.retryWaitText
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +41,7 @@ internal fun VocabularyQuizSetupScreen(state: VocabularyQuizUiState, onBack: () 
             if (state.topics.isNotEmpty()) QuizError(state.error, state.invalidContent)
             val waiting = state.error?.let { rememberRetrySeconds(ErrorMapper.map(it)) } ?: 0L
             QuizAction(
-                if (waiting > 0L) stringResource(R.string.state_retry_wait, waiting) else stringResource(R.string.quiz_start),
+                if (waiting > 0L) retryWaitText(waiting) else stringResource(R.string.quiz_start),
                 onStart, enabled = state.canStart && waiting == 0L, loading = state.starting,
             )
         }

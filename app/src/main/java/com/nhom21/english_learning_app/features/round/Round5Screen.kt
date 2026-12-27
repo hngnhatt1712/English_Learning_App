@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.round
 
+import android.os.SystemClock
 import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
 import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
 
@@ -17,14 +18,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import com.nhom21.english_learning_app.features.review.ResultScreenContent
+import com.nhom21.english_learning_app.features.review.toResultUiState
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.ProgressPillMotionScope
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
-import com.nhom21.english_learning_app.domain.model.RoundResult
 import com.nhom21.english_learning_app.features.review.LevelUnlockScreen
 import com.nhom21.english_learning_app.features.review.RepairedItems
-import com.nhom21.english_learning_app.features.review.Round5ResultScreen
-import com.nhom21.english_learning_app.features.review.RoundResultActionGate
+import com.nhom21.english_learning_app.features.review.ResultTapGuard
 import com.nhom21.english_learning_app.features.review.CompletionPage
 import com.nhom21.english_learning_app.features.review.RoundCompletionState
 import com.nhom21.english_learning_app.features.review.TopicCompleteScreen
@@ -77,7 +78,6 @@ internal fun Round5Screen(
     state: Round5UiState,
     actions: Round5Actions,
     topicName: String? = null,
-    previousStreak: Int? = null,
     milestones: Round5Milestones = Round5Milestones(),
     showIntro: Boolean = true,
     imageContent: @Composable (String, Modifier) -> Unit = { url, modifier -> RoundWordImage(url, modifier) },
@@ -109,8 +109,7 @@ internal fun Round5Screen(
                         )
                         is Round5UiState.Completed -> key(roundId, state.resultId) {
                             Round5Completion(
-                                state.result, state.repairedCount, state.repairTotal,
-                                topicName, state.previousStreak ?: previousStreak, milestones, actions, showMilestones, allowReplay,
+                                state, topicName, milestones, actions, showMilestones, allowReplay,
                             )
                         }
                         is Round5UiState.Question.Choice -> key(roundId, state.isRepair, state.state.question.id) {
@@ -185,26 +184,25 @@ private fun Round5Intro(topicName: String?, onStart: () -> Unit, onExit: () -> U
 
 @Composable
 private fun Round5Completion(
-    result: RoundResult,
-    repairedCount: Int,
-    repairTotal: Int,
+    state: Round5UiState.Completed,
     topicName: String?,
-    previousStreak: Int?,
     milestones: Round5Milestones,
     actions: Round5Actions,
     showMilestones: Boolean,
     allowReplay: Boolean,
 ) {
-    val repaired = if (repairTotal > 0 && repairedCount in 0..repairTotal) RepairedItems(repairedCount, repairTotal) else null
-    val unlocks = result.unlocks
+    val repaired = if (state.repairTotal > 0 && state.repairedCount in 0..state.repairTotal) {
+        RepairedItems(state.repairedCount, state.repairTotal)
+    } else null
+    val unlocks = state.result.unlocks
     val levelId = unlocks.nextLevelId?.takeIf { it.isNotBlank() }
     val topicId = unlocks.nextTopicId?.takeIf { it.isNotBlank() }
     var localPage by rememberSaveable { mutableStateOf(CompletionPage.Result) }
-    val controlled = milestones.state != null
     val page = milestones.state?.page ?: localPage
     FeedbackEffect(if (page != CompletionPage.Result) FeedbackEvent.Unlock else null, page)
-    val gate = remember(page) { RoundResultActionGate() }
-    val perform: (() -> Unit) -> Unit = { action -> if (controlled) action() else gate.run(action) }
+    // Kept across pages: the second tap of a double tap would otherwise land on the next page's button.
+    val tapGuard = remember { ResultTapGuard(SystemClock::uptimeMillis) }
+    val perform: (() -> Unit) -> Unit = { action -> tapGuard.run(action) }
     val exit = { perform(actions.onExit) }
     var celebration by rememberSaveable(page) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(page) {
@@ -212,8 +210,8 @@ private fun Round5Completion(
     }
     BackHandler(onBack = exit)
     when (page) {
-        CompletionPage.Result -> Round5ResultScreen(
-            result, repaired, previousStreak,
+        CompletionPage.Result -> ResultScreenContent(
+            state.toResultUiState(),
             onContinue = {
                 perform {
                     when {
@@ -226,7 +224,7 @@ private fun Round5Completion(
                 }
             },
             onRetry = if (allowReplay) ({ perform(actions.onRetry) }) else null,
-            onExit = exit,
+            onBackToLesson = exit,
         )
         CompletionPage.Topic -> TopicCompleteScreen(
             milestones.state?.topicName ?: topicName, milestones.state?.topicStars ?: milestones.topicStars, repaired,
@@ -237,7 +235,7 @@ private fun Round5Completion(
             } }) else null,
             data = milestones.state,
             onRetryData = milestones.onRetryData,
-            celebration = celebration == true,
+            celebration = celebration,
         )
         CompletionPage.Level -> LevelUnlockScreen(
             milestones.state?.levelName ?: milestones.nextLevelName,
@@ -246,7 +244,7 @@ private fun Round5Completion(
             completedLevel = unlocks.nextLevelId.isNullOrBlank(),
             data = milestones.state,
             onRetryData = milestones.onRetryData,
-            celebration = celebration == true,
+            celebration = celebration,
         )
     }
 }

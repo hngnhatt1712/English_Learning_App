@@ -9,7 +9,7 @@ data class SelectLevelUiState(
     val selectedLevelId: String? = null,
     val isLoading: Boolean = false,
     val isSubmitting: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: Int? = null,
     val errorType: ApiErrorType? = null,
     val isLoadError: Boolean = false,
     val retrySeconds: Long = 0L,

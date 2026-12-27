@@ -3,6 +3,7 @@ package com.nhom21.english_learning_app.features.progress
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,10 +40,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.os.ConfigurationCompat
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -50,7 +53,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.os.ConfigurationCompat
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.ErrorMapper
 import com.nhom21.english_learning_app.core.ui.components.ErrorState
@@ -73,8 +75,8 @@ import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 import com.nhom21.english_learning_app.ui.theme.roundColors
 import java.text.NumberFormat
-import java.util.Date
 import java.util.Locale
+import java.util.Date
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -89,6 +91,7 @@ internal fun ProgressScreen(
     onToggleLevel: (String) -> Unit,
     onRefresh: () -> Unit,
     onReview: () -> Unit,
+    onMemoryLab: () -> Unit,
 ) {
     val colors = roundColors()
     val overviewScroll = rememberLazyListState()
@@ -152,6 +155,7 @@ internal fun ProgressScreen(
                             ProgressTab.OVERVIEW -> {
                                 item("total-stars") { TotalStars(progress) }
                                 item("streak") { StreakSummary(streak) }
+                                item("memory-lab") { MemoryLabEntry(onMemoryLab) }
                                 if (progress.levels.isNotEmpty()) {
                                     item("levels-title") { SectionTitle(R.string.progress_levels) }
                                     val expanded = state.visibleLevels(selectedLevelId)
@@ -180,6 +184,15 @@ internal fun ProgressScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MemoryLabEntry(open: () -> Unit) {
+    val colors = roundColors()
+    ProgressCard(Modifier.clickable(role = Role.Button, onClick = open)) {
+        Text(stringResource(R.string.memory_lab_entry), style = OwlaType.h2, color = colors.ink)
+        Text(stringResource(R.string.memory_lab_disclaimer), style = OwlaType.caption, color = colors.ink)
     }
 }
 
@@ -223,7 +236,7 @@ private fun TotalStars(progress: Progress) {
                 Text(countPair(progress.totalStars, progress.maxStars), style = OwlaType.display)
             }
         }
-        ProgressPill(progress.totalStars, progress.maxStars, null, null, tone = ProgressPillTone.Secondary)
+        ProgressPill(progress.totalStars, progress.maxStars, null, tone = ProgressPillTone.Secondary)
     }
 }
 
@@ -272,7 +285,7 @@ private fun LevelCard(level: LevelProgress, expanded: Boolean, onToggle: () -> U
                     stringResource(statusLabel(level.status)) + " · " + percentLabel(level.progressPercent),
                     style = OwlaType.body,
                 )
-                ProgressPill(level.stars, level.maxStars, null, null)
+                ProgressPill(level.stars, level.maxStars, null)
             }
         }
         if (expanded) {
@@ -294,7 +307,6 @@ private fun LevelCard(level: LevelProgress, expanded: Boolean, onToggle: () -> U
                         ProgressPill(
                             topic.roundsCompleted, topic.roundsTotal,
                             stringResource(R.string.progress_rounds, topic.roundsCompleted, topic.roundsTotal),
-                            null,
                         )
                     }
                 }
@@ -339,7 +351,7 @@ private fun PracticeStatistics(progress: Progress, onReview: () -> Unit) {
         SectionTitle(R.string.progress_grammar)
         ProgressCard {
             StatRow(stringResource(R.string.progress_grammar_attempted), countPair(grammar.lessonsAttempted, grammar.lessonsTotal))
-            ProgressPill(grammar.lessonsAttempted, grammar.lessonsTotal, null, null)
+            ProgressPill(grammar.lessonsAttempted, grammar.lessonsTotal, null)
             StatRow(
                 stringResource(R.string.progress_grammar_average),
                 grammar.averageBestScorePercent?.let { percentLabel(it) } ?: stringResource(R.string.progress_no_result),
@@ -418,7 +430,7 @@ private fun countPair(current: Int, total: Int) = stringResource(R.string.progre
 
 @Composable
 private fun percentLabel(percent: Double): String {
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ENGLISH
     return remember(percent, locale) {
         NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 }.format(percent / 100)
     }
@@ -429,7 +441,8 @@ private fun percentLabel(percent: Double): String {
 private fun quizDateLabel(timestamp: String): String? {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    return remember(timestamp, context, configuration) {
+    val resources = LocalResources.current
+    return remember(timestamp, context, configuration, resources) {
         val instant = try {
             Instant.parse(timestamp)
         } catch (_: IllegalArgumentException) {
@@ -437,7 +450,7 @@ private fun quizDateLabel(timestamp: String): String? {
         }
         instant?.let {
             val date = Date(it.toEpochMilliseconds())
-            context.getString(R.string.progress_date_time, DateFormat.getMediumDateFormat(context).format(date), DateFormat.getTimeFormat(context).format(date))
+            resources.getString(R.string.progress_date_time, DateFormat.getMediumDateFormat(context).format(date), DateFormat.getTimeFormat(context).format(date))
         }
     }
 }

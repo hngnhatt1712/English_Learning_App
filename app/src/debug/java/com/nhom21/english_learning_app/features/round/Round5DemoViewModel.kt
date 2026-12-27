@@ -45,6 +45,7 @@ internal class Round5DemoViewModel : ViewModel() {
         val number = index + 1
         val total = questions.size
         val progress = session?.progress
+        val runStars = (session?.result ?: Round5DemoFixture.submit(answers, 0, 0, null)).stars
         mutableState.value = when (val content = question.content) {
             is QuestionContent.MultipleChoice, is QuestionContent.PictureChoice -> {
                 val options = when (content) {
@@ -59,7 +60,7 @@ internal class Round5DemoViewModel : ViewModel() {
                             if (content is QuestionContent.PictureChoice) Round2Variant.Picture else Round2Variant.Text,
                             question.prompt, options, imageUrl = question.imageUrl, audioUrl = question.audioUrl,
                         ),
-                        number, total, savedStars = bestStars, repair = progress,
+                        number, total, runStars = runStars, repair = progress,
                     ),
                 )
             }
@@ -69,14 +70,14 @@ internal class Round5DemoViewModel : ViewModel() {
                     number = number,
                     questionCount = total,
                     totalQuestions = progress?.total ?: Round5DemoFixture.totalUnits,
-                    savedStars = bestStars,
+                    runStars = runStars,
                     completedPairsBefore = progress?.repairedCount
                         ?: questions.take(index).sumOf(Round5DemoFixture::scoringUnits),
                     isRepair = session != null,
                 ),
             )
             else -> Round5UiState.Question.Application(
-                Round4UiState.Question(question, number, total, repair = progress),
+                Round4UiState.Question(question, number, total, repair = progress, runStars = runStars),
             )
         }
     }

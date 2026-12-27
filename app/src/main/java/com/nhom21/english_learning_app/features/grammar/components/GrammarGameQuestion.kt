@@ -57,7 +57,6 @@ internal fun GrammarGameQuestion(
                 completed = index,
                 total = total,
                 caption = stringResource(R.string.grammar_game_question, index + 1, total),
-                stars = null,
                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
             )
         },

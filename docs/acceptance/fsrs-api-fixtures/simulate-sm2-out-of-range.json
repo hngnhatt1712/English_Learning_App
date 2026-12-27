@@ -1,0 +1,468 @@
+{
+  "status": true,
+  "message": "OK",
+  "data": {
+    "targetRetention": 0.9,
+    "fsrs": {
+      "reviews": [
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": null,
+          "stability": 8.3,
+          "difficulty": 1.0,
+          "intervalDays": 8,
+          "nextReviewDay": 8
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 13.05,
+          "difficulty": 1.0,
+          "intervalDays": 13,
+          "nextReviewDay": 13
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 19.91,
+          "difficulty": 1.0,
+          "intervalDays": 20,
+          "nextReviewDay": 20
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 29.57,
+          "difficulty": 1.0,
+          "intervalDays": 30,
+          "nextReviewDay": 30
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 42.77,
+          "difficulty": 1.0,
+          "intervalDays": 43,
+          "nextReviewDay": 43
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 60.38,
+          "difficulty": 1.0,
+          "intervalDays": 60,
+          "nextReviewDay": 60
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 83.32,
+          "difficulty": 1.0,
+          "intervalDays": 83,
+          "nextReviewDay": 83
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 112.58,
+          "difficulty": 1.0,
+          "intervalDays": 113,
+          "nextReviewDay": 113
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 149.14,
+          "difficulty": 1.0,
+          "intervalDays": 149,
+          "nextReviewDay": 149
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 193.93,
+          "difficulty": 1.0,
+          "intervalDays": 194,
+          "nextReviewDay": 194
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 247.87,
+          "difficulty": 1.0,
+          "intervalDays": 248,
+          "nextReviewDay": 248
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 311.72,
+          "difficulty": 1.0,
+          "intervalDays": 312,
+          "nextReviewDay": 312
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 386.16,
+          "difficulty": 1.0,
+          "intervalDays": 365,
+          "nextReviewDay": 365
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 471.69,
+          "difficulty": 1.0,
+          "intervalDays": 365,
+          "nextReviewDay": 365
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 568.61,
+          "difficulty": 1.0,
+          "intervalDays": 365,
+          "nextReviewDay": 365
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 677.08,
+          "difficulty": 1.0,
+          "intervalDays": 365,
+          "nextReviewDay": 365
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 797.04,
+          "difficulty": 1.0,
+          "intervalDays": 365,
+          "nextReviewDay": 365
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 928.23,
+          "difficulty": 1.0,
+          "intervalDays": 365,
+          "nextReviewDay": 365
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 1070.22,
+          "difficulty": 1.0,
+          "intervalDays": 365,
+          "nextReviewDay": 365
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "predictedRetrievability": 1.0,
+          "stability": 1222.44,
+          "difficulty": 1.0,
+          "intervalDays": 365,
+          "nextReviewDay": 365
+        }
+      ],
+      "segments": [
+        {
+          "startDay": 0,
+          "endDay": 365,
+          "points": [
+            {
+              "day": 0,
+              "retrievability": 1.0
+            },
+            {
+              "day": 12,
+              "retrievability": 0.9985
+            },
+            {
+              "day": 24,
+              "retrievability": 0.9971
+            },
+            {
+              "day": 37,
+              "retrievability": 0.9955
+            },
+            {
+              "day": 49,
+              "retrievability": 0.9941
+            },
+            {
+              "day": 61,
+              "retrievability": 0.9927
+            },
+            {
+              "day": 73,
+              "retrievability": 0.9913
+            },
+            {
+              "day": 85,
+              "retrievability": 0.9899
+            },
+            {
+              "day": 97,
+              "retrievability": 0.9885
+            },
+            {
+              "day": 110,
+              "retrievability": 0.987
+            },
+            {
+              "day": 122,
+              "retrievability": 0.9857
+            },
+            {
+              "day": 134,
+              "retrievability": 0.9844
+            },
+            {
+              "day": 146,
+              "retrievability": 0.9831
+            },
+            {
+              "day": 158,
+              "retrievability": 0.9818
+            },
+            {
+              "day": 170,
+              "retrievability": 0.9805
+            },
+            {
+              "day": 183,
+              "retrievability": 0.9791
+            },
+            {
+              "day": 195,
+              "retrievability": 0.9778
+            },
+            {
+              "day": 207,
+              "retrievability": 0.9766
+            },
+            {
+              "day": 219,
+              "retrievability": 0.9754
+            },
+            {
+              "day": 231,
+              "retrievability": 0.9741
+            },
+            {
+              "day": 243,
+              "retrievability": 0.9729
+            },
+            {
+              "day": 256,
+              "retrievability": 0.9716
+            },
+            {
+              "day": 268,
+              "retrievability": 0.9704
+            },
+            {
+              "day": 280,
+              "retrievability": 0.9692
+            },
+            {
+              "day": 292,
+              "retrievability": 0.9681
+            },
+            {
+              "day": 304,
+              "retrievability": 0.9669
+            },
+            {
+              "day": 316,
+              "retrievability": 0.9658
+            },
+            {
+              "day": 329,
+              "retrievability": 0.9645
+            },
+            {
+              "day": 341,
+              "retrievability": 0.9634
+            },
+            {
+              "day": 353,
+              "retrievability": 0.9623
+            },
+            {
+              "day": 365,
+              "retrievability": 0.9612
+            }
+          ]
+        }
+      ]
+    },
+    "sm2": {
+      "reviews": [
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 2.65,
+          "intervalDays": 1,
+          "nextReviewDay": 1
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 2.8,
+          "intervalDays": 6,
+          "nextReviewDay": 6
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 2.95,
+          "intervalDays": 22,
+          "nextReviewDay": 22
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 3.1,
+          "intervalDays": 84,
+          "nextReviewDay": 84
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 3.25,
+          "intervalDays": 339,
+          "nextReviewDay": 339
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 3.4,
+          "intervalDays": 1432,
+          "nextReviewDay": 1432
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 3.55,
+          "intervalDays": 6329,
+          "nextReviewDay": 6329
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 3.7,
+          "intervalDays": 29208,
+          "nextReviewDay": 29208
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 3.85,
+          "intervalDays": 140490,
+          "nextReviewDay": 140490
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": 4.0,
+          "intervalDays": 703152,
+          "nextReviewDay": 703152
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        },
+        {
+          "day": 0,
+          "rating": "easy",
+          "easeFactor": null,
+          "intervalDays": null,
+          "nextReviewDay": null
+        }
+      ]
+    }
+  },
+  "error": null
+}

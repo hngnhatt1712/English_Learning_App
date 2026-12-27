@@ -29,14 +29,16 @@ internal fun NavGraphBuilder.mainGraph(
     learnRound: @Composable (NavBackStackEntry) -> Unit = {},
     flashcardLibrary: @Composable () -> Unit = {},
     flashcardReview: @Composable () -> Unit = {},
+    wordMemory: @Composable () -> Unit = {},
+    memoryLab: @Composable () -> Unit = {},
     vocabularyQuizSetup: @Composable () -> Unit = {},
     grammarCatalog: @Composable () -> Unit = {},
     grammarLesson: @Composable (NavBackStackEntry) -> Unit = {},
     grammarPractice: @Composable (NavBackStackEntry) -> Unit = {},
     grammarQuiz: @Composable (NavBackStackEntry) -> Unit = {},
     statistics: @Composable () -> Unit = {},
-    profileEdit: @Composable () -> Unit = {},
-    profileChangePassword: @Composable () -> Unit = {},
+    profileEdit: @Composable (NavBackStackEntry) -> Unit = {},
+    profileChangePassword: @Composable (NavBackStackEntry) -> Unit = {},
     profileNotifications: @Composable () -> Unit = {},
     profileAppearance: @Composable () -> Unit = {},
     profileContact: @Composable () -> Unit = {},
@@ -48,14 +50,16 @@ internal fun NavGraphBuilder.mainGraph(
         composable<Lesson> { content(MainTab.LESSON, it) }
         composable<Practice> { content(MainTab.PRACTICE, it) }
         composable<Profile> { content(MainTab.PROFILE, it) }
-        composable<ProfileEdit> { profileEdit() }
-        composable<ProfileChangePassword> { profileChangePassword() }
+        composable<ProfileEdit> { profileEdit(it) }
+        composable<ProfileChangePassword> { profileChangePassword(it) }
         composable<ProfileNotifications> { profileNotifications() }
         composable<ProfileAppearance> { profileAppearance() }
         composable<ProfileContact> { profileContact() }
         composable<LearnRound> { learnRound(it) }
         composable<FlashcardLibrary> { flashcardLibrary() }
         composable<FlashcardReview> { flashcardReview() }
+        composable<WordMemoryPage> { wordMemory() }
+        composable<MemoryLabPage> { memoryLab() }
         composable<VocabularyQuizSetup> { vocabularyQuizSetup() }
         composable<GrammarCatalog> { grammarCatalog() }
         composable<GrammarLessonDetails> { grammarLesson(it) }
