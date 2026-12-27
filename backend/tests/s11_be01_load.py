@@ -43,10 +43,10 @@ async def run_step(client: httpx.AsyncClient, label: str, count: int, method: st
     return outcomes == {"200": count}
 
 
-async def run(base_url: str, identifier: str, password: str) -> bool:
+async def run(base_url: str, identifier: str, password: str, *, insecure: bool = False) -> bool:
     credentials = {"identifier": identifier, "password": password}
     limits = httpx.Limits(max_connections=200, max_keepalive_connections=0)
-    async with httpx.AsyncClient(base_url=base_url, timeout=120, limits=limits) as client:
+    async with httpx.AsyncClient(base_url=base_url, timeout=120, limits=limits, verify=not insecure) as client:
         try:
             response = await client.post(LOGIN, json=credentials)
         except httpx.HTTPError as error:
@@ -71,13 +71,15 @@ async def run(base_url: str, identifier: str, password: str) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Simultaneous request check for a running backend")
     parser.add_argument("--base-url", required=True, help="for example http://127.0.0.1:8011")
-    base_url = parser.parse_args().base_url
+    parser.add_argument("--insecure", action="store_true",
+                        help="skip TLS certificate checks; only for a local server with a self-signed certificate")
+    args = parser.parse_args()
     identifier = os.environ.get("LOAD_IDENTIFIER", "")
     password = os.environ.get("LOAD_PASSWORD", "")
     if not identifier or not password:
         print("Set LOAD_IDENTIFIER and LOAD_PASSWORD first", file=sys.stderr)
         return 1
-    return 0 if asyncio.run(run(base_url, identifier, password)) else 1
+    return 0 if asyncio.run(run(args.base_url, identifier, password, insecure=args.insecure)) else 1
 
 
 if __name__ == "__main__":

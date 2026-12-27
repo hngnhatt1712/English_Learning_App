@@ -43,9 +43,19 @@ Thời gian đo trên máy phát triển 4 nhân, Windows 10, PostgreSQL trong D
    .venv\Scripts\python.exe -m pip install -r requirements-dev.txt
    ```
 
-3. PostgreSQL 17 chạy trên máy (`localhost` hoặc `127.0.0.1`). `docker compose up -d` dùng `docker-compose.yml` có sẵn.
+3. PostgreSQL 17 chạy trên máy (`localhost` hoặc `127.0.0.1`). `docker-compose.yml` có hai cách bật, chọn một:
+
+   ```powershell
+   # Chỉ database, đủ để chạy test
+   docker compose up -d
+
+   # Database và API ở http://127.0.0.1:8000, tự migrate và nạp nội dung học
+   docker compose --profile app up -d --build
+   ```
+
+   Muốn thử với điện thoại thật, đặt `BACKEND_BIND=0.0.0.0` trong `.env`. Không chạy `docker compose down -v` ở đây: lệnh đó xóa database phát triển.
 4. Tài khoản trong `DATABASE_URL` có quyền `CREATEDB` và nối được vào database `postgres`.
-5. Các biến bắt buộc, đặt trong `backend/.env` hoặc trong môi trường:
+5. Các biến bắt buộc, đặt trong `backend/.env` hoặc trong môi trường. `backend/.env.example` liệt kê mọi biến:
 
    | Biến | Ghi chú |
    |---|---|
@@ -103,6 +113,8 @@ $env:LOAD_IDENTIFIER = "..."
 $env:LOAD_PASSWORD = "..."
 .venv\Scripts\python.exe -m tests.s11_be01_load --base-url http://127.0.0.1:8011
 ```
+
+Thêm `--insecure` khi thử với chứng chỉ tự ký trên máy mình. Không dùng tùy chọn này với server thật.
 
 Mỗi bước in số lượt theo mã HTTP, tổng thời gian và lượt chậm nhất. Mã thoát là 0 khi mọi lượt trả 200, ngược lại là 1.
 

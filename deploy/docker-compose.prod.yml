@@ -1,0 +1,147 @@
+# Production stack: Caddy, API and PostgreSQL on one server. Not an override of backend/docker-compose.yml.
+# Run in deploy/, with a .env file copied from .env.example (never commit it):
+#   Start or update:  docker compose -f docker-compose.prod.yml up -d
+#   Status:           docker compose -f docker-compose.prod.yml ps -a
+#   Logs:             docker compose -f docker-compose.prod.yml logs -f backend
+#   Stop:             docker compose -f docker-compose.prod.yml down
+# Never add -v to "down": it deletes the database. "config" prints secrets; use "config --quiet".
+name: owla
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Everything that runs the backend image.
+x-app: &app
+  image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE in .env}
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  logging: *logging
+
+# The settings every command of the backend image needs just to start.
+x-app-env: &app-env
+  ENV: production
+  DATABASE_URL: "postgresql+psycopg2://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}"
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+  MEDIA_BASE_URL: "https://${DOMAIN:?Set DOMAIN in .env}/static/"
+
+services:
+  db:
+    image: postgres:17
+    command: ["postgres", "-c", "shared_buffers=128MB"]
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      # -h matters: while it initializes, the image runs a temporary server on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *logging
+
+  # One-shot: an error here keeps the new backend from starting.
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    environment:
+      <<: *app-env
+    networks:
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # One-shot: fills an empty database, never changes existing content.
+  content:
+    <<: *app
+    command: ["python", "-m", "app.seeds.content_package", "--load"]
+    restart: "no"
+    environment:
+      <<: *app-env
+    networks:
+      - data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  backend:
+    <<: *app
+    restart: unless-stopped
+    mem_limit: 700m
+    environment:
+      <<: *app-env
+      SRS_ALGORITHM: fsrs
+      PASSWORD_RESET_PEPPER: ${PASSWORD_RESET_PEPPER:?Set PASSWORD_RESET_PEPPER in .env}
+      EMAIL_BACKEND: smtp
+      SMTP_HOST: ${SMTP_HOST:-}
+      # An empty string is not a number, and the app would refuse to start.
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+    # No ports: the app trusts every proxy header, so only Caddy may reach it.
+    networks:
+      - data
+      - web
+    depends_on:
+      content:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl. /health needs about 8 seconds to answer 503 when the database is down.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=11)"]
+      interval: 30s
+      timeout: 12s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates live in /data: losing it means requesting new ones, which is rate limited.
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - web
+    # Started, not healthy: Caddy must still get its certificate while the backend has a problem.
+    depends_on:
+      backend:
+        condition: service_started
+    logging: *logging
+
+networks:
+  # No route to the Internet.
+  data:
+    internal: true
+  # Backend needs a way out to send email.
+  web:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

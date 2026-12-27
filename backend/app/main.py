@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.body_limit import BodyLimitMiddleware
 from app.core.concurrency import RequestLimitMiddleware
 from app.core.config import settings
 from app.core.errors import register_handlers
@@ -24,6 +25,8 @@ media_root = Path(__file__).resolve().parent / "static" / "media"
 if media_root.is_dir():
     app.mount("/static/media", StaticFiles(directory=media_root), name="learning-media")
 
+# Middleware added first runs innermost. From the outside in: request limit, request ID, body limit.
+app.add_middleware(BodyLimitMiddleware)
 # Đăng ký global error handlers TRƯỚC mọi router (contract 10.2)
 register_handlers(app)
 # Added last, so it wraps the request ID middleware. Media files use no database, and a slow

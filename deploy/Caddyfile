@@ -1,0 +1,29 @@
+{
+	servers {
+		# HTTP/3 needs UDP, and the stack publishes TCP ports only.
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			read_body 30s
+			# No write timeout: images and audio can take long on a slow network.
+		}
+	}
+}
+
+{$DOMAIN} {
+	encode gzip
+
+	# Coarse outer limit. The app answers 413 in the API envelope above 1 MiB; Caddy cannot.
+	request_body {
+		max_size 2MiB
+	}
+
+	# API docs are not public. Delete the next two lines to open them.
+	@api_docs path /docs /docs/* /redoc /openapi.json
+	respond @api_docs 404
+
+	reverse_proxy backend:8000 {
+		# Read the whole body first, so a slow phone does not hold one of the app's request slots.
+		request_buffers 2MiB
+	}
+}
