@@ -28,7 +28,7 @@ x-app: &app
 # The settings every command of the backend image needs just to start.
 x-app-env: &app-env
   ENV: production
-  DATABASE_URL: "postgresql+psycopg2://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}"
+  DATABASE_URL: &database-url "postgresql+psycopg2://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}"
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
   MEDIA_BASE_URL: "https://${DOMAIN:?Set DOMAIN in .env}/static/"
 
@@ -113,6 +113,37 @@ services:
       retries: 3
       start_period: 60s
       start_interval: 2s
+
+  # Sends the learning reminders once and exits. The profile keeps "up" from starting it:
+  # deploy/systemd/owla-reminders.timer runs it every 10 minutes.
+  reminders:
+    <<: *app
+    profiles: [reminders]
+    command: ["python", "-m", "app.cli.send_reminders", "--execute"]
+    restart: "no"
+    mem_limit: 300m
+    environment:
+      <<: *app-env
+      OWLA_REMINDER_DATABASE_URL: *database-url
+      FCM_ENABLED: ${FCM_ENABLED:-false}
+      FCM_CREDENTIAL_MODE: file
+      FCM_CREDENTIALS_PATH: /run/secrets/firebase.json
+    volumes:
+      # Only this service gets the Firebase key. UID 10001 must be able to read it.
+      - type: bind
+        source: ./secrets/firebase.json
+        target: /run/secrets/firebase.json
+        read_only: true
+        bind:
+          # Otherwise Docker creates a folder named firebase.json when the key is missing.
+          create_host_path: false
+    networks:
+      - data
+      # The way out to Firebase.
+      - web
+    depends_on:
+      content:
+        condition: service_completed_successfully
 
   caddy:
     image: caddy:2
