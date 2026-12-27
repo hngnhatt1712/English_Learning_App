@@ -238,7 +238,7 @@ Workflow là `.github/workflows/backend.yml`. Nó chạy khi có PR hoặc push 
 | `test` | Toàn bộ test với PostgreSQL 17, không test nào bị bỏ qua | `python -m tests.run_all --jobs 4` |
 | `content` | Gói nội dung học khớp với seed | `python scripts/build_content_package.py` |
 | `openapi` | `docs/api/openapi.json` khớp với code và đúng quy ước | Các lệnh ở mục OpenAPI |
-| `image` | Build image, so file với Git, chạy thử stack production qua HTTPS, gồm giới hạn đăng nhập | Các lệnh trong job, với `deploy/docker-compose.prod.yml` |
+| `image` | Build image, so file với Git, chạy thử stack production qua HTTPS, gồm giới hạn đăng nhập, và khởi động dịch vụ `reminders` khi FCM tắt | Các lệnh trong job, với `deploy/docker-compose.prod.yml` |
 | `backend-ci` | Tổng hợp các job trên. **Đây là check bắt buộc duy nhất** | |
 | `publish` | Đẩy image đã thử, chỉ khi push vào `develop` | |
 

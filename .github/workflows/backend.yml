@@ -284,6 +284,19 @@ jobs:
           diff "$RUNNER_TEMP/statuses" <(printf '401\n%.0s' {1..10}; echo 429)
           tr -d '\r' < "$RUNNER_TEMP/headers" | grep -iE '^retry-after: [1-9][0-9]?$'
           jq -e '.error.type == "rate-limited"' "$RUNNER_TEMP/body"
+      - name: Check that the reminder service can start
+        run: |
+          # "up" must leave it alone: only the timer on the server runs it.
+          [ -z "$(docker compose --profile reminders ps --all --quiet reminders)" ]
+          # A made-up key is enough. With FCM off, the command stops before it reads the file.
+          mkdir -p deploy/secrets
+          echo '{}' > deploy/secrets/firebase.json
+          status=0
+          docker compose run --rm --no-deps -T --env FCM_ENABLED=false reminders \
+            python -m app.cli.send_reminders --preflight > "$RUNNER_TEMP/preflight" || status=$?
+          cat "$RUNNER_TEMP/preflight"
+          [ "$status" = 3 ]
+          jq -e '.reason == "FCM_DISABLED"' "$RUNNER_TEMP/preflight"
       - name: Show the container logs of a failed run
         if: failure() && env.COMPOSE_ENV_FILES != ''
         run: |

@@ -3,3 +3,4 @@
 
 # Runs on the Linux server.
 *.sh text eol=lf
+/deploy/systemd/* text eol=lf

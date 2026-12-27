@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import smtplib
+import ssl
 from email.message import EmailMessage
 from typing import Protocol, runtime_checkable
 
@@ -97,7 +98,8 @@ class SmtpEmailSender:
         try:
             with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as smtp:
                 if self.use_tls:
-                    smtp.starttls()
+                    # Without a context, smtplib accepts any certificate, and the login could go to an impostor.
+                    smtp.starttls(context=ssl.create_default_context())
                 if self.username:
                     smtp.login(self.username, self.password)
                 smtp.send_message(msg)

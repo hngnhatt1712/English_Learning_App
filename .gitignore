@@ -67,6 +67,9 @@ service-account-key.json
 /backend/backups/
 
 owla-backend.json
+owla-fcm*.json
+*firebase-adminsdk*.json
+/deploy/secrets/
 
 # Local docs stay ignored. Only the OpenAPI file, backend guides and FSRS evidence below are shared.
 # Each parent folder is reopened first: Git skips "!" rules inside an ignored folder.
