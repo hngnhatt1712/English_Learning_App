@@ -88,9 +88,11 @@ services:
       <<: *app-env
       SRS_ALGORITHM: fsrs
       PASSWORD_RESET_PEPPER: ${PASSWORD_RESET_PEPPER:?Set PASSWORD_RESET_PEPPER in .env}
+      # Numbers need a default: an empty string is not a number, and the app would refuse to start.
+      LOGIN_ATTEMPTS_PER_MINUTE: ${LOGIN_ATTEMPTS_PER_MINUTE:-10}
+      AUTH_ATTEMPTS_PER_MINUTE_PER_IP: ${AUTH_ATTEMPTS_PER_MINUTE_PER_IP:-60}
       EMAIL_BACKEND: smtp
       SMTP_HOST: ${SMTP_HOST:-}
-      # An empty string is not a number, and the app would refuse to start.
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}

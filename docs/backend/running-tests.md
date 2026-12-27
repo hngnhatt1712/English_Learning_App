@@ -100,7 +100,9 @@ Không đặt biến này thì các file đó được bỏ qua, phần còn l�
 
 ## Đo tải bằng tay
 
-`tests/s11_be01_load.py` gửi cùng lúc 60 rồi 100 lượt `GET /home`, sau đó 60 lượt đăng nhập vào một server đang chạy. Công cụ này không thuộc `tests.run_all`.
+`tests/s11_be01_load.py` gửi cùng lúc 60 rồi 100 lượt `GET /home`, sau đó 50 lượt đăng nhập vào một server đang chạy. Công cụ này không thuộc `tests.run_all`.
+
+Mỗi lượt trong 50 lượt đăng nhập dùng một tài khoản ngẫu nhiên không tồn tại nên kết quả đúng là 401. Server vẫn chạy Argon2 cho các lượt này, vì vậy vẫn đo đúng tải. Một lần chạy tốn 51 lượt đăng nhập, dưới giới hạn 60 lượt mỗi phút của một IP: **chờ một phút giữa hai lần chạy**, nếu không sẽ có lượt nhận 429.
 
 Tài khoản dùng để đo phải chọn Level trước (`PUT /api/v1/profile`). Email hoặc username và mật khẩu lấy từ hai biến môi trường, không ghi vào lệnh:
 
@@ -116,7 +118,7 @@ $env:LOAD_PASSWORD = "..."
 
 Thêm `--insecure` khi thử với chứng chỉ tự ký trên máy mình. Không dùng tùy chọn này với server thật.
 
-Mỗi bước in số lượt theo mã HTTP, tổng thời gian và lượt chậm nhất. Mã thoát là 0 khi mọi lượt trả 200, ngược lại là 1.
+Mỗi bước in số lượt theo mã HTTP, tổng thời gian và lượt chậm nhất. Mã thoát là 0 khi mọi lượt `GET /home` trả 200 và mọi lượt đăng nhập trả 401, ngược lại là 1.
 
 Bốn biến cấu hình quyết định kết quả. Tất cả đều có giá trị mặc định nên không bắt buộc đặt trong `.env`:
 
@@ -128,6 +130,28 @@ Bốn biến cấu hình quyết định kết quả. Tất cả đều có giá
 | `MAX_CONCURRENT_PASSWORD_HASHES` | 2 | Số lượt Argon2 chạy cùng lúc, mỗi lượt cần khoảng 64 MB RAM |
 
 `MAX_CONCURRENT_REQUESTS` phải nhỏ hơn `DB_POOL_SIZE + DB_MAX_OVERFLOW`, nếu không app dừng ngay khi khởi động. Các giới hạn tính cho mỗi tiến trình, nên chạy nhiều worker thì số kết nối và RAM nhân lên theo số worker.
+
+## Giới hạn đăng nhập và đăng ký
+
+Vượt giới hạn thì API trả `429 rate-limited` kèm `Retry-After` (contract §7.2). Hai biến đều có giá trị mặc định:
+
+| Biến | Mặc định | Đếm theo |
+|---|---|---|
+| `LOGIN_ATTEMPTS_PER_MINUTE` | 10 | IP và tài khoản, cho `/auth/login` |
+| `AUTH_ATTEMPTS_PER_MINUTE_PER_IP` | 60 | IP, tính chung `/auth/login` và `/auth/register` |
+
+Bộ đếm nằm trong bộ nhớ của tiến trình: khởi động lại server là về 0, và chạy nhiều worker thì mỗi worker đếm riêng.
+
+**Thử trên emulator:** mọi request từ emulator, và từ mọi emulator trên cùng máy, dùng chung một IP. Nếu bị chặn khi thử nhiều lần, đặt số lớn hơn trong `backend/.env` rồi khởi động lại server:
+
+```dotenv
+LOGIN_ATTEMPTS_PER_MINUTE=1000
+AUTH_ATTEMPTS_PER_MINUTE_PER_IP=1000
+```
+
+Trên server, đặt hai biến này trong `.env` cạnh `docker-compose.prod.yml` rồi chạy lại `up -d`; không phải build lại image.
+
+**Trong test:** fixture `empty_auth_limiter` ở `tests/conftest.py` xóa bộ đếm trước mỗi test. Một test đăng nhập quá 10 lần cùng tài khoản vẫn nhận 429.
 
 ## Gói nội dung học
 
@@ -214,9 +238,11 @@ Workflow là `.github/workflows/backend.yml`. Nó chạy khi có PR hoặc push 
 | `test` | Toàn bộ test với PostgreSQL 17, không test nào bị bỏ qua | `python -m tests.run_all --jobs 4` |
 | `content` | Gói nội dung học khớp với seed | `python scripts/build_content_package.py` |
 | `openapi` | `docs/api/openapi.json` khớp với code và đúng quy ước | Các lệnh ở mục OpenAPI |
-| `image` | Build image, so file với Git, chạy thử stack production qua HTTPS | Các lệnh trong job, với `deploy/docker-compose.prod.yml` |
+| `image` | Build image, so file với Git, chạy thử stack production qua HTTPS, gồm giới hạn đăng nhập | Các lệnh trong job, với `deploy/docker-compose.prod.yml` |
 | `backend-ci` | Tổng hợp các job trên. **Đây là check bắt buộc duy nhất** | |
 | `publish` | Đẩy image đã thử, chỉ khi push vào `develop` | |
+
+**Trước khi push:** CI không đặt `ENV` nên app chạy ở chế độ `production`, còn `.env` ở máy dev có thể che lỗi chỉ xuất hiện ở chế độ này. Hãy chạy test với cấu hình giống CI trong một cửa sổ PowerShell riêng rồi đóng cửa sổ đó, vì biến môi trường được ưu tiên hơn `.env`: `$env:ENV="production"; $env:EMAIL_BACKEND="console"; $env:MEDIA_BASE_URL="https://media.example.test/static/"; .venv\Scripts\python.exe -m tests.run_all --jobs 4`
 
 Các lệnh trong bảng chạy từ `backend/`. Riêng gitleaks chạy từ thư mục gốc, bằng PowerShell:
 

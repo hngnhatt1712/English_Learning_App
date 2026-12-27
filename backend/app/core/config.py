@@ -30,6 +30,10 @@ class Settings(BaseSettings):
   # Each Argon2 run needs about 64 MB of RAM.
   MAX_CONCURRENT_PASSWORD_HASHES: int = Field(default=2, ge=1)
 
+  # Attempts in any 60 seconds, counted per process (contract 7.2).
+  LOGIN_ATTEMPTS_PER_MINUTE: int = Field(default=10, ge=1)  # per IP address and account
+  AUTH_ATTEMPTS_PER_MINUTE_PER_IP: int = Field(default=60, ge=1)  # login and register together
+
   @model_validator(mode="after")
   def request_limit_below_pool(self) -> Self:
     connections = self.DB_POOL_SIZE + self.DB_MAX_OVERFLOW

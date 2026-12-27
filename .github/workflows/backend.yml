@@ -271,6 +271,17 @@ jobs:
           status=$(call --output /dev/null --write-out '%{http_code}' "$BASE_URL/openapi.json")
           echo "/openapi.json: $status"
           [ "$status" = 404 ]
+      - name: Check the sign-in limit over HTTPS
+        run: |
+          # No --retry: curl would wait for Retry-After and hide the 429.
+          for _ in {1..11}; do
+            curl --silent --show-error --insecure --max-time 30 --json '{"identifier": "ci_nobody", "password": "wrong"}' \
+              --dump-header "$RUNNER_TEMP/headers" --output "$RUNNER_TEMP/body" --write-out '%{http_code}\n' \
+              "$BASE_URL/api/v1/auth/login"
+          done | tee "$RUNNER_TEMP/statuses"
+          diff "$RUNNER_TEMP/statuses" <(printf '401\n%.0s' {1..10}; echo 429)
+          tr -d '\r' < "$RUNNER_TEMP/headers" | grep -iE '^retry-after: [1-9][0-9]?$'
+          jq -e '.error.type == "rate-limited"' "$RUNNER_TEMP/body"
       - name: Show the container logs of a failed run
         if: failure() && env.COMPOSE_ENV_FILES != ''
         run: |
