@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.core.ui.retryWaitText
 import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.ui.res.stringResource
 import com.nhom21.english_learning_app.R
@@ -62,7 +63,7 @@ fun ForgotPasswordRequestStep(
     ) {
         // Tiêu đề Bước 1
         Text(
-            text = "Quên mật khẩu?",
+            text = stringResource(R.string.auth_forgot_password),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Baloo2,
@@ -73,7 +74,7 @@ fun ForgotPasswordRequestStep(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Nhập email hoặc số điện thoại đã đăng ký,\nchúng tôi sẽ gửi mã xác nhận để bạn đặt lại mật khẩu.",
+            text = stringResource(R.string.auth_reset_request_hint),
             fontSize = 14.sp,
             fontWeight = FontWeight.Normal,
             fontFamily = Quicksand,
@@ -92,7 +93,7 @@ fun ForgotPasswordRequestStep(
             enabled = !uiState.isLoading,
             placeholder = {
                 Text(
-                    text = "Email hoặc số điện thoại",
+                    text = stringResource(R.string.auth_email),
                     fontFamily = Quicksand,
                     color = textSecondary,
                     fontSize = 15.sp
@@ -101,7 +102,7 @@ fun ForgotPasswordRequestStep(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Email,
-                    contentDescription = "Email",
+                    contentDescription = stringResource(R.string.auth_email),
                     tint = textPrimary
                 )
             },
@@ -138,7 +139,7 @@ fun ForgotPasswordRequestStep(
                 enabled = !uiState.isLoading,
                 placeholder = {
                     Text(
-                        text = "Mã xác nhận",
+                        text = stringResource(R.string.auth_reset_captcha),
                         fontFamily = Quicksand,
                         color = textSecondary,
                         fontSize = 15.sp
@@ -177,8 +178,8 @@ fun ForgotPasswordRequestStep(
 
         // Nút 3D "Gửi mã xác nhận ✈"
         Owla3DButton(
-            text = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
-                else "Gửi mã xác nhận  \u2708",
+            text = if (uiState.retrySeconds > 0L) retryWaitText(uiState.retrySeconds)
+                else stringResource(R.string.auth_reset_send_code),
             onClick = {
                 focusManager.clearFocus()
                 onSendCodeClick()

@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.core.ui.retryWaitText
 import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
@@ -66,7 +67,7 @@ fun ForgotPasswordResetStep(
     ) {
         // Tiêu đề Bước 3
         Text(
-            text = "Đặt lại mật khẩu mới",
+            text = stringResource(R.string.auth_reset_title),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Baloo2,
@@ -77,7 +78,7 @@ fun ForgotPasswordResetStep(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Tạo mật khẩu mới an toàn (tối thiểu 8 ký tự)\ncho tài khoản Owla English của bạn.",
+            text = stringResource(R.string.auth_reset_hint),
             fontSize = 14.sp,
             fontFamily = Quicksand,
             color = textSecondary,
@@ -95,7 +96,7 @@ fun ForgotPasswordResetStep(
             enabled = !uiState.isLoading,
             placeholder = {
                 Text(
-                    text = "Mật khẩu mới",
+                    text = stringResource(R.string.auth_new_password),
                     fontFamily = Quicksand,
                     color = textSecondary,
                     fontSize = 15.sp
@@ -104,7 +105,7 @@ fun ForgotPasswordResetStep(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Lock,
-                    contentDescription = "Mật khẩu mới",
+                    contentDescription = stringResource(R.string.auth_new_password),
                     tint = textPrimary
                 )
             },
@@ -114,7 +115,7 @@ fun ForgotPasswordResetStep(
                         painter = painterResource(
                             id = if (uiState.isPasswordVisible) R.drawable.ic_visibility else R.drawable.ic_visibility_off
                         ),
-                        contentDescription = if (uiState.isPasswordVisible) "Ẩn" else "Hiện",
+                        contentDescription = if (uiState.isPasswordVisible) stringResource(R.string.auth_hide_password) else stringResource(R.string.auth_show_password),
                         tint = textSecondary,
                         modifier = Modifier.size(22.dp)
                     )
@@ -149,7 +150,7 @@ fun ForgotPasswordResetStep(
             enabled = !uiState.isLoading,
             placeholder = {
                 Text(
-                    text = "Xác nhận mật khẩu mới",
+                    text = stringResource(R.string.auth_confirm_new_password),
                     fontFamily = Quicksand,
                     color = textSecondary,
                     fontSize = 15.sp
@@ -158,7 +159,7 @@ fun ForgotPasswordResetStep(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Lock,
-                    contentDescription = "Xác nhận mật khẩu mới",
+                    contentDescription = stringResource(R.string.auth_confirm_new_password),
                     tint = textPrimary
                 )
             },
@@ -168,7 +169,7 @@ fun ForgotPasswordResetStep(
                         painter = painterResource(
                             id = if (uiState.isConfirmPasswordVisible) R.drawable.ic_visibility else R.drawable.ic_visibility_off
                         ),
-                        contentDescription = if (uiState.isConfirmPasswordVisible) "Ẩn" else "Hiện",
+                        contentDescription = if (uiState.isConfirmPasswordVisible) stringResource(R.string.auth_hide_password) else stringResource(R.string.auth_show_password),
                         tint = textSecondary,
                         modifier = Modifier.size(22.dp)
                     )
@@ -200,8 +201,8 @@ fun ForgotPasswordResetStep(
 
         // Nút 3D "Đổi mật khẩu ➔"
         Owla3DButton(
-            text = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
-                else "Đổi mật khẩu  \u2794",
+            text = if (uiState.retrySeconds > 0L) retryWaitText(uiState.retrySeconds)
+                else stringResource(R.string.auth_reset_change_password),
             onClick = {
                 focusManager.clearFocus()
                 onResetPasswordClick()

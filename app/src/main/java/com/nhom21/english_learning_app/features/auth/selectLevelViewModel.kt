@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiErrorType
@@ -105,17 +106,17 @@ class SelectLevelViewModel @Inject constructor(
         }
     }
 
-    private fun errorMessage(type: ApiErrorType): String = when (type) {
-        ApiErrorType.UNAUTHORIZED -> "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
-        ApiErrorType.LEVEL_LOCKED -> "Trình độ này chưa được mở khóa. Vui lòng chọn trình độ khác."
-        ApiErrorType.FORBIDDEN -> "Bạn chưa có quyền chọn trình độ này."
-        ApiErrorType.NOT_FOUND -> "Không tìm thấy trình độ. Vui lòng tải lại danh sách."
-        ApiErrorType.VALIDATION_ERROR -> "Lựa chọn trình độ không hợp lệ. Vui lòng chọn lại và thử lại."
-        ApiErrorType.NETWORK -> "Không kết nối được máy chủ. Vui lòng thử lại."
-        else -> "Không thể hoàn tất yêu cầu. Vui lòng thử lại."
+    private fun errorMessage(type: ApiErrorType): Int = when (type) {
+        ApiErrorType.UNAUTHORIZED -> R.string.state_error_session
+        ApiErrorType.LEVEL_LOCKED -> R.string.auth_level_choose_another
+        ApiErrorType.FORBIDDEN -> R.string.auth_level_forbidden
+        ApiErrorType.NOT_FOUND -> R.string.auth_level_missing
+        ApiErrorType.VALIDATION_ERROR -> R.string.auth_level_invalid
+        ApiErrorType.NETWORK -> R.string.state_error_connection
+        else -> R.string.state_error_general
     }
 
     private companion object {
-        const val ERROR_CONFIRMATION = "Máy chủ chưa xác nhận trình độ đã chọn. Vui lòng thử lại."
+        val ERROR_CONFIRMATION = R.string.auth_level_confirmation
     }
 }

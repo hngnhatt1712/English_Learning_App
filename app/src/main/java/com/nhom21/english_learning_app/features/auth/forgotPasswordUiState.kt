@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import androidx.annotation.StringRes
 import com.nhom21.english_learning_app.core.ui.UiError
 
 /**
@@ -35,13 +36,20 @@ data class ForgotPasswordUiState(
     val isLoading: Boolean = false,
     val retrySeconds: Long = 0L,
     val responseError: UiError? = null,
-    val emailError: String? = null,
-    val captchaError: String? = null,
-    val otpError: String? = null,
-    val newPasswordError: String? = null,
-    val confirmPasswordError: String? = null,
-    val errorMessage: String? = null,
-    val successMessage: String? = null
+    @StringRes
+    val emailError: Int? = null,
+    @StringRes
+    val captchaError: Int? = null,
+    @StringRes
+    val otpError: Int? = null,
+    @StringRes
+    val newPasswordError: Int? = null,
+    @StringRes
+    val confirmPasswordError: Int? = null,
+    @StringRes
+    val errorMessage: Int? = null,
+    @StringRes
+    val successMessage: Int? = null
 ) {
     override fun toString(): String {
         return "ForgotPasswordUiState(" +

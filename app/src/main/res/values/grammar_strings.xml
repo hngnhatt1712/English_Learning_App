@@ -7,28 +7,24 @@
     <string name="grammar_all_levels">All</string>
     <string name="grammar_show_all">Show all levels</string>
     <string name="grammar_retry_levels">Couldn’t load levels. Try again</string>
-    <string name="grammar_loading">Loading grammar lessons…</string>
     <string name="grammar_empty">No grammar lessons yet</string>
     <string name="grammar_retry">Try again</string>
     <string name="grammar_network_error">Check your connection and try again.</string>
     <string name="grammar_level_locked">This level is locked. Choose another level.</string>
-    <string name="grammar_level_missing">This level is no longer available.</string>
-    <string name="grammar_forbidden">You don’t have access to these lessons.</string>
     <string name="grammar_session_expired">Sign in to keep learning.</string>
-    <string name="grammar_server_error">Couldn’t load grammar lessons. Please try again.</string>
     <string name="grammar_quiz_not_attempted">Quiz not taken yet</string>
     <string name="grammar_quiz_best_score">Best score: %1$s</string>
     <string name="grammar_level_locked_status">Locked</string>
     <string name="grammar_coming_soon">Coming soon</string>
     <string name="grammar_take_quiz">Take quiz</string>
     <string name="grammar_start_lesson">Start lesson</string>
-    <string name="grammar_detail_loading">Loading lesson…</string>
     <string name="grammar_detail_continue">Continue</string>
     <string name="grammar_detail_explanation">Explanation</string>
     <string name="grammar_detail_examples">Examples</string>
     <string name="grammar_detail_practice">Practice</string>
     <string name="grammar_detail_step_progress">Step %1$d of 3</string>
-    <string name="grammar_detail_step_announcement">%1$s, %2$s</string>
+    <!-- Accessibility punctuation for joining the existing localized content. -->
+    <string name="grammar_detail_step_announcement" translatable="false">%1$s, %2$s</string>
     <string name="grammar_detail_explanation_intro">Let’s explore this grammar rule with Owla!</string>
     <string name="grammar_detail_content_empty">This section has no content yet.</string>
     <string name="grammar_detail_practice_intro">Ready to practise?</string>
@@ -39,7 +35,6 @@
     <string name="grammar_detail_start_practice">Start</string>
     <string name="grammar_detail_forbidden">You don’t have access to this lesson.</string>
     <string name="grammar_detail_not_found">This lesson is no longer available.</string>
-    <string name="grammar_detail_error">Couldn’t load this lesson. Please try again.</string>
     <plurals name="grammar_detail_practice_count">
         <item quantity="one">%d practice question</item>
         <item quantity="other">%d practice questions</item>
@@ -53,8 +48,6 @@
     <string name="grammar_game_question">Question %1$d of %2$d</string>
     <string name="grammar_game_answer_error">Couldn’t check this answer. Try again.</string>
     <string name="grammar_game_invalid_answer">Check your answer and try again.</string>
-    <string name="grammar_practice_loading">Loading practice…</string>
-    <string name="grammar_practice_load_error">Couldn’t load practice. Try again.</string>
     <string name="grammar_practice_back_to_lesson">Back to lesson</string>
     <string name="grammar_practice_exit_title">Leave practice?</string>
     <string name="grammar_practice_exit_body">You can come back and practise this lesson any time.</string>
@@ -67,16 +60,13 @@
     <string name="grammar_game_leave">Leave</string>
     <string name="grammar_game_check">Check</string>
     <string name="grammar_quiz_game_title">Grammar Quiz</string>
-    <string name="grammar_quiz_loading">Loading quiz…</string>
     <string name="grammar_quiz_empty">This lesson has no quiz questions yet.</string>
-    <string name="grammar_quiz_load_error">Couldn’t load this quiz. Try again.</string>
     <string name="grammar_quiz_ready_count">%1$d of %2$d questions answered. Ready to submit?</string>
     <string name="grammar_quiz_submit">Submit quiz</string>
     <string name="grammar_quiz_submitting">Submitting quiz…</string>
     <string name="grammar_quiz_rejected">The quiz was rejected. Return to the list to continue.</string>
     <string name="grammar_quiz_unknown">Couldn’t confirm submission. This quiz may already be recorded.</string>
     <string name="grammar_quiz_back_to_list">Back to quiz list</string>
-    <string name="grammar_quiz_submitted">Quiz submitted</string>
     <string name="grammar_quiz_exit_title">Leave this quiz?</string>
     <string name="grammar_quiz_exit_body">Your answers in this quiz will be lost.</string>
     <string name="grammar_quiz_review">Review answers</string>

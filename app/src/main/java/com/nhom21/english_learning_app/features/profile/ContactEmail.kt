@@ -20,26 +20,26 @@ internal data class ContactDeviceInfo(
     val version: String,
     val device: String,
     val android: String,
-) {
-    fun lines() = listOf(
-        "Phiên bản app: $version",
-        "Thiết bị: $device",
-        "Android: $android",
-    )
-}
+)
+
+internal data class ContactEmailCopy(
+    val categories: Map<ContactCategory, String>,
+    val attachmentTitle: String,
+    val attachmentLines: List<String>,
+)
 
 internal data class ContactEmail(val recipient: String, val subject: String, val body: String)
 
 private val subjectWhitespace = Regex("[\\s\\p{Z}]+")
 
-internal fun buildContactEmail(draft: ContactDraft, info: ContactDeviceInfo): ContactEmail {
+internal fun buildContactEmail(draft: ContactDraft, copy: ContactEmailCopy): ContactEmail {
     val message = draft.body.trim()
-    val category = draft.category.label
+    val category = copy.categories.getValue(draft.category)
     val summary = message.replace(subjectWhitespace, " ").limitCodePoints(64).trimEnd().ifBlank { category }
     return ContactEmail(
         recipient = BuildConfig.ADMIN_EMAIL,
         subject = "[Owla][$category] $summary",
-        body = "$message\n\n---\nThông tin gửi kèm\n" + info.lines().joinToString("\n"),
+        body = "$message\n\n---\n${copy.attachmentTitle}\n" + copy.attachmentLines.joinToString("\n"),
     )
 }
 

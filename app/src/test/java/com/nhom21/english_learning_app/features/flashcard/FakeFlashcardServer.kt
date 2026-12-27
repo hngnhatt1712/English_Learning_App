@@ -38,8 +38,10 @@ internal class FakeFlashcardServer(vararg words: String, private val forgottenSt
     override suspend fun review(session: SessionSnapshot, page: Int, limit: Int): ApiResult<FlashcardPage<ReviewFlashcard>> {
         pages += page
         onReview(page)?.let { return ApiResult.Failure(it) }
-        val data = FlashcardPage(due.drop((page - 1) * limit).take(limit).map(::card),
-            due.size, page, limit, (due.size + limit - 1) / limit)
+        val items = due.drop((page - 1) * limit).take(limit).map { id ->
+            card(id).copy(lastReviewedAt = memories[id]?.lastReviewedAt)
+        }
+        val data = FlashcardPage(items, due.size, page, limit, (due.size + limit - 1) / limit)
         afterPage(page)
         return ApiResult.Success(data)
     }

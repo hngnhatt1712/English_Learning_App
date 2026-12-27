@@ -33,11 +33,11 @@ internal class ContactUsViewModel @Inject constructor(private val savedState: Sa
         draftState.value = updated
     }
 
-    fun beginOpening(info: ContactDeviceInfo): ContactEmail? {
+    fun beginOpening(copy: ContactEmailCopy): ContactEmail? {
         val current = draftState.value
         if (!current.canOpenEmail || openingEmail.value) return null
         savedState["openingEmail"] = true
-        return buildContactEmail(current, info)
+        return buildContactEmail(current, copy)
     }
 
     fun emailReturned() = finish(ContactOutcome.RETURNED_FROM_EMAIL)

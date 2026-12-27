@@ -9,6 +9,7 @@ import com.nhom21.english_learning_app.domain.model.FlashcardRating
 import com.nhom21.english_learning_app.domain.model.FlashcardWord
 import com.nhom21.english_learning_app.domain.model.MemoryLevel
 import com.nhom21.english_learning_app.domain.usecase.GetFlashcardReviewUseCase
+import com.nhom21.english_learning_app.domain.usecase.GetWordMemoryUseCase
 import com.nhom21.english_learning_app.domain.usecase.SubmitFlashcardRatingUseCase
 import com.nhom21.english_learning_app.features.flashcard.FakeFlashcardServer.Companion.Offline
 import com.nhom21.english_learning_app.features.flashcard.FakeFlashcardServer.Companion.word
@@ -320,7 +321,8 @@ class FlashcardLibraryViewModelTest {
     /** The real review screen state, reported the way FlashcardReviewRoute and AppNavHost do. */
     private fun TestScope.rateOnReviewScreen(vararg ratings: Pair<String, FlashcardRating>) {
         server.due.clear(); server.due += ratings.map { it.first }.distinct()
-        val review = FlashcardViewModel(tokens, GetFlashcardReviewUseCase(server), SubmitFlashcardRatingUseCase(server), 100)
+        val review = FlashcardViewModel(tokens, GetFlashcardReviewUseCase(server), SubmitFlashcardRatingUseCase(server),
+            GetWordMemoryUseCase(server), 100)
         advanceUntilIdle()
         for ((id, rating) in ratings) {
             assertEquals(id, review.uiState.value.phase.pass?.card?.vocabulary?.id)

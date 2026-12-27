@@ -114,7 +114,7 @@ fun OwlaBottomBar(
                         }
                     }
                     Text(
-                        text = tab.label,
+                        text = stringResource(tab.labelRes),
                         fontFamily = Baloo2,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 14.sp,
@@ -126,12 +126,12 @@ fun OwlaBottomBar(
     }
 }
 
-internal val MainTab.label: String
+internal val MainTab.labelRes: Int
     get() = when (this) {
-        MainTab.HOME -> "Home"
-        MainTab.LESSON -> "Lesson"
-        MainTab.PRACTICE -> "Practice"
-        MainTab.PROFILE -> "Profile"
+        MainTab.HOME -> R.string.nav_home
+        MainTab.LESSON -> R.string.nav_lesson
+        MainTab.PRACTICE -> R.string.nav_practice
+        MainTab.PROFILE -> R.string.nav_profile
     }
 
 internal val MainTab.iconRes: Int

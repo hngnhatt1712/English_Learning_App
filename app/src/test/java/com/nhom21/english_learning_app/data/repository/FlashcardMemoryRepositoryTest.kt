@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.Call
 import okhttp3.EventListener
+import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -59,6 +60,8 @@ class FlashcardMemoryRepositoryTest {
     private val tokens = TokenManager(InMemoryPreferencesDataStore())
     private val sessionEvents = SessionEvents()
     private val cancelledCalls = AtomicInteger()
+    private val ratingReadTimeoutMillis = AtomicInteger(10_000)
+    private lateinit var client: OkHttpClient
     private lateinit var repository: FlashcardRepositoryImpl
     private lateinit var getMemory: GetWordMemoryUseCase
     private lateinit var simulate: SimulateMemoryUseCase
@@ -75,12 +78,16 @@ class FlashcardMemoryRepositoryTest {
         server.start()
         val parser = ApiErrorParser(FsrsFixtures.json)
         val local = server.url("/")
-        val client = NetworkModule.provideOkHttpClient(
+        client = NetworkModule.provideOkHttpClient(
             AuthInterceptor(tokens, sessionEvents, parser), HttpLoggingInterceptor(),
         ).newBuilder()
             .addInterceptor { chain ->
                 val url = chain.request().url.newBuilder().scheme(local.scheme).host(local.host).port(local.port).build()
-                chain.proceed(chain.request().newBuilder().url(url).build())
+                val request = chain.request().newBuilder().url(url).build()
+                val timed = if (request.method == "POST") {
+                    chain.withReadTimeout(ratingReadTimeoutMillis.get(), TimeUnit.MILLISECONDS)
+                } else chain
+                timed.proceed(request)
             }
             .eventListener(object : EventListener() {
                 override fun canceled(call: Call) { cancelledCalls.incrementAndGet() }
@@ -191,7 +198,7 @@ class FlashcardMemoryRepositoryTest {
         for ((name, call) in calls) {
             val failure = call(session).failure()
             assertEquals(name, ApiErrorType.NETWORK, failure.type)
-            assertEquals(name, TransportIssue.CONNECTION, failure.transportIssue)
+            assertEquals(name, TransportIssue.PRE_CONNECTION, failure.transportIssue)
         }
     }
 
@@ -315,6 +322,40 @@ class FlashcardMemoryRepositoryTest {
             assertNull("$name $case was sent again", server.takeRequest(200, TimeUnit.MILLISECONDS))
             assertEquals("$name $case", before + 1, server.requestCount)
         }
+    }
+
+    @Test
+    fun ratingAfterServerClosesTheIdleConnectionUsesANewConnection() = runTest {
+        val session = login("token-a")
+        server.enqueue(fixture("memory-reviewed").setSocketPolicy(SocketPolicy.DISCONNECT_AT_END))
+        getMemory(session, WORD_ID).success()
+        assertEquals(0, takeRequest().sequenceNumber)
+        // The pool measures real time. A fresh connection is required for this one-shot POST.
+        Thread.sleep(4_000)
+        assertEquals(0, client.connectionPool.idleConnectionCount())
+        server.enqueue(error(500, "internal-error"))
+
+        assertEquals(500, repository.rate(session, WORD_ID, FlashcardRating.GOOD).failure().httpStatus)
+
+        val rating = takeRequest()
+        assertEquals("POST", rating.method)
+        assertEquals(0, rating.sequenceNumber)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun ratingTimesOutWithoutResendingAndCanBeFollowedByAMemoryRead() = runTest {
+        val session = login("token-a")
+        ratingReadTimeoutMillis.set(250)
+        server.enqueue(MockResponse().setHeadersDelay(1, TimeUnit.SECONDS).setBody("{}"))
+        server.enqueue(fixture("memory-reviewed"))
+
+        assertEquals(TransportIssue.TIMEOUT, repository.rate(session, WORD_ID, FlashcardRating.HARD).failure().transportIssue)
+        assertEquals(WORD_ID, getMemory(session, WORD_ID).success().vocabularyId)
+
+        assertEquals("POST", takeRequest().method)
+        assertEquals("GET", takeRequest().method)
+        assertEquals(2, server.requestCount)
     }
 
     private class Screen(

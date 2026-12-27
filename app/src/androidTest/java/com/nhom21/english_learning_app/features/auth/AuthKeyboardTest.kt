@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.R
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -29,7 +31,7 @@ class AuthKeyboardTest {
         input(1).assertIsFocused().performImeAction()
         input(1).assertIsNotFocused()
         compose.runOnIdle { assertEquals(0, submits) }
-        compose.onNodeWithText("ĐĂNG NHẬP").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(resource(R.string.auth_login)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -62,22 +64,22 @@ class AuthKeyboardTest {
         input(3).assertIsFocused().performImeAction()
         input(3).assertIsNotFocused()
         compose.runOnIdle { assertEquals(0, submits) }
-        compose.onNodeWithText("Đăng ký →").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(resource(R.string.auth_signup_cta)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun recoveryRequestNextFocusesCaptchaAndDoneLeavesSubmitToButton() {
-        recovery(ForgotPasswordStep.REQUEST_CODE, fieldCount = 2, submitLabel = "Gửi mã xác nhận")
+        recovery(ForgotPasswordStep.REQUEST_CODE, fieldCount = 2, submitLabel = resource(R.string.auth_reset_send_code))
     }
 
     @Test
     fun recoveryVerifyDoneDoesNotSubmitAnIncompleteCode() {
-        recovery(ForgotPasswordStep.VERIFY_OTP, fieldCount = 1, submitLabel = "Xác nhận mã OTP")
+        recovery(ForgotPasswordStep.VERIFY_OTP, fieldCount = 1, submitLabel = resource(R.string.auth_reset_confirm_otp))
     }
 
     @Test
     fun recoveryResetNextFocusesConfirmationAndInvalidDoneDoesNotSubmit() {
-        recovery(ForgotPasswordStep.RESET_PASSWORD, fieldCount = 2, submitLabel = "Đổi mật khẩu")
+        recovery(ForgotPasswordStep.RESET_PASSWORD, fieldCount = 2, submitLabel = resource(R.string.auth_reset_change_password))
     }
 
     private fun recovery(step: ForgotPasswordStep, fieldCount: Int, submitLabel: String) {
@@ -100,6 +102,8 @@ class AuthKeyboardTest {
         compose.runOnIdle { assertEquals(0, submits) }
         compose.onNodeWithText(submitLabel, substring = true).performScrollTo().assertIsDisplayed()
     }
+
+    private fun resource(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     private fun input(index: Int) = compose.onAllNodes(hasSetTextAction())[index]
 }

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="round_repair_title">Cùng sửa lỗi nhé</string>
-    <string name="round_repair_progress">Đã sửa %1$d/%2$d lỗi</string>
-    <string name="round_repair_try_again">Thử lại nhé</string>
-    <string name="round_repair_invalid">Chưa thể tải phần sửa lỗi. Bạn vẫn có thể xem kết quả đã lưu.</string>
+    <string name="round_repair_title">Let\'s fix those mistakes</string>
+    <plurals name="round_repair_progress">
+        <item quantity="one">Fixed %1$d/%2$d mistake</item>
+        <item quantity="other">Fixed %1$d/%2$d mistakes</item>
+    </plurals>
+    <string name="round_repair_try_again">Try again</string>
+    <string name="round_repair_invalid">Couldn\'t load the practice. You can still see your saved result.</string>
 </resources>

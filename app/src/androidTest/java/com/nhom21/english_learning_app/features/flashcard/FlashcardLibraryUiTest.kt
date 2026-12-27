@@ -62,6 +62,7 @@ import com.nhom21.english_learning_app.domain.model.MemoryLevel
 import com.nhom21.english_learning_app.domain.model.MemoryStrength
 import com.nhom21.english_learning_app.domain.model.VocabularyStatus
 import com.nhom21.english_learning_app.ui.theme.English_Learning_AppTheme
+import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.OwlaType
 import com.nhom21.english_learning_app.ui.theme.PracticePalette
 import com.nhom21.english_learning_app.ui.theme.practiceColors
@@ -136,6 +137,55 @@ class FlashcardLibraryUiTest {
             val fill = PracticePalette.SuccessShadow.toArgb()
             val filled = (0 until (200 * density).toInt()).count { image.getPixel(it, image.height / 2) == fill } / density
             assertEquals("$percent%", percent * 2f, filled, 2f)
+        }
+    }
+
+    @Test
+    fun fsrsSampleBarsMatchTheirTokensAndWidthsInBothThemes() {
+        val samples = listOf(
+            MemoryDisplay.Level(MemoryStrength.STRONG, 100),
+            MemoryDisplay.Level(MemoryStrength.STRONG, 94),
+            MemoryDisplay.Level(MemoryStrength.FAIR, 89),
+            MemoryDisplay.Level(MemoryStrength.FAIR, 86),
+            MemoryDisplay.Level(MemoryStrength.FADING, 65),
+        )
+        var dark by mutableStateOf(false)
+        compose.setContent {
+            Configured(Setup(412, 1f, dark, "vi")) {
+                Column(Modifier.background(practiceColors().surface).padding(12.dp).testTag("samples"),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    samples.forEach { display ->
+                        MemoryMeter(display, Modifier.testTag("sample-${display.percent}"), DpSize(200.dp, 20.dp))
+                    }
+                    MemoryMeter(MemoryDisplay.ReviewToday)
+                    MemoryMeter(MemoryDisplay.NotReviewed)
+                }
+            }
+        }
+        for (isDark in listOf(false, true)) {
+            compose.runOnIdle { dark = isDark }
+            val strong = if (isDark) PracticePalette.SuccessFace else PracticePalette.SuccessShadow
+            val fading = if (isDark) OwlaColors.DangerBase else OwlaColors.DangerShadow
+            val colors = listOf(strong, strong, OwlaColors.SecondaryBase, OwlaColors.SecondaryBase, fading)
+            samples.zip(colors).forEach { (display, token) ->
+                val percent = requireNotNull(display.percent)
+                val node = compose.onNodeWithTag("sample-$percent").assertIsDisplayed()
+                val density = node.fetchSemanticsNode().layoutInfo.density.density
+                val bitmap = node.captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+                val barWidth = (200 * density).toInt()
+                val y = (10 * density).toInt()
+                val center = barWidth / 3
+                assertEquals("dark=$isDark percent=$percent", token.toArgb(), bitmap.getPixel(center, y))
+                // Measure the whole painted segment, including the light-theme outline and edge antialiasing.
+                val background = bitmap.getPixel(barWidth + 1, y)
+                val start = (center downTo 0).firstOrNull { bitmap.getPixel(it, y) == background }?.plus(1) ?: 0
+                val end = (center until barWidth).firstOrNull { bitmap.getPixel(it, y) == background } ?: barWidth
+                assertEquals("dark=$isDark percent=$percent", percent.toFloat(), 100f * (end - start) / barWidth, 1f)
+            }
+            compose.onNodeWithContentDescription("Cần ôn lại hôm nay").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Chưa ôn").assertIsDisplayed()
+            save("and06-memory-${if (isDark) "dark" else "light"}",
+                compose.onNodeWithTag("samples").captureToImage().asAndroidBitmap())
         }
     }
 

@@ -19,7 +19,7 @@ Làm đúng thứ tự:
    ```
 
    Lệnh thứ hai phải in `e7b31f5c9a48`. Bước này chỉ thêm cột và bảng, không sửa lịch ôn đang có.
-5. Khởi động lại server: `.venv\Scripts\python.exe -m uvicorn app.main:app`.
+5. Khởi động lại server: `.venv\Scripts\python.exe -m uvicorn app.main:app --timeout-keep-alive 75`.
 6. Mở kho Flashcard bằng tài khoản đã có từ. `/health` trả 200 **chưa** đủ, xem ngay dưới đây.
 
 **Nếu quên bước 4:** server vẫn khởi động, `/health`, Home và Progress vẫn chạy, nhưng Flashcard trả `500 internal-error` với mọi người đã có từ trong kho. Kho trống vẫn trả 200, nên đừng thử bằng tài khoản mới. Log server có `UndefinedColumn: column user_vocabulary_progress.stability does not exist`. Chạy bước 4 rồi khởi động lại là hết, không mất dữ liệu.
@@ -78,8 +78,34 @@ Kiểm tra xong thì đổi tên database trong `DATABASE_URL` thành `owla_rest
 | Mức nhớ là `null` ở **mọi** từ | Server đang chạy `sm2` |
 | Mức nhớ là `null` ở **một vài** từ, log có `unusable review state` | Dữ liệu của riêng thẻ đó không nhất quán. Các từ khác không bị ảnh hưởng. Báo người phụ trách kèm mã từ (`vocabulary`) trong log, không tự sửa |
 | Vừa bấm Quên mà từ vẫn trong hàng đợi | Đúng thiết kế: từ được ôn lại trong hôm nay |
+| Chấm thẻ báo chưa rõ kết quả | Đối chiếu POST, `review_logs` và lần đọc trạng thái của đúng từ theo mục 5 |
 | Từ cũ đột nhiên có khoảng ôn khác hẳn sau một lần chấm | Đúng thiết kế: thẻ SM-2 vừa được quy đổi sang FSRS |
 | Chỉ chấm thẻ bị 500, xem thì bình thường | Giờ của máy chủ. Server từ chối khi giờ hiện tại nhỏ hơn lần ôn trước |
 | Ngày ôn lệch một ngày | Ngày tính theo `Asia/Ho_Chi_Minh`, đến hạn lúc 00:00 giờ Việt Nam |
 
 Khi báo lỗi, gửi `traceId` trong response và đoạn log cùng mã. Không gửi file `.env`, token hay bản sao lưu.
+
+## 5. Chấm thẻ báo chưa rõ kết quả
+
+1. Ghi giờ bấm, thời gian chờ, phiên bản app và loại exception ở bản debug. Ghi `X-Request-Id` hoặc `traceId` nếu có. Trong lúc đối chiếu, giữ nguyên thẻ để tránh trộn với lượt kế tiếp.
+2. Tìm `POST /api/v1/flashcards/review` trong log truy cập và đếm `review_logs` theo cả user, từ và cửa sổ thời gian của lần bấm. Lấy mốc trước và sau khi xử lý. Đối chiếu thời điểm `lastReviewedAt` của thẻ trong hàng đợi với `GET /api/v1/flashcards/{vocabularyId}/memory`.
+3. Nếu Android chưa xác minh được, kiểm tra kết nối rồi dùng **Kiểm tra lại**. Nút này đọc trạng thái của từ. Khi server xác nhận lượt đã lưu, app tự sang thẻ tiếp theo, kể cả khi lượt Quên vẫn đến hạn.
+
+| Quan sát | Hướng kiểm tra |
+|---|---|
+| Server chưa thấy POST và không có log ôn mới | DNS, đường mạng và kết nối HTTP. Tái hiện với nhiều khoảng nghỉ trước khi bấm |
+| Có POST trả 2xx và thêm đúng một log ôn | Đường trả phản hồi, lỗi đọc JSON và thời điểm GET xác minh |
+| Có POST trả 5xx và không thêm log ôn | Exception trong server theo trace ID. Kiểm migration, kết nối DB và thời gian chờ khóa theo log |
+| POST trả 2xx muộn, sau khi client hết thời gian chờ | Đối chiếu thời gian request và commit. Android đọc lại một lần nếu lần đọc đầu thấy thời điểm cũ |
+
+Khi kiểm tra giả thuyết kết nối rảnh, giữ nguyên thiết bị và đường mạng, đo cùng các khoảng chờ trên hai tiến trình dev có `--timeout-keep-alive 5` và `--timeout-keep-alive 75`. Ghi cả lỗi POST, số log ôn và kết nối có được dùng lại. Đây là tham số đối chứng cho phép đo. Chính sách gửi POST của Android vẫn chỉ cho phép một lần cho mỗi lần bấm.
+
+### Cấu hình khi chạy dev và triển khai
+
+Giữ `--timeout-keep-alive 75` trong lệnh Uvicorn khi chạy dev và trong lệnh khởi động của dịch vụ triển khai. Giữ nguyên các tham số host, port và worker của môi trường. Ví dụ cho tiến trình chạy trong container:
+
+```sh
+python -m uvicorn app.main:app --host 0.0.0.0 --timeout-keep-alive 75
+```
+
+Android thu hồi kết nối rảnh sau 3 giây, sớm hơn cả mặc định 5 giây của Uvicorn trên máy dev chưa cập nhật. Phép đo 5 giây với pool mặc định của OkHttp đã gặp `SocketException` khi dùng lại kết nối tại mốc 6 giây. Một lần bấm chỉ gửi một POST kể cả khi đường truyền ngắt.

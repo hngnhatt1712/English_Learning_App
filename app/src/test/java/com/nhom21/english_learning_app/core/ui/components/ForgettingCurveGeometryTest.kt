@@ -11,6 +11,56 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ForgettingCurveGeometryTest {
+    @Test
+    fun anEmptySimulationOverlayHasTheSameGeometryAsWordMemory() {
+        val points = listOf(listOf(MemoryCurvePoint(0, 1.0), MemoryCurvePoint(15, 0.62)))
+        val today = ChartToday(2, 0.9, "Today")
+        val due = ChartDue(4, "Due")
+        fun geometry(overlay: SimulationChartMarks? = null) = forgettingCurveGeometry(
+            points, 0.9, today, due, 260f, ChartMetrics(180f, 8f, 8f, 12f),
+            { "$it%" }, { TextSize(it.length * 8f, 20f) }, simulation = overlay,
+        )
+        assertEquals(geometry(), geometry(SimulationChartMarks(emptyList(), ChartDue(16, null), null, "Both")))
+    }
+
+    @Test
+    fun simulationMarksGroupReviewsAndMergeOrOmitSchedulesByDay() {
+        val reviews = listOf(ChartReview(0, false), ChartReview(0, true), ChartReview(14, false))
+        fun geometry(fsrs: Int, sm2: Int?) = requireNotNull(forgettingCurveGeometry(
+            listOf(listOf(MemoryCurvePoint(0, 1.0), MemoryCurvePoint(20, 0.6))),
+            0.9, null, null, 260f, ChartMetrics(180f, 8f, 8f, 12f),
+            { "$it%" }, { TextSize(it.length * 8f, 20f) },
+            SimulationChartMarks(reviews, ChartDue(fsrs, "FSRS"), sm2?.let { ChartDue(it, "SM-2") }, "Both"),
+        ))
+        val together = geometry(14, 14)
+        assertEquals(ScheduleMark.BOTH, together.schedules.single().kind)
+        assertEquals("Both", together.schedules.single().mark.label?.text)
+        assertEquals(together.reviews.last().x, together.schedules.single().mark.x, 0.01f)
+        assertEquals("2", together.reviews.first().count?.text)
+        assertTrue(together.reviews.first().forgotten)
+        assertFalse(together.reviews.last().forgotten)
+        val close = geometry(14, 15).schedules.mapNotNull { it.mark.label?.box }
+        assertFalse(close[0].overlaps(close[1]))
+        assertEquals(listOf(ScheduleMark.FSRS), geometry(0, 42).schedules.map { it.kind })
+        assertEquals(listOf(ScheduleMark.FSRS), geometry(0, null).schedules.map { it.kind })
+        assertTrue(geometry(21, 42).schedules.isEmpty())
+    }
+
+    @Test
+    fun denseReviewCountsAndTicksDoNotOverlap() {
+        val reviews = (0..9).flatMap { listOf(ChartReview(it, false), ChartReview(it, true)) }
+        val g = requireNotNull(forgettingCurveGeometry(
+            listOf(listOf(MemoryCurvePoint(0, 1.0), MemoryCurvePoint(365, 0.6))),
+            0.9, null, null, 260f, ChartMetrics(180f, 8f, 8f, 12f),
+            { "$it%" }, { TextSize(it.length * 12f, 30f) },
+            SimulationChartMarks(reviews, ChartDue(120, "FSRS"), ChartDue(128, "SM-2"), "Both"),
+        ))
+        val counts = g.reviews.mapNotNull { it.count?.box }
+        assertEquals(10, counts.size)
+        counts.forEachIndexed { index, box -> counts.drop(index + 1).forEach { assertFalse(box.overlaps(it)) } }
+        assertTrue(counts.all { it.bottom < g.dayTicks.first().box.top })
+    }
+
     // region Vertical axis
 
     @Test

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lesson_best_score">Điểm tốt nhất: %1$s%%</string>
+    <string name="lesson_attempts">Số lượt đã nộp: %1$d</string>
+    <string name="result_round_complete">Hoàn thành vòng!</string>
+    <string name="result_quiz_complete">Hoàn thành bài kiểm tra!</string>
+    <string name="result_keep_trying">Cố lên nhé!</string>
+    <string name="result_required_percent">Cần đạt %1$d%% để mở phần tiếp theo</string>
+    <string name="result_accuracy">Độ chính xác</string>
+    <string name="result_streak">Chuỗi ngày học</string>
+    <string name="result_stars">Sao</string>
+    <string name="result_correct">Câu đúng</string>
+    <string name="result_review_answers">Xem lại đáp án</string>
+    <string name="result_accuracy_spoken">Chính xác %1$s phần trăm</string>
+    <string name="result_accuracy_unknown">Chưa có tỉ lệ chính xác</string>
+    <plurals name="result_streak_spoken">
+        <item quantity="other">Chuỗi ngày học %1$d ngày</item>
+    </plurals>
+    <string name="result_streak_unknown">Chưa tải được chuỗi ngày học</string>
+    <string name="result_stars_spoken">Đạt %1$d trên %2$d sao</string>
+    <string name="result_correct_spoken">Đúng %1$d trên %2$d câu</string>
+</resources>

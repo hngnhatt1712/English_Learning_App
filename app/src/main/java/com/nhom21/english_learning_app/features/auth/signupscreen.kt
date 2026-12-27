@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.auth
 
+import com.nhom21.english_learning_app.core.ui.retryWaitText
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -60,7 +61,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -131,7 +131,7 @@ fun SignUpScreen(
 
                 Image(
                     painter = painterResource(id = R.drawable.ic_owla),
-                    contentDescription = "Mascot Owla",
+                    contentDescription = stringResource(R.string.auth_mascot),
                     modifier = Modifier.size(100.dp)
                 )
             }
@@ -145,7 +145,7 @@ fun SignUpScreen(
                 enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 6 }
             ) {
                 Text(
-                    text = "Tạo tài khoản mới",
+                    text = stringResource(R.string.auth_signup_title),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = Baloo2,
@@ -157,7 +157,7 @@ fun SignUpScreen(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Bắt đầu hành trình chinh phục tiếng Anh\ncùng Owla English!",
+                text = stringResource(R.string.auth_signup_intro),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 fontFamily = Quicksand,
@@ -175,7 +175,7 @@ fun SignUpScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        text = "Tên đăng nhập",
+                        text = stringResource(R.string.auth_username),
                         fontFamily = Quicksand,
                         color = textSecondary,
                         fontSize = 15.sp
@@ -184,7 +184,7 @@ fun SignUpScreen(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Person,
-                        contentDescription = "Tên đăng nhập",
+                        contentDescription = stringResource(R.string.auth_username),
                         tint = OwlaColors.PrimaryBase
                     )
                 },
@@ -194,7 +194,7 @@ fun SignUpScreen(
                     {
                         Text(
                             text = uiState.responseError?.fieldMessages?.get("username")?.let { stringResource(it) }
-                                ?: uiState.usernameError,
+                                ?: stringResource(uiState.usernameError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -219,7 +219,7 @@ fun SignUpScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        text = "Email",
+                        text = stringResource(R.string.auth_email),
                         fontFamily = Quicksand,
                         color = textSecondary,
                         fontSize = 15.sp
@@ -228,7 +228,7 @@ fun SignUpScreen(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Email,
-                        contentDescription = "Email",
+                        contentDescription = stringResource(R.string.auth_email),
                         tint = OwlaColors.PrimaryBase
                     )
                 },
@@ -238,7 +238,7 @@ fun SignUpScreen(
                     {
                         Text(
                             text = uiState.responseError?.fieldMessages?.get("email")?.let { stringResource(it) }
-                                ?: uiState.emailError,
+                                ?: stringResource(uiState.emailError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -263,7 +263,7 @@ fun SignUpScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        text = "Mật khẩu",
+                        text = stringResource(R.string.auth_password),
                         fontFamily = Quicksand,
                         color = textSecondary,
                         fontSize = 15.sp
@@ -272,7 +272,7 @@ fun SignUpScreen(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Lock,
-                        contentDescription = "Mật khẩu",
+                        contentDescription = stringResource(R.string.auth_password),
                         tint = OwlaColors.PrimaryBase
                     )
                 },
@@ -282,7 +282,7 @@ fun SignUpScreen(
                             painter = painterResource(
                                 id = if (uiState.isPasswordVisible) R.drawable.ic_visibility else R.drawable.ic_visibility_off
                             ),
-                            contentDescription = if (uiState.isPasswordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
+                            contentDescription = if (uiState.isPasswordVisible) stringResource(R.string.auth_hide_password) else stringResource(R.string.auth_show_password),
                             tint = if (uiState.isPasswordVisible) OwlaColors.PrimaryBase else textSecondary,
                             modifier = Modifier.size(22.dp)
                         )
@@ -294,7 +294,7 @@ fun SignUpScreen(
                     {
                         Text(
                             text = uiState.responseError?.fieldMessages?.get("password")?.let { stringResource(it) }
-                                ?: uiState.passwordError,
+                                ?: stringResource(uiState.passwordError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -320,7 +320,7 @@ fun SignUpScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        text = "Xác nhận mật khẩu",
+                        text = stringResource(R.string.auth_confirm_password),
                         fontFamily = Quicksand,
                         color = textSecondary,
                         fontSize = 15.sp
@@ -329,7 +329,7 @@ fun SignUpScreen(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Lock,
-                        contentDescription = "Xác nhận mật khẩu",
+                        contentDescription = stringResource(R.string.auth_confirm_password),
                         tint = OwlaColors.PrimaryBase
                     )
                 },
@@ -339,7 +339,7 @@ fun SignUpScreen(
                             painter = painterResource(
                                 id = if (uiState.isConfirmPasswordVisible) R.drawable.ic_visibility else R.drawable.ic_visibility_off
                             ),
-                            contentDescription = if (uiState.isConfirmPasswordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
+                            contentDescription = if (uiState.isConfirmPasswordVisible) stringResource(R.string.auth_hide_password) else stringResource(R.string.auth_show_password),
                             tint = if (uiState.isConfirmPasswordVisible) OwlaColors.PrimaryBase else textSecondary,
                             modifier = Modifier.size(22.dp)
                         )
@@ -350,7 +350,7 @@ fun SignUpScreen(
                 supportingText = if (uiState.confirmPasswordError != null) {
                     {
                         Text(
-                            text = uiState.confirmPasswordError,
+                            text = stringResource(uiState.confirmPasswordError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
                             color = OwlaColors.DangerBase
@@ -386,17 +386,17 @@ fun SignUpScreen(
                     )
                 )
 
+                val terms = stringResource(R.string.auth_terms_of_use)
+                val privacy = stringResource(R.string.auth_privacy_policy)
+                val agreement = stringResource(R.string.auth_terms_text, terms, privacy)
                 Text(
                     text = buildAnnotatedString {
-                        append("Tôi đồng ý với ")
-                        withStyle(SpanStyle(color = OwlaColors.AccentBase, fontWeight = FontWeight.SemiBold)) {
-                            append("Điều khoản sử dụng")
+                        append(agreement)
+                        val emphasis = SpanStyle(color = OwlaColors.AccentBase, fontWeight = FontWeight.SemiBold)
+                        for (phrase in listOf(terms, privacy)) {
+                            val start = agreement.indexOf(phrase)
+                            if (start >= 0) addStyle(emphasis, start, start + phrase.length)
                         }
-                        append(" và ")
-                        withStyle(SpanStyle(color = OwlaColors.AccentBase, fontWeight = FontWeight.SemiBold)) {
-                            append("Chính sách bảo mật")
-                        }
-                        append(".")
                     },
                     fontSize = 13.sp,
                     fontFamily = Quicksand,
@@ -407,8 +407,8 @@ fun SignUpScreen(
 
             // 9. Thông báo lỗi
             val displayError = uiState.generalError?.let { original ->
-                uiState.responseError?.let { stringResource(it.message) } ?: original
-            } ?: uiState.errorMessage
+                uiState.responseError?.let { stringResource(it.message) } ?: stringResource(original)
+            } ?: uiState.errorMessage?.let { stringResource(it) }
             AnimatedVisibility(
                 visible = displayError != null,
                 enter = fadeIn(),
@@ -431,8 +431,8 @@ fun SignUpScreen(
 
             // 10. Nút Đăng ký 3D
             Owla3DButton(
-                text = if (uiState.retrySeconds > 0L) stringResource(R.string.state_retry_wait, uiState.retrySeconds)
-                    else "Đăng ký →",
+                text = if (uiState.retrySeconds > 0L) retryWaitText(uiState.retrySeconds)
+                    else stringResource(R.string.auth_signup_cta),
                 onClick = {
                     focusManager.clearFocus()
                     onRegisterClick()
@@ -452,13 +452,13 @@ fun SignUpScreen(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Đã có tài khoản? ",
+                    text = stringResource(R.string.auth_signup_has_account) + " ",
                     fontSize = 15.sp,
                     fontFamily = Quicksand,
                     color = textSecondary
                 )
                 Text(
-                    text = "Đăng nhập",
+                    text = stringResource(R.string.auth_login),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = Quicksand,
@@ -517,7 +517,7 @@ fun SignUpScreenErrorPreview() {
             password = "123",
             confirmPassword = "1234",
             isTermsAccepted = true,
-            errorMessage = "Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại!"
+            errorMessage = R.string.signup_error_confirm_mismatch
         )
     )
 }

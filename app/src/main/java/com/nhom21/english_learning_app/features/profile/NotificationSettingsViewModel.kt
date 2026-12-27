@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.profile
 
+import com.nhom21.english_learning_app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiErrorParser
@@ -26,12 +27,12 @@ import retrofit2.HttpException
 
 internal sealed interface NotificationSettingsState {
     data object Loading : NotificationSettingsState
-    data class Error(val message: String) : NotificationSettingsState
+    data class Error(val message: Int) : NotificationSettingsState
     data class Ready(
         val settings: NotificationSettingsDto,
         val saving: Boolean = false,
         val saved: Boolean = false,
-        val saveError: String? = null,
+        val saveError: Int? = null,
     ) : NotificationSettingsState
 }
 
@@ -138,7 +139,7 @@ internal class NotificationSettingsViewModel @Inject constructor(
         }
     }
 
-    fun dismissSaveError(message: String) {
+    fun dismissSaveError(message: Int) {
         val ready = mutableState.value as? NotificationSettingsState.Ready ?: return
         if (ready.saveError == message) mutableState.value = ready.copy(saveError = null)
     }
@@ -161,9 +162,9 @@ internal class NotificationSettingsViewModel @Inject constructor(
         Result()
     }
 
-    private fun errorText(error: ApiErrorType, saving: Boolean): String = when {
-        error == ApiErrorType.NETWORK -> "Không có kết nối. Kiểm tra mạng rồi thử lại."
-        saving -> "Chưa lưu được cài đặt. Bạn có thể thử lại."
-        else -> "Chưa tải được cài đặt thông báo."
+    private fun errorText(error: ApiErrorType, saving: Boolean): Int = when {
+        error == ApiErrorType.NETWORK -> R.string.state_error_connection
+        saving -> R.string.profile_save_error
+        else -> R.string.profile_settings_load_failed
     }
 }

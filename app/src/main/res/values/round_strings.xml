@@ -1,48 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="round_close">Close round</string>
-    <string name="round_loading">Loading...</string>
+    <string name="round_loading">Loading…</string>
     <string name="round_get_ready">Get ready to learn.</string>
     <string name="round_title">Round 1</string>
-    <string name="round_learn_words">Học từ vựng</string>
-    <string name="round_words_progress">%1$d/%2$d từ</string>
-    <string name="round_skip">Bỏ qua</string>
-    <string name="round_add">Thêm vào Flashcard</string>
-    <string name="round_added">Đã có</string>
-    <string name="round_swipe_hint">Vuốt trái để bỏ qua. Vuốt phải để thêm.</string>
-    <string name="round_feedback_add_pending">Đang thêm vào Flashcard</string>
-    <string name="round_feedback_added">Đã thêm vào Flashcard</string>
-    <string name="round_feedback_skipped">Đã bỏ qua</string>
-    <string name="round_feedback_kept">Từ vẫn có trong Flashcard</string>
-    <string name="round_undo">Hoàn tác</string>
-    <string name="round_audio_play">Nghe phát âm</string>
-    <string name="round_audio_playing">Đang phát âm thanh</string>
-    <string name="round_audio_loading">Đang tải âm thanh…</string>
-    <string name="round_audio_unavailable">Chưa có âm thanh.</string>
-    <string name="round_audio_error">Không phát được âm thanh. Hãy thử lại.</string>
-    <string name="round_image_unavailable">Không tải được hình.</string>
-    <string name="round_done">Đã học hết thẻ!</string>
-    <string name="round_finish">Hoàn thành</string>
-    <string name="round_saving">Đang lưu…</string>
-    <string name="round_error">Chưa lưu được. Hãy thử lại.</string>
-    <string name="round_network_error">Mất kết nối. Kiểm tra mạng rồi thử lại.</string>
-    <string name="round_incomplete_error">Chưa tìm được thẻ còn thiếu. Hãy thử lại.</string>
-    <string name="round_locked">Vòng này đang khóa.</string>
-    <string name="round_retry">Thử lại</string>
-    <string name="round_empty">Chưa có từ vựng.</string>
-    <string name="round_back_to_lesson">Về bài học</string>
+    <string name="round_learn_words">Learn words</string>
+    <string name="round_words_progress">%1$d/%2$d words</string>
+    <string name="round_skip">Skip</string>
+    <string name="round_add">Add to Flashcards</string>
+    <string name="round_added">Added</string>
+    <string name="round_swipe_hint">Swipe left: skip. Right: add.</string>
+    <string name="round_feedback_add_pending">Adding to Flashcards</string>
+    <string name="round_feedback_added">Added to Flashcards</string>
+    <string name="round_feedback_skipped">Skipped</string>
+    <string name="round_feedback_kept">This word is still in Flashcards</string>
+    <string name="round_undo">Undo</string>
+    <string name="round_audio_play">Play pronunciation</string>
+    <string name="round_audio_playing">Playing audio</string>
+    <string name="round_audio_loading">Loading audio…</string>
+    <string name="round_audio_unavailable">Audio unavailable.</string>
+    <string name="round_audio_error">Couldn\'t play audio. Try again.</string>
+    <string name="round_image_unavailable">Couldn\'t load the picture.</string>
+    <string name="round_done">You studied all the cards!</string>
+    <string name="round_finish">Finish</string>
+    <string name="round_saving">Saving…</string>
+    <string name="round_error">Couldn\'t save. Try again.</string>
+    <string name="round_network_error">No connection. Check your connection and try again.</string>
+    <string name="round_incomplete_error">Couldn\'t find the remaining cards. Try again.</string>
+    <string name="round_locked">This round is still locked.</string>
+    <string name="round_retry">Try again</string>
+    <string name="round_empty">No words yet.</string>
+    <string name="round_back_to_lesson">Back to Lesson</string>
     <string name="round_result_stars">%1$d of 3 stars</string>
-    <string name="round_leave_title">Thoát bài này?</string>
-    <string name="round_keep_learning">Ở lại</string>
-    <string name="round_leave">Thoát</string>
-    <string name="round_leave_default">Tiến độ round hiện tại sẽ không được lưu</string>
-    <string name="round_pos_noun">n</string>
-    <string name="round_pos_verb">v</string>
-    <string name="round_pos_adjective">adj</string>
-    <string name="round_pos_adverb">adv</string>
-    <string name="round_pos_pronoun">pron</string>
-    <string name="round_pos_preposition">prep</string>
-    <string name="round_pos_conjunction">conj</string>
-    <string name="round_pos_interjection">interj</string>
-    <string name="round_pos_phrase">phr</string>
+    <string name="round_leave_title">Leave this lesson?</string>
+    <string name="round_keep_learning">Keep learning</string>
+    <string name="round_leave">Leave</string>
+    <string name="round_leave_default">Your progress for this round won\'t be saved.</string>
+    <!-- English parts-of-speech abbreviations used as learning content. -->
+    <string name="round_pos_noun" translatable="false">n</string>
+    <!-- English parts-of-speech abbreviations used as learning content. -->
+    <string name="round_pos_verb" translatable="false">v</string>
+    <!-- English parts-of-speech abbreviations used as learning content. -->
+    <string name="round_pos_adjective" translatable="false">adj</string>
+    <!-- English parts-of-speech abbreviations used as learning content. -->
+    <string name="round_pos_adverb" translatable="false">adv</string>
+    <!-- English parts-of-speech abbreviations used as learning content. -->
+    <string name="round_pos_pronoun" translatable="false">pron</string>
+    <!-- English parts-of-speech abbreviations used as learning content. -->
+    <string name="round_pos_preposition" translatable="false">prep</string>
+    <!-- English parts-of-speech abbreviations used as learning content. -->
+    <string name="round_pos_conjunction" translatable="false">conj</string>
+    <!-- English parts-of-speech abbreviations used as learning content. -->
+    <string name="round_pos_interjection" translatable="false">interj</string>
+    <!-- English parts-of-speech abbreviations used as learning content. -->
+    <string name="round_pos_phrase" translatable="false">phr</string>
 </resources>

@@ -2,11 +2,6 @@
 <resources>
     <string name="progress_back">Quay lại</string>
     <string name="progress_title">Tiến độ học tập</string>
-    <string name="progress_loading">Đang tải tiến độ</string>
-    <string name="progress_network">Kiểm tra kết nối rồi thử lại nhé.</string>
-    <string name="progress_load_error">Chưa tải được tiến độ học tập.</string>
-    <string name="progress_retry">Thử lại</string>
-    <string name="progress_refresh_error">Chưa thể cập nhật. Bạn vẫn có thể xem dữ liệu đã tải.</string>
     <string name="progress_refresh">Cập nhật</string>
     <string name="progress_overview_tab">Tổng quan</string>
     <string name="progress_practice_tab">Luyện tập</string>
@@ -46,8 +41,6 @@
     <string name="progress_status_unlocked">Đã mở khóa</string>
     <string name="progress_status_locked">Chưa mở khóa</string>
     <string name="progress_status_unknown">Chưa rõ trạng thái</string>
-    <string name="progress_pair">%1$d / %2$d</string>
-    <string name="progress_date_time">%1$s · %2$s</string>
     <plurals name="progress_streak_days">
         <item quantity="other">%d ngày liên tiếp</item>
     </plurals>

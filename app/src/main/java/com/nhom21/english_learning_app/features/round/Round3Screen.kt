@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.round
 
+import androidx.compose.ui.res.pluralStringResource
 import com.nhom21.english_learning_app.core.feedback.FeedbackEffect
 import com.nhom21.english_learning_app.core.feedback.FeedbackEvent
 
@@ -254,7 +255,7 @@ private fun MatchingBoard(
             if (finalReview) {
                 val completed = state.completedPairsBefore + state.pairs.size
                 val caption = if (state.isRepair) {
-                    stringResource(R.string.round_repair_progress, completed, state.totalQuestions)
+                    pluralStringResource(R.plurals.round_repair_progress, state.totalQuestions, completed, state.totalQuestions)
                 } else null
                 Round5Header(
                     state.number, state.questionCount, state.runStars, onExit, caption,
@@ -336,7 +337,7 @@ private fun MatchingBoard(
                     style = matchingTextStyle(13, 650), color = hintColor,
                 )
                 Text(
-                    stringResource(R.string.round3_pair_count, state.pairs.size, question.left.size),
+                    pluralStringResource(R.plurals.round3_pair_count, question.left.size, state.pairs.size, question.left.size),
                     style = matchingTextStyle(13, 650), color = colors.muted,
                 )
             }

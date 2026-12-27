@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.profile
 
+import com.nhom21.english_learning_app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,33 +57,34 @@ internal fun AppearanceSettingsScreen(
     val saving by viewModel.isSaving.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val colors = roundColors()
-    LaunchedEffect(viewModel, snackbar) {
+    val saveError = stringResource(R.string.profile_save_error)
+    LaunchedEffect(viewModel, snackbar, saveError) {
         viewModel.saveErrors.collect {
-            snackbar.showSnackbar("Chưa lưu được cài đặt. Bạn thử lại nhé.")
+            snackbar.showSnackbar(saveError)
         }
     }
-    ProfileSettingsFrame("Giao diện & âm thanh", onBack, snackbar) {
+    ProfileSettingsFrame(stringResource(R.string.profile_appearance_title), onBack, snackbar) {
         val current = settings
         if (current == null) {
             LoadingSkeleton(Modifier.fillMaxWidth(), shimmer = true) {
                 repeat(5) { SkeletonBlock(60.dp, Modifier.fillMaxWidth(), 16.dp) }
             }
         } else {
-            Text("Giao diện", Modifier.semantics { heading() }, style = OwlaType.h2, color = colors.ink)
+            Text(stringResource(R.string.profile_appearance), Modifier.semantics { heading() }, style = OwlaType.h2, color = colors.ink)
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeChoice("Sáng", Icons.Filled.LightMode, current.themeMode == ThemeMode.LIGHT, !saving) {
+                ThemeChoice(stringResource(R.string.profile_theme_light), Icons.Filled.LightMode, current.themeMode == ThemeMode.LIGHT, !saving) {
                     viewModel.selectTheme(ThemeMode.LIGHT)
                 }
-                ThemeChoice("Tối", Icons.Filled.DarkMode, current.themeMode == ThemeMode.DARK, !saving) {
+                ThemeChoice(stringResource(R.string.profile_theme_dark), Icons.Filled.DarkMode, current.themeMode == ThemeMode.DARK, !saving) {
                     viewModel.selectTheme(ThemeMode.DARK)
                 }
-                ThemeChoice("Theo hệ thống", Icons.Filled.BrightnessAuto, current.themeMode == ThemeMode.SYSTEM, !saving) {
+                ThemeChoice(stringResource(R.string.profile_theme_system), Icons.Filled.BrightnessAuto, current.themeMode == ThemeMode.SYSTEM, !saving) {
                     viewModel.selectTheme(ThemeMode.SYSTEM)
                 }
             }
-            Text("Phản hồi", Modifier.semantics { heading() }, style = OwlaType.h2, color = colors.ink)
-            PreferenceSwitch("Âm thanh", "Phát âm báo khi học.", current.soundEnabled, !saving, viewModel::setSound)
-            PreferenceSwitch("Rung", "Rung nhẹ khi tương tác.", current.hapticEnabled, !saving, viewModel::setHaptics)
+            Text(stringResource(R.string.profile_feedback), Modifier.semantics { heading() }, style = OwlaType.h2, color = colors.ink)
+            PreferenceSwitch(stringResource(R.string.profile_sound), stringResource(R.string.profile_sound_hint), current.soundEnabled, !saving, viewModel::setSound)
+            PreferenceSwitch(stringResource(R.string.profile_vibration), stringResource(R.string.profile_vibration_hint), current.hapticEnabled, !saving, viewModel::setHaptics)
         }
     }
 }

@@ -5,7 +5,6 @@
     <string name="memory_fading">Sắp quên</string>
     <string name="memory_fair">Tạm nhớ</string>
     <string name="memory_strong">Nhớ chắc</string>
-    <string name="memory_level_percent">%1$s · %2$d%%</string>
     <string name="memory_level_percent_spoken">%1$s, %2$d phần trăm</string>
 
     <!-- Word memory screen -->
@@ -14,7 +13,6 @@
     <string name="memory_open">Xem trí nhớ của từ</string>
     <string name="memory_title">Trí nhớ của từ</string>
     <string name="memory_loading">Đang tải trí nhớ của từ…</string>
-    <string name="memory_percent">%1$d%%</string>
     <string name="memory_guess">Owla đoán bạn còn nhớ từ này %1$s</string>
     <string name="memory_guess_due">Owla đoán bạn còn nhớ từ này %1$s. Ôn lại một chút để nhớ lâu hơn nhé!</string>
     <string name="memory_guess_review_today">Ôn lại từ này hôm nay để nhớ lâu hơn nhé!</string>
@@ -64,7 +62,6 @@
     </plurals>
     <string name="memory_stability_short_hint" formatted="false">Chưa tới 1 ngày, khả năng nhớ đã giảm còn khoảng 90%.</string>
     <string name="memory_difficulty">Độ khó</string>
-    <string name="memory_difficulty_value">%1$s/10</string>
     <string name="memory_difficulty_hint">Số càng cao, từ càng khó với bạn.</string>
     <string name="memory_history">Lịch sử ôn</string>
     <string name="memory_history_empty">Chưa có lượt ôn nào được ghi lại.</string>

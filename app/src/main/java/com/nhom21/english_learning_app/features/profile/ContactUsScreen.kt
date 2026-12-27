@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.features.profile
 
+import com.nhom21.english_learning_app.R
+import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -84,20 +86,33 @@ internal fun ContactUsScreen(
             android = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
         )
     }
+    val categories = ContactCategory.entries.associateWith { stringResource(it.labelRes) }
+    val emailCopy = ContactEmailCopy(
+        categories = categories,
+        attachmentTitle = stringResource(R.string.profile_contact_attached),
+        attachmentLines = listOf(
+            stringResource(R.string.profile_contact_version, info.version),
+            stringResource(R.string.profile_contact_device, info.device),
+            stringResource(R.string.profile_contact_android, info.android),
+        ),
+    )
     val emailLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.emailReturned()
     }
 
-    LaunchedEffect(viewModel, lifecycle, snackbar, context) {
+    val openedMessage = stringResource(R.string.profile_contact_opened)
+    val emailLabel = stringResource(R.string.profile_contact_email_label)
+    val addressCopiedMessage = stringResource(R.string.profile_contact_email_missing, BuildConfig.ADMIN_EMAIL)
+    LaunchedEffect(viewModel, lifecycle, snackbar, context, openedMessage, emailLabel, addressCopiedMessage) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.outcome.collect { outcome ->
                 val message = when (outcome) {
-                    ContactOutcome.RETURNED_FROM_EMAIL -> "Đã mở ứng dụng email. Nhấn Gửi để hoàn tất."
+                    ContactOutcome.RETURNED_FROM_EMAIL -> openedMessage
                     ContactOutcome.COPY_ADDRESS -> {
                         val recipient = BuildConfig.ADMIN_EMAIL
                         context.getSystemService(ClipboardManager::class.java)
-                            .setPrimaryClip(ClipData.newPlainText("Địa chỉ email Owla", recipient))
-                        "Chưa có ứng dụng email. Đã sao chép $recipient."
+                            .setPrimaryClip(ClipData.newPlainText(emailLabel, recipient))
+                        addressCopiedMessage
                     }
                 }
                 snackbar.showSnackbar(message)
@@ -105,21 +120,21 @@ internal fun ContactUsScreen(
         }
     }
 
-    ProfileSettingsFrame("Liên hệ", onBack, snackbar) {
+    ProfileSettingsFrame(stringResource(R.string.profile_contact), onBack, snackbar) {
         Text(
-            "Ứng dụng email sẽ mở bản nháp. Bạn bấm Gửi trong ứng dụng đó để hoàn tất.",
+            stringResource(R.string.profile_contact_intro),
             style = OwlaType.body,
             color = colors.ink,
         )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Loại phản hồi", Modifier.semantics { heading() }, style = OwlaType.h2, color = colors.ink)
+            Text(stringResource(R.string.profile_contact_type), Modifier.semantics { heading() }, style = OwlaType.h2, color = colors.ink)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ContactCategory.entries.forEach { category ->
                     val selected = draft.category == category
                     FilterChip(
                         selected = selected,
                         onClick = { viewModel.selectCategory(category) },
-                        label = { Text(category.label, style = OwlaType.body) },
+                        label = { Text(categories.getValue(category), style = OwlaType.body) },
                         enabled = !opening,
                         leadingIcon = if (selected) {
                             { Icon(Icons.Filled.Check, contentDescription = null) }
@@ -142,7 +157,7 @@ internal fun ContactUsScreen(
             value = draft.body,
             onValueChange = viewModel::updateBody,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Nội dung") },
+            label = { Text(stringResource(R.string.profile_contact_body)) },
             supportingText = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Text("${draft.characterCount}/${ContactDraft.MaxCharacters}", style = OwlaType.caption.copy(fontSize = 14.sp))
@@ -173,10 +188,10 @@ internal fun ContactUsScreen(
             }),
         )
 
-        ContactInfo(info)
+        ContactInfo(emailCopy)
 
         Owla3DButton(
-            text = "Mở email",
+            text = stringResource(R.string.profile_contact_open_email),
             enabled = draft.canOpenEmail && !opening,
             isLoading = opening,
             height = 56.dp,
@@ -184,7 +199,7 @@ internal fun ContactUsScreen(
             textColor = colors.primaryLabel,
             labelStyle = OwlaType.button.copy(fontSize = 18.sp, lineHeight = 24.sp),
             onClick = openEmail@{
-                val email = viewModel.beginOpening(info) ?: return@openEmail
+                val email = viewModel.beginOpening(emailCopy) ?: return@openEmail
                 focus.clearFocus()
                 keyboard?.hide()
                 val intent = email.toIntent()
@@ -202,9 +217,10 @@ internal fun ContactUsScreen(
 }
 
 @Composable
-private fun ContactInfo(info: ContactDeviceInfo) {
+private fun ContactInfo(copy: ContactEmailCopy) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val colors = roundColors()
+    val description = stringResource(if (expanded) R.string.profile_contact_expanded else R.string.profile_contact_collapsed)
     val shape = RoundedCornerShape(20.dp)
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -216,12 +232,12 @@ private fun ContactInfo(info: ContactDeviceInfo) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
                     .clickable(role = Role.Button) { expanded = !expanded }
-                    .semantics { stateDescription = if (expanded) "Đã mở rộng" else "Đã thu gọn" }
+                    .semantics { stateDescription = description }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Thông tin gửi kèm", Modifier.weight(1f), style = OwlaType.body, color = colors.ink)
+                Text(copy.attachmentTitle, Modifier.weight(1f), style = OwlaType.body, color = colors.ink)
                 Icon(
                     if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                     contentDescription = null,
@@ -233,7 +249,7 @@ private fun ContactInfo(info: ContactDeviceInfo) {
                     Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    info.lines().forEach { Text(it, style = OwlaType.caption.copy(fontSize = 14.sp), color = colors.ink) }
+                    copy.attachmentLines.forEach { Text(it, style = OwlaType.caption.copy(fontSize = 14.sp), color = colors.ink) }
                 }
             }
         }

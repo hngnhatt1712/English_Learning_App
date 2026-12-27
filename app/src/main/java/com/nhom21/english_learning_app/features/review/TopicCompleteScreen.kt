@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.review
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.Text
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -54,7 +55,7 @@ internal fun TopicCompleteScreen(
         }
         topicStars?.let { Round5Fact(stringResource(R.string.round5_topic_stars, it), highlight = true) }
         CompletionDataFacts(data, onRetryData)
-        repaired?.let { Round5Fact(stringResource(R.string.round_repair_progress, it.count, it.total)) }
+        repaired?.let { Round5Fact(pluralStringResource(R.plurals.round_repair_progress, it.total, it.count, it.total)) }
     }
 }
 

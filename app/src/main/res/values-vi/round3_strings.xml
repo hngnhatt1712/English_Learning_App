@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="round3_header">Vòng 3 · Ghép cặp</string>
+    <string name="round3_topic">Vòng 3 · %1$s</string>
+    <string name="round3_close">Thoát Vòng 3</string>
+    <string name="round3_title">Ghép từ với nghĩa</string>
+    <string name="round3_picture_title">Ghép từ với hình</string>
+    <string name="round3_board_hint">Chọn một từ, sau đó chọn nghĩa tương ứng.</string>
+    <string name="round3_picture_hint">Chọn một từ, sau đó chọn hình tương ứng.</string>
+    <string name="round3_mixed_hint">Chọn một từ, sau đó chọn nghĩa hoặc hình tương ứng.</string>
+    <string name="round3_words">Từ tiếng Anh</string>
+    <string name="round3_meanings">Nghĩa tiếng Việt</string>
+    <string name="round3_images">Hình ảnh</string>
+    <string name="round3_meanings_and_images">Nghĩa và hình ảnh</string>
+    <plurals name="round3_pair_count">
+        <item quantity="other">%1$d/%2$d cặp</item>
+    </plurals>
+    <string name="round3_select_pair">Chọn từ ở cột trái.</string>
+    <string name="round3_select_meaning">Chọn nghĩa ở cột phải.</string>
+    <string name="round3_select_image">Chọn hình ở cột phải.</string>
+    <string name="round3_wrong">Cặp này chưa khớp. Thử lại nhé!</string>
+    <string name="round3_all_matched">Bạn đã ghép đủ các cặp.</string>
+    <string name="round3_check_network">Mất kết nối. Chọn lại cặp.</string>
+    <string name="round3_check_failed">Chưa kiểm tra được. Chọn lại cặp.</string>
+    <string name="round3_loading_body">Đang tải câu hỏi Vòng 3</string>
+    <string name="round3_load_error">Lỗi tải bài</string>
+    <string name="round3_load_error_body">Chưa tải được câu hỏi.</string>
+    <string name="round3_submitting">Đang nộp bài</string>
+    <string name="round3_submitting_body">Đang gửi kết quả ghép cặp.</string>
+    <string name="round3_submit_error">Lỗi nộp bài</string>
+    <string name="round3_submit_error_body">Câu trả lời đã được giữ lại.</string>
+    <string name="round3_submit_retry">Gửi lại</string>
+    <string name="round3_continue">Tiếp tục</string>
+    <string name="round3_submit">Nộp bài</string>
+    <string name="round3_transition">Đang chuyển câu…</string>
+    <string name="round3_transition_hint">Đang mở câu tiếp theo.</string>
+    <plurals name="round3_repair_intro">
+        <item quantity="other">Cùng sửa %1$d lỗi nhé!</item>
+    </plurals>
+    <string name="round3_repair_title">Ghép lại từ đã sai</string>
+    <string name="round3_repair_number">Sửa lỗi %1$d/%2$d</string>
+    <string name="round3_repair_hint">Điểm lượt làm chính được giữ nguyên.</string>
+    <string name="round3_start_repair">Bắt đầu</string>
+    <string name="round3_leave_repair">Dừng sửa lỗi?</string>
+    <string name="round3_leave_repair_body">Bạn có thể xem điểm của lượt làm chính ngay bây giờ.</string>
+    <string name="round3_exit_body">Tiến độ của lượt này sẽ mất khi bạn thoát.</string>
+    <string name="round3_view_result">Xem kết quả</string>
+    <string name="round3_repair_action">Sửa lỗi</string>
+</resources>

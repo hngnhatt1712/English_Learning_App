@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | **v1.7.5 — User chốt F1–F10 (FSRS-6) ngày 2026-12-22, G1–G4 và H1–H3 ngày 2026-12-23, H2 mới và I1–I2 ngày 2026-12-24, xem §1.3.** Phần đánh dấu 🚧 là thiết kế đã chốt nhưng **chưa triển khai**; backend FSRS không còn phần nào như vậy, chỉ còn DTO và màn hình Android (§11.5). Từ FSRS-BE-04, `POST /flashcards/review` chạy FSRS-6 và quay về SM-2 được bằng `SRS_ALGORITHM` (§9.4.7). Từ FSRS-BE-05, API trả mức nhớ, khoảng ôn lại và chi tiết trí nhớ của từ. Từ FSRS-BE-06, có API mô phỏng. Chưa có Git PR/approve/merge cho v1.6.0 đến v1.7.4 (§12).<br>**Nền v1.5.4 — đã review kỹ thuật và chốt nội dung Sprint 10 ngày 2026-12-06 theo ủy quyền trực tiếp của User ở S10-BE-13.** Canonical health là GET /health tại root; /api/v1 dành cho nghiệp vụ. Receipt tại docs/backend/sprint-10-be13-review-runtime.md. Không gán phê duyệt của Backend/Android teammate, không tuyên bố Git PR đã mở/approve/merge. Quy trình Git ở §12 chưa được thực hiện. §16.6 và changelog cũ là lịch sử. |
+| **Trạng thái** | **v1.7.6 — User chốt F1–F10 (FSRS-6) ngày 2026-12-22, G1–G4 và H1–H3 ngày 2026-12-23, H2 mới và I1–I2 ngày 2026-12-24, xem §1.3.** Phần đánh dấu 🚧 là thiết kế đã chốt nhưng **chưa triển khai**; backend FSRS không còn phần nào như vậy, chỉ còn DTO và màn hình Android (§11.5). Từ FSRS-BE-04, `POST /flashcards/review` chạy FSRS-6 và quay về SM-2 được bằng `SRS_ALGORITHM` (§9.4.7). Từ FSRS-BE-05, API trả mức nhớ, khoảng ôn lại và chi tiết trí nhớ của từ. Từ FSRS-BE-06, có API mô phỏng. Chưa có Git PR/approve/merge cho v1.6.0 đến v1.7.6 (§12).<br>**Nền v1.5.4 — đã review kỹ thuật và chốt nội dung Sprint 10 ngày 2026-12-06 theo ủy quyền trực tiếp của User ở S10-BE-13.** Canonical health là GET /health tại root; /api/v1 dành cho nghiệp vụ. Receipt tại docs/backend/sprint-10-be13-review-runtime.md. Không gán phê duyệt của Backend/Android teammate, không tuyên bố Git PR đã mở/approve/merge. Quy trình Git ở §12 chưa được thực hiện. §16.6 và changelog cũ là lịch sử. |
 | **Owner** | Project Leader (merge thay đổi sau khi cả Backend Dev và Android Dev review) |
 | **Áp dụng cho** | Backend (FastAPI + Pydantic v2 + SQLAlchemy) · Android (Kotlin + Retrofit + Kotlin Serialization) |
 
@@ -2239,6 +2239,17 @@ DTO mới dùng đúng tên ở §6.11, nullable theo §7.7. Riêng `Sm2Simulate
 | Phiên ôn sau khi bấm Quên | Thẻ `again` vẫn đến hạn trên server. `FlashcardViewModel` hiện nạp trước cả hàng đợi và cho mỗi thẻ chấm đúng một lần, nên hết lượt **chưa chắc** đã hết thẻ. Hết lượt thì gọi lại `GET /flashcards/review`: `total > 0` ⇒ cho ôn tiếp, `total = 0` ⇒ màn hoàn thành. Không tự chèn lại thẻ cũ vì `intervalPreview` của nó đã lỗi thời |
 | `easeFactor` | Giữ trong DTO, không hiển thị |
 
+**Xác minh lượt ôn khi mất phản hồi (FSRS-AND-06).** Nếu Android chưa thể kết luận kết quả của `POST /flashcards/review`, khóa bốn nút và tự gọi `GET /flashcards/{vocabularyId}/memory` cho đúng thẻ. So thời điểm `lastReviewedAt` với giá trị của thẻ trước khi gửi.
+
+| Kết quả xác minh | Hành vi Android |
+|---|---|
+| Thời điểm mới hơn, hoặc từ `null` thành một thời điểm hợp lệ | Tính lượt theo nút vừa bấm và sang thẻ kế tiếp. Áp dụng cả khi thẻ `again` vẫn đến hạn. Khi hết lượt hiện tại, kiểm tra hàng đợi như thường lệ |
+| Cùng thời điểm hoặc cả hai giá trị là `null` | Giữ đúng thẻ và mặt đáp án, mở bốn nút và báo lượt chưa lưu. Nếu POST hết thời gian chờ, đợi thêm một nhịp ngắn rồi đọc lại trước khi mở nút |
+| `404 not-found` cho từ đã bị gỡ khỏi kho | Bỏ qua thẻ, giữ tiến độ của các lượt còn lại |
+| Không đọc được hoặc thời điểm thiếu nhất quán | Giữ thẻ, cho kiểm tra lại bằng GET hoặc về kho từ |
+
+Lỗi chắc chắn chưa mở được kết nối cho phép bé chọn lại ngay. Lỗi 5xx và phản hồi 2xx không đọc được vẫn cần xác minh. Android chỉ gửi POST khi bé bấm nút và bỏ kết quả xác minh khi thoát màn hoặc đổi tài khoản. Hai lần đọc vẫn có thể bỏ sót lượt đến quá muộn hoặc chịu ảnh hưởng của một lượt khác từ thiết bị cùng tài khoản. FSRS-P1-B cần mã lượt do client gửi để server nhận diện từng lần chấm.
+
 **Chuỗi khoảng ôn.** `n` là số ngày server trả. Ngôn ngữ theo thiết bị: màn ôn và kho từ đã có đủ tiếng Anh (`values/`) và tiếng Việt (`values-vi/`), nên chuỗi mới phải thêm ở cả hai.
 
 | `n` | Tiếng Việt | Tiếng Anh |
@@ -2630,6 +2641,7 @@ OR (algorithm = 'sm2' AND stability_after IS NULL
 
 | Phiên bản | Ngày | Thay đổi | Người duyệt |
 |---|---|---|---|
+| 1.7.6 | 2026-12-27 | **FSRS-AND-06 (chỉ tài liệu):** §11.5 mô tả cách Android kiểm tra `lastReviewedAt` của thẻ khi kết quả chấm chưa rõ. Giữ nguyên endpoint, field, schema, thuật toán và `error.type`. | User yêu cầu ở FSRS-AND-06. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |
 | 1.7.5 | 2026-12-26 | **Sao tạm và nội dung Vocabulary Quiz:** §9.1 cho phép Android hiển thị sao tạm trong lượt đang làm, tính từ kết quả `check` của server; kết quả submit vẫn là cuối cùng. §8.2 quy ước `prompt` của Vocabulary Quiz chỉ chứa nội dung, `fill_blank` chứa bản dịch tiếng Việt của cả câu; cập nhật ví dụ §7.6. Không đổi endpoint, field, kiểu dữ liệu, cách chấm, migration hay `error.type`. | User chốt phương án sao tạm ngày 2026-12-26. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |
 | 1.7.4 | 2026-12-25 | **FSRS-AND-03 (chỉ tài liệu):** sửa câu về ngôn ngữ ở §11.5 vì màn ôn và kho từ Flashcard đã có tiếng Việt. Không đổi endpoint, field, công thức hay `error.type`. | User yêu cầu ở FSRS-AND-03. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |
 | 1.7.3 | 2026-12-25 | **FSRS-BE-08 (chỉ tài liệu):** đối chiếu mục 16 với database dev. Thêm `users.auth_version`; sửa lý do của `users.password_changed_at` cho khớp §4.1; ghi đúng cách bảo đảm duy nhất của `device_tokens` và `user_round_progress`; liệt kê sáu bảng đã có mà mục 16 chưa nêu. Ghi rõ backend FSRS không còn phần 🚧. Không đổi endpoint, field, công thức, migration hay `error.type`. | User yêu cầu bổ sung `auth_version` và đối chiếu mục 16 ở FSRS-BE-08. *Chờ Backend Dev + Android Dev review theo §12; chưa merge* |

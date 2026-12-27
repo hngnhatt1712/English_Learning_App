@@ -25,9 +25,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.os.ConfigurationCompat
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.os.ConfigurationCompat
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.domain.model.GrammarLessonSummary
@@ -115,7 +115,7 @@ internal fun GrammarLessonCard(
 @Composable
 private fun grammarScoreLabel(score: Double?): String {
     if (score == null) return stringResource(R.string.grammar_quiz_not_attempted)
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ENGLISH
     val formatter = remember(locale) {
         NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 }
     }

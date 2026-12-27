@@ -1,5 +1,6 @@
 package com.nhom21.english_learning_app.features.profile
 
+import com.nhom21.english_learning_app.R
 import androidx.lifecycle.viewModelScope
 import com.nhom21.english_learning_app.core.network.ApiResponse
 import com.nhom21.english_learning_app.core.network.ApiResult
@@ -212,7 +213,7 @@ class ProfileViewModelChangePasswordTest {
         assertNull(state.newPasswordError)
         assertNull(state.confirmPasswordError)
         assertNull(state.passwordError)
-        assertEquals("Đã đổi mật khẩu thành công!", state.snackbarMessage)
+        assertEquals(R.string.password_changed, state.snackbarMessage)
         assertFalse(state.isSaving)
     }
 
@@ -398,8 +399,7 @@ class ProfileViewModelChangePasswordTest {
         assertFalse(state.isSaving)
         assertTrue(state.showChangePasswordDialog)
         assertNotNull(state.passwordError)
-        assertEquals(PasswordPolicy.ERROR_UNKNOWN, state.passwordError)
-        assertFalse(state.passwordError!!.contains("Sensitive"))
+        assertEquals(R.string.state_error_general, state.passwordError)
         assertNull(state.snackbarMessage)
     }
 
@@ -594,7 +594,7 @@ class ProfileViewModelChangePasswordTest {
         advanceUntilIdle()
 
         assertEquals("another_user", viewModel.uiState.value.editUsernameInput)
-        assertEquals("Tên người dùng đã được sử dụng.", viewModel.uiState.value.editUsernameError)
+        assertEquals(R.string.state_error_username_taken, viewModel.uiState.value.editUsernameError)
         assertNull(viewModel.uiState.value.editProfileError)
         viewModel.onUsernameInputChange("different_user")
         assertNull(viewModel.uiState.value.editUsernameError)

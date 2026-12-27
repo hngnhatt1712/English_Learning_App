@@ -609,8 +609,6 @@ class ForgotPasswordViewModelTest {
         var state = viewModel.uiState.value
         assertFalse(state.isLoading)
         assertEquals(ForgotPasswordViewModel.ERROR_GENERAL, state.errorMessage)
-        assertFalse(state.errorMessage!!.contains("Database"))
-        assertFalse(state.errorMessage!!.contains("10.0.0.12"))
 
         // Step 2 unexpected exception
         fakeRepository.requestResetOtpAction = null
@@ -625,7 +623,6 @@ class ForgotPasswordViewModelTest {
         state = viewModel.uiState.value
         assertFalse(state.isLoading)
         assertEquals(ForgotPasswordViewModel.ERROR_GENERAL, state.errorMessage)
-        assertFalse(state.errorMessage!!.contains("Secret"))
 
         // Step 3 unexpected exception
         fakeRepository.verifyResetOtpAction = null
@@ -641,7 +638,6 @@ class ForgotPasswordViewModelTest {
         state = viewModel.uiState.value
         assertFalse(state.isLoading)
         assertEquals(ForgotPasswordViewModel.ERROR_GENERAL, state.errorMessage)
-        assertFalse(state.errorMessage!!.contains("NullPointerException"))
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.nhom21.english_learning_app.core.ui.components
 
+import com.nhom21.english_learning_app.R
+import androidx.compose.ui.res.stringResource
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -46,7 +48,9 @@ fun TopicProgress(
     val progress by animateFloatAsState(target, tween(200), label = "topicProgress")
     val safeTotal = roundsTotal.coerceAtLeast(0)
     val safeMaxStars = maxStars.coerceAtLeast(0)
-    val description = "Đã hoàn thành $safeCompleted trên $safeTotal Round, $safeStars trên $safeMaxStars sao"
+    val description = stringResource(
+        R.string.topic_progress_description, safeCompleted, safeTotal, safeStars, safeMaxStars,
+    )
 
     Column(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
@@ -54,7 +58,7 @@ fun TopicProgress(
     ) {
         if (style == TopicProgressStyle.Full) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("$safeCompleted/$safeTotal Round", style = OwlaType.caption)
+                Text(stringResource(R.string.topic_progress_rounds, safeCompleted, safeTotal), style = OwlaType.caption)
                 Text("★ $safeStars/$safeMaxStars", style = OwlaType.caption)
             }
         }
@@ -70,7 +74,7 @@ fun TopicProgress(
             }
         }
         if (style == TopicProgressStyle.Compact) {
-            Text("$safeCompleted/$safeTotal Round · ★ $safeStars/$safeMaxStars", style = OwlaType.caption)
+            Text(stringResource(R.string.topic_progress_total, safeCompleted, safeTotal, safeStars, safeMaxStars), style = OwlaType.caption)
         }
     }
 }

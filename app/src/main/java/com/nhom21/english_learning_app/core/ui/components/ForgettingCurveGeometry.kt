@@ -27,6 +27,19 @@ internal data class ChartMark(val x: Float, val label: ChartText?)
 /** Fixed distances in pixels. */
 internal data class ChartMetrics(val plotHeight: Float, val dotRadius: Float, val axisGap: Float, val labelGap: Float)
 
+internal data class ChartReview(val day: Int, val forgotten: Boolean)
+
+internal data class SimulationChartMarks(
+    val reviews: List<ChartReview>,
+    val fsrs: ChartDue,
+    val sm2: ChartDue?,
+    val combinedLabel: String,
+)
+
+internal enum class ScheduleMark { FSRS, SM2, BOTH }
+internal data class PositionedSchedule(val kind: ScheduleMark, val mark: ChartMark)
+internal data class PositionedReview(val x: Float, val forgotten: Boolean, val count: ChartText?)
+
 internal data class ChartGeometry(
     val plot: ChartBox,
     val height: Float,
@@ -38,6 +51,8 @@ internal data class ChartGeometry(
     val due: ChartMark?,
     val today: ChartMark?,
     val todayDot: ChartPoint?,
+    val schedules: List<PositionedSchedule> = emptyList(),
+    val reviews: List<PositionedReview> = emptyList(),
 )
 
 /** A line needs two usable points. */
@@ -121,6 +136,7 @@ internal fun forgettingCurveGeometry(
     metrics: ChartMetrics,
     percentLabel: (Int) -> String,
     measure: (String) -> TextSize,
+    simulation: SimulationChartMarks? = null,
 ): ChartGeometry? {
     if (!hasForgettingCurve(segments)) return null
     val points = segments.flatten()
@@ -141,11 +157,17 @@ internal fun forgettingCurveGeometry(
     val (dueBox, todayBox) = placeMarkLabels(width, metrics.labelGap,
         visibleDue?.let { x(it.day) } ?: 0f, visibleDue?.label?.let(measure),
         visibleToday?.let { x(it.day) } ?: 0f, visibleToday?.label?.let(measure))
-    val band = max(dueBox?.bottom ?: 0f, todayBox?.bottom ?: 0f)
+    val schedules = simulation?.let { positionSchedules(it, first..last, width, metrics.labelGap, ::x, measure) }
+        .orEmpty()
+    val band = maxOf(dueBox?.bottom ?: 0f, todayBox?.bottom ?: 0f, schedules.maxOfOrNull { it.mark.label?.box?.bottom ?: 0f } ?: 0f)
     val plot = ChartBox(plotLeft, band + max(percentSize.height / 2, metrics.dotRadius) + metrics.labelGap / 2, plotWidth, metrics.plotHeight)
     fun y(value: Double) = plot.bottom - (plot.height * (value - floor) / (1 - floor)).toFloat()
 
-    val dayTop = plot.bottom + metrics.axisGap
+    val reviews = simulation?.let {
+        positionReviews(it.reviews, first..last, plot, width, metrics, ::x, measure)
+    }.orEmpty()
+    val dayTop = if (reviews.isEmpty()) plot.bottom + metrics.axisGap
+        else maxOf(plot.bottom + metrics.dotRadius, reviews.maxOfOrNull { it.count?.box?.bottom ?: 0f } ?: 0f) + metrics.axisGap
     val dayLabels = dayLabels(first, last) { day ->
         val size = measure(day.toString())
         val minimum = plotLeft - metrics.axisGap / 2
@@ -163,7 +185,60 @@ internal fun forgettingCurveGeometry(
         due = visibleDue?.let { mark -> ChartMark(x(mark.day), dueBox?.let { ChartText(mark.label!!, it) }) },
         today = visibleToday?.let { mark -> ChartMark(x(mark.day), todayBox?.let { ChartText(mark.label!!, it) }) },
         todayDot = visibleToday?.let { ChartPoint(x(it.day), y(it.retrievability!!)) },
+        schedules = schedules,
+        reviews = reviews,
     )
+}
+
+private fun positionSchedules(
+    simulation: SimulationChartMarks,
+    days: IntRange,
+    width: Float,
+    gap: Float,
+    x: (Int) -> Float,
+    measure: (String) -> TextSize,
+): List<PositionedSchedule> {
+    val fsrs = simulation.fsrs.takeIf { it.day in days }
+    val sm2 = simulation.sm2?.takeIf { it.day in days }
+    val entries = if (fsrs != null && sm2?.day == fsrs.day) listOf(ScheduleMark.BOTH to ChartDue(fsrs.day, simulation.combinedLabel))
+        else listOfNotNull(fsrs?.let { ScheduleMark.FSRS to it }, sm2?.let { ScheduleMark.SM2 to it })
+    val first = entries.getOrNull(0)?.second
+    val second = entries.getOrNull(1)?.second
+    val (firstBox, secondBox) = placeMarkLabels(
+        width, gap, first?.let { x(it.day) } ?: 0f, first?.label?.let(measure),
+        second?.let { x(it.day) } ?: 0f, second?.label?.let(measure),
+    )
+    return entries.mapIndexed { index, (kind, due) ->
+        val box = if (index == 0) firstBox else secondBox
+        PositionedSchedule(kind, ChartMark(x(due.day), box?.let { ChartText(requireNotNull(due.label), it) }))
+    }
+}
+
+private fun positionReviews(
+    reviews: List<ChartReview>,
+    days: IntRange,
+    plot: ChartBox,
+    width: Float,
+    metrics: ChartMetrics,
+    x: (Int) -> Float,
+    measure: (String) -> TextSize,
+): List<PositionedReview> {
+    val laneEnds = mutableListOf<Float>()
+    val countHeight = measure("20").height + metrics.axisGap / 2
+    return reviews.filter { it.day in days }.groupBy { it.day }.toSortedMap().map { (day, group) ->
+        val markerX = x(day)
+        val count = if (group.size == 1) null else {
+            val text = group.size.toString()
+            val size = measure(text)
+            val left = (markerX - size.width / 2).coerceIn(0f, maxOf(0f, width - size.width))
+            val lane = laneEnds.indexOfFirst { it + metrics.axisGap / 2 <= left }.let {
+                if (it < 0) laneEnds.size else it
+            }
+            if (lane == laneEnds.size) laneEnds.add(left + size.width) else laneEnds[lane] = left + size.width
+            ChartText(text, ChartBox(left, plot.bottom + metrics.dotRadius + lane * countHeight, size.width, size.height))
+        }
+        PositionedReview(markerX, group.any { it.forgotten }, count)
+    }
 }
 
 /** Fewer labels when they are wide, never smaller ones. */
