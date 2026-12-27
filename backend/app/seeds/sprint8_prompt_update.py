@@ -15,6 +15,11 @@ from pathlib import Path
 from typing import Any, cast
 from uuid import UUID, uuid4
 
+from pydantic import ValidationError
+from sqlalchemy import Table, select, text, update
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
 from app.models.question import Question
 from app.seeds import sprint5_seed
 from app.seeds.content_data import TOPICS
@@ -32,10 +37,6 @@ from app.seeds.sprint8_seed import (
     question_id,
     validate_words,
 )
-from pydantic import ValidationError
-from sqlalchemy import Table, select, text, update
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
 BACKUP_DIR = Path(__file__).resolve().parents[2] / "backups"
 

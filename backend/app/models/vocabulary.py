@@ -2,7 +2,6 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from app.database.base import Base
 from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
@@ -13,6 +12,8 @@ from sqlalchemy import (
     Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database.base import Base
 
 if TYPE_CHECKING:
     from app.models.level import Level

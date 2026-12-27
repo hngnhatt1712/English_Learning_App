@@ -92,13 +92,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - name: Find syntax errors and undefined names
+      - name: Install the Ruff version named in requirements-dev.txt
         working-directory: backend
-        # Temporary minimum. Once the lint branch is merged, use the project configuration instead:
-        #   ruff check app
-        run: |
-          pip install --quiet ruff==0.17.8
-          ruff check --isolated --select E9,F63,F7,F82 app alembic scripts tests
+        run: grep '^ruff==' requirements-dev.txt | pip install --quiet --requirement /dev/stdin
+      - name: Check the application code with the project rules
+        working-directory: backend
+        run: ruff check app
+      - name: Find syntax errors and undefined names in the other folders
+        working-directory: backend
+        run: ruff check --isolated --select E9,F63,F7,F82 alembic scripts tests
 
   test:
     name: test
@@ -178,6 +180,33 @@ jobs:
           persist-credentials: false
       - name: Rebuild the content package and compare it with the repository
         run: python3 backend/scripts/build_content_package.py
+
+  openapi:
+    name: openapi
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install the packages
+        run: pip install --quiet -r backend/requirements.txt
+      - name: Compare docs/api/openapi.json with the code
+        run: python backend/scripts/export_openapi.py
+      - name: Check the API conventions with Spectral
+        env:
+          SPECTRAL: stoplight/spectral:6.17.1@sha256:3b05e6cd9d43375c454cc0c022e91b3285851043b05c3e738342ea3f84cde76d
+        # No network: every rule is in the image or the repository, and the image reports usage on start.
+        run: |
+          docker run --rm --network none --volume "$PWD:/repo:ro" "$SPECTRAL" lint /repo/docs/api/openapi.json \
+            --ruleset /repo/backend/.spectral.yaml --fail-severity=warn
 
   image:
     name: image
@@ -268,7 +297,7 @@ jobs:
   backend-ci:
     name: backend-ci
     if: always()
-    needs: [changes, secrets, lint, test, content, image]
+    needs: [changes, secrets, lint, test, content, openapi, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

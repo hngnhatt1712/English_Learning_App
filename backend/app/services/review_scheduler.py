@@ -1,6 +1,6 @@
 """Plan one flashcard rating with FSRS-6 or SM-2, without touching the ORM (contract 9.4)."""
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 
@@ -117,7 +117,7 @@ def _plan_fsrs(card: CardState, rating: SrsRating, now: datetime) -> ReviewPlan:
         repetition_count=repetition_count,
         interval_days=outcome.interval_days,
         ease_factor=ease_factor,
-        last_reviewed_at=now.astimezone(timezone.utc),
+        last_reviewed_at=now.astimezone(UTC),
         next_review_at=due_midnight(now, outcome.interval_days),
         stability=outcome.state.stability,
         difficulty=outcome.state.difficulty,

@@ -15,7 +15,11 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError
 from app.models.activity import ROUND_TYPE_VALUES, Activity
 from app.models.question import Question
-from app.schemas.question_payload import MatchingPayload, PictureChoicePayload, validate_payload
+from app.schemas.question_payload import (
+    MatchingPayload,
+    PictureChoicePayload,
+    validate_payload,
+)
 from app.seeds import sprint6_seed
 from app.seeds.content_seed import (
     SeedConflictError,

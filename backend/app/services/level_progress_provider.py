@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Protocol
 
+from sqlalchemy import select, union
+from sqlalchemy.orm import Session
+
 from app.models.activity import Activity
 from app.models.lesson import Lesson
 from app.models.level import Level
@@ -17,8 +20,6 @@ from app.repositories.level_repository import LevelRepository
 from app.repositories.topic_repository import LevelTopicProgress, TopicRepository
 from app.schemas.enums import ContentStatus
 from app.services.content_constants import MAX_STARS_PER_TOPIC
-from sqlalchemy import select, union
-from sqlalchemy.orm import Session
 
 
 class OrderedLevel(Protocol):

@@ -4,9 +4,10 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
+from pydantic import EmailStr, Field, StringConstraints, field_validator
+
 from app.core.schemas import CamelModel
 from app.schemas.types import USERNAME_MAX, USERNAME_MIN, USERNAME_PATTERN, UtcDatetime
-from pydantic import EmailStr, Field, StringConstraints, field_validator
 
 _HAS_LETTER = re.compile(r"[A-Za-z]")
 _HAS_DIGIT = re.compile(r"[0-9]")

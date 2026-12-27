@@ -1,6 +1,9 @@
 """Auth API router: register, login, me, password change & reset (contract 7.2)."""
 from typing import Annotated
 
+from fastapi import APIRouter, BackgroundTasks, Depends
+from sqlalchemy.orm import Session
+
 from app.core.dependencies import CurrentUser
 from app.core.mailer import EmailSender, get_email_sender
 from app.core.schemas import ApiResponse, ok
@@ -26,8 +29,6 @@ from app.services import (
     password_reset_service,
     password_service,
 )
-from fastapi import APIRouter, BackgroundTasks, Depends
-from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

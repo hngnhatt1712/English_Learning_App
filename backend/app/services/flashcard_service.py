@@ -1,5 +1,5 @@
 """Read saved flashcards and record ratings for the authenticated user."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from app.core.config import settings
@@ -52,7 +52,7 @@ def list_flashcard_library(
         user_id, topic_id=topic_id, search=(search or "").strip(),
         sort=sort, offset=(page - 1) * limit, limit=limit,
     )
-    now, algorithm = datetime.now(timezone.utc), settings.SRS_ALGORITHM  # Read once for the whole page.
+    now, algorithm = datetime.now(UTC), settings.SRS_ALGORITHM  # Read once for the whole page.
     items = []
     for word, progress, topic_name in cards:
         vocabulary = vocabulary_dto(word, progress)
@@ -81,7 +81,7 @@ def list_flashcard_library(
 def list_due_flashcards(
     repository: VocabularyRepository, user_id: UUID, *, page: int, limit: int,
 ) -> tuple[list[FlashcardDto], int]:
-    now, algorithm = datetime.now(timezone.utc), settings.SRS_ALGORITHM  # Read once for the whole page.
+    now, algorithm = datetime.now(UTC), settings.SRS_ALGORITHM  # Read once for the whole page.
     cards, total = repository.list_due_flashcards(
         user_id, now, offset=(page - 1) * limit, limit=limit,
     )
@@ -106,7 +106,7 @@ def list_due_flashcards(
 
 
 def get_flashcard_memory(repository: VocabularyRepository, user_id: UUID, vocabulary_id: UUID) -> FlashcardMemoryDto:
-    now, algorithm = datetime.now(timezone.utc), settings.SRS_ALGORITHM
+    now, algorithm = datetime.now(UTC), settings.SRS_ALGORITHM
     found = repository.get_flashcard(user_id, vocabulary_id)
     if found is None:
         raise AppError(404, ErrorType.NOT_FOUND, "Flashcard not found")
@@ -176,7 +176,7 @@ def rate_flashcard(
         if card is None:
             raise AppError(404, ErrorType.NOT_FOUND, "Flashcard not found")
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         try:
             plan = plan_review(CardState.from_progress(card), body.rating, now, algorithm)
         except SrsStateError:

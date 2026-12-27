@@ -143,6 +143,47 @@ Bốn biến cấu hình quyết định kết quả. Tất cả đều có giá
 
 Lệnh cần Docker, mất khoảng 1 đến 2 phút, chạy trên database tạm và không đụng database phát triển. Để xem một database lệch gói ở đâu (chỉ đọc), dùng `python -m app.seeds.content_package --check`.
 
+## Lint
+
+Ruff được cài cùng `requirements-dev.txt`. Quy tắc nằm trong `ruff.toml`.
+
+```powershell
+# Code ứng dụng, theo quy tắc của dự án
+.venv\Scripts\ruff.exe check app
+
+# Các thư mục chưa dọn: chỉ tìm lỗi cú pháp và tên chưa khai báo
+.venv\Scripts\ruff.exe check --isolated --select E9,F63,F7,F82 alembic scripts tests
+```
+
+Thêm `--fix` vào lệnh đầu để tự sửa các lỗi an toàn. Dự án chưa dùng `ruff format`. Muốn đổi phiên bản Ruff, chỉ sửa trong `requirements-dev.txt`; CI đọc phiên bản từ đó.
+
+## OpenAPI
+
+`docs/api/openapi.json` là bản mô tả API xuất từ code. Phải xuất lại và commit cùng thay đổi khi sửa path, method, schema request hoặc response, mã trạng thái, tag, `summary`, mô tả hay `APP_VERSION`, và khi nâng phiên bản FastAPI hoặc Pydantic làm spec đổi theo.
+
+```powershell
+# So với file trong repo, khác thì in path và schema bị khác, mã thoát là 1
+.venv\Scripts\python.exe scripts/export_openapi.py
+
+# Xuất lại
+.venv\Scripts\python.exe scripts/export_openapi.py --write
+```
+
+Lệnh không cần database và không phụ thuộc `.env`. Không sửa file JSON bằng tay.
+
+Sau khi xuất, kiểm tra quy ước bằng Spectral. Chạy từ thư mục gốc, bằng PowerShell, cần Docker:
+
+```powershell
+docker run --rm --network none -v "${PWD}:/repo:ro" stoplight/spectral:6.17.1 lint /repo/docs/api/openapi.json --ruleset /repo/backend/.spectral.yaml --fail-severity=warn
+```
+
+Quy tắc nằm trong `backend/.spectral.yaml`. Ngoài bộ `spectral:oas`, dự án yêu cầu:
+
+- Path nghiệp vụ nằm dưới `/api/v1`, viết `kebab-case`. Ngoại lệ duy nhất là `/health`.
+- Field JSON viết `camelCase`.
+- Mọi response 4xx và 5xx khai báo `"model": ApiResponse[None]`.
+- Tag mới phải có trong `OPENAPI_TAGS` ở `app/main.py`.
+
 ## Test của phần nghiên cứu
 
 `research/` có bộ test riêng, cần NumPy, SciPy nên dùng môi trường riêng `.venv-research` và không nằm trong `tests.run_all`. Phần `ev01` cần Python 3.12 trở lên. Không cần database hay `.env`.
@@ -167,11 +208,12 @@ Workflow là `.github/workflows/backend.yml`. Nó chạy khi có PR hoặc push 
 
 | Job | Kiểm tra | Chạy lại trên máy |
 |---|---|---|
-| `changes` | PR có đụng backend không. Nếu không, bốn job `lint`, `test`, `content`, `image` được bỏ qua | |
+| `changes` | PR có đụng backend không. Nếu không, năm job `lint`, `test`, `content`, `openapi`, `image` được bỏ qua | |
 | `secrets` | Secret trong toàn bộ lịch sử Git | Lệnh gitleaks bên dưới |
-| `lint` | Sai cú pháp, tên chưa khai báo | `ruff check --isolated --select E9,F63,F7,F82 app alembic scripts tests` |
+| `lint` | `app` theo quy tắc của dự án; `alembic`, `scripts`, `tests` chỉ kiểm cú pháp và tên chưa khai báo | Hai lệnh ở mục Lint |
 | `test` | Toàn bộ test với PostgreSQL 17, không test nào bị bỏ qua | `python -m tests.run_all --jobs 4` |
 | `content` | Gói nội dung học khớp với seed | `python scripts/build_content_package.py` |
+| `openapi` | `docs/api/openapi.json` khớp với code và đúng quy ước | Các lệnh ở mục OpenAPI |
 | `image` | Build image, so file với Git, chạy thử stack production qua HTTPS | Các lệnh trong job, với `deploy/docker-compose.prod.yml` |
 | `backend-ci` | Tổng hợp các job trên. **Đây là check bắt buộc duy nhất** | |
 | `publish` | Đẩy image đã thử, chỉ khi push vào `develop` | |

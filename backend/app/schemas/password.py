@@ -1,9 +1,10 @@
 """Password change and password reset schemas (contract 4.4, 7.2)."""
 from __future__ import annotations
 
+from pydantic import EmailStr, Field, ValidationInfo, field_validator
+
 from app.core.schemas import CamelModel
 from app.schemas.auth import RegisterRequest
-from pydantic import EmailStr, Field, ValidationInfo, field_validator
 
 
 class ChangePasswordRequest(CamelModel):

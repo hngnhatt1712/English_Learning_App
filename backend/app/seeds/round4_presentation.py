@@ -5,16 +5,19 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import create_engine
-from sqlalchemy import select, text, update
-from sqlalchemy.orm import Session
 from alembic.runtime.migration import MigrationContext
+from sqlalchemy import create_engine, select, text, update
+from sqlalchemy.orm import Session
 
-from app.models import Question
 from app.core.config import settings
+from app.models import Question
 from app.seeds.content_seed import get_head_revision
 from app.seeds.sprint6_seed import (
-    QUESTION_CONTENT, QUESTION_IDENTITY, Sprint6SeedError, _activity_targets, build_content,
+    QUESTION_CONTENT,
+    QUESTION_IDENTITY,
+    Sprint6SeedError,
+    _activity_targets,
+    build_content,
 )
 
 
@@ -63,10 +66,10 @@ def protected_snapshot(session: Session) -> str:
         "SELECT id, current_streak, last_learning_date FROM users ORDER BY id",
         *[f"SELECT * FROM {table} ORDER BY 1, 2" for table in
           ("user_round_progress", "user_topic_progress", "user_vocabulary_progress")],
-        "SELECT q.* FROM questions q LEFT JOIN activities a ON q.activity_id=a.id "
-        "WHERE a.round_number IS DISTINCT FROM 4 ORDER BY q.id",
-        "SELECT id, activity_id, type, source, payload, explanation, audio_url FROM questions "
-        "WHERE activity_id IN (SELECT id FROM activities WHERE round_number=4) ORDER BY id",
+        ("SELECT q.* FROM questions q LEFT JOIN activities a ON q.activity_id=a.id "
+         "WHERE a.round_number IS DISTINCT FROM 4 ORDER BY q.id"),
+        ("SELECT id, activity_id, type, source, payload, explanation, audio_url FROM questions "
+         "WHERE activity_id IN (SELECT id FROM activities WHERE round_number=4) ORDER BY id"),
     ]
     snapshot = [[tuple(row) for row in session.execute(text(query))] for query in queries]
     return hashlib.sha256(json.dumps(snapshot, default=str, sort_keys=True).encode()).hexdigest()

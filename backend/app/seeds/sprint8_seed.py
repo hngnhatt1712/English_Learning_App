@@ -16,6 +16,12 @@ from typing import Any, Protocol, cast
 from uuid import UUID, uuid5
 
 from alembic.runtime.migration import MigrationContext
+from pydantic import ValidationError
+from sqlalchemy import Table, inspect, or_, select, text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
 from app.models.question import Question
 from app.models.topic import Topic
 from app.models.vocabulary import PART_OF_SPEECH_VALUES, Vocabulary
@@ -29,11 +35,6 @@ from app.seeds.content_data import LESSONS, LEVEL_ID_BY_ORDER, TOPICS
 from app.seeds.content_seed import apply_default_timeouts
 from app.utils.answer_text import normalize_answer_text
 from app.utils.media import validate_media_path
-from pydantic import ValidationError
-from sqlalchemy import Table, inspect, or_, select, text
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
 QUIZ_NAMESPACE = UUID("c6cdb713-281f-473f-8ee6-7f315bc34e38")
 SOURCE = "vocabulary_quiz"

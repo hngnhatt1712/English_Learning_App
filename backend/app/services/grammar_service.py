@@ -8,8 +8,16 @@ from app.core.errors import AppError, ErrorType
 from app.models.grammar import GrammarLesson
 from app.models.user import User
 from app.repositories.grammar_repository import GrammarRepository
-from app.schemas.grammar import GrammarLessonDetailDto, GrammarLessonSummaryDto, GrammarMode, GrammarQuizDto
-from app.services.level_progress_provider import UserLevelProgress, get_user_level_progress
+from app.schemas.grammar import (
+    GrammarLessonDetailDto,
+    GrammarLessonSummaryDto,
+    GrammarMode,
+    GrammarQuizDto,
+)
+from app.services.level_progress_provider import (
+    UserLevelProgress,
+    get_user_level_progress,
+)
 from app.services.round_content import content_error, question_dto, stored_payload
 
 GRAMMAR_QUESTION_TYPES = frozenset({"multiple_choice", "sentence_correction", "sentence_completion", "fill_blank"})

@@ -1,5 +1,6 @@
 """Core base schemas and response helpers (contract 10.1)."""
 from typing import Generic, TypeVar
+
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 

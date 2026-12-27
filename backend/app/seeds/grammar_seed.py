@@ -10,9 +10,10 @@ import hashlib
 import json
 import re
 from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Callable, Sequence, cast
-from uuid import NAMESPACE_URL, UUID, uuid5
+from typing import Any, cast
+from uuid import NAMESPACE_URL, uuid5
 
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import Table, create_engine, func, inspect, select, text

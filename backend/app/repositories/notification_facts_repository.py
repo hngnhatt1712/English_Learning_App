@@ -1,9 +1,10 @@
 """Read only device presence for one user, without loading token identities."""
 from uuid import UUID
 
-from app.models.device_token import DeviceToken
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
+
+from app.models.device_token import DeviceToken
 
 
 class NotificationFactsRepository:

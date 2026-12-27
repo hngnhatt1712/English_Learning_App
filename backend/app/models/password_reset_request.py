@@ -1,10 +1,11 @@
 """SQLAlchemy model for password_reset_requests (contract 7.2, 16)."""
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from app.database.base import Base
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Uuid, func, text
 from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database.base import Base
 
 
 class PasswordResetRequest(Base):
@@ -45,7 +46,7 @@ class PasswordResetRequest(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         server_default=func.now(),
     )
 

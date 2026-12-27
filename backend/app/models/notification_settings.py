@@ -1,9 +1,10 @@
 """Daily wall-clock preferences; absence of a row is allowed (contract 7.10)."""
 import uuid
 
-from app.database.base import Base
 from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String, Uuid, text, true
 from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database.base import Base
 
 
 class NotificationSettings(Base):

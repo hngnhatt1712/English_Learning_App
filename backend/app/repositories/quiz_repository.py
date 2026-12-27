@@ -1,9 +1,10 @@
 """Read question pools for Practice quizzes."""
 from uuid import UUID
 
-from app.models.question import Question
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from app.models.question import Question
 
 VOCABULARY_QUIZ_TYPES = ("multiple_choice", "picture_choice", "fill_blank", "translate")
 

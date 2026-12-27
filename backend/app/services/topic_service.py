@@ -3,6 +3,8 @@ import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from sqlalchemy.orm import Session
+
 from app.core.errors import AppError, ErrorType
 from app.models.progress import UserTopicProgress
 from app.models.topic import Topic
@@ -17,7 +19,6 @@ from app.services.level_progress_provider import (
     UserLevelProgress,
     get_user_level_progress,
 )
-from sqlalchemy.orm import Session
 
 
 @dataclass(frozen=True)

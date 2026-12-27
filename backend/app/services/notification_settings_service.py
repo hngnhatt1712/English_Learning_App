@@ -1,6 +1,9 @@
 """Read defaults without writes and commit complete settings replacements."""
 from uuid import UUID
 
+from sqlalchemy import ColumnDefault
+from sqlalchemy.orm import Session
+
 from app.database.base import Base
 from app.repositories.notification_settings_repository import (
     NotificationSettingsRepository,
@@ -9,8 +12,6 @@ from app.schemas.notification import (
     NotificationSettingsDto,
     NotificationSettingsUpdateRequest,
 )
-from sqlalchemy import ColumnDefault
-from sqlalchemy.orm import Session
 
 
 def _default_settings() -> NotificationSettingsDto:

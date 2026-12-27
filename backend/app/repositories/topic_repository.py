@@ -3,12 +3,13 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import Session
+
 from app.models.activity import Activity
 from app.models.lesson import Lesson
 from app.models.progress import UserRoundProgress, UserTopicProgress
 from app.models.topic import Topic
-from sqlalchemy import case, func, select
-from sqlalchemy.orm import Session
 
 
 @dataclass(frozen=True)

@@ -3,12 +3,13 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import UUID
 
+from sqlalchemy.orm import Session
+
 from app.repositories.notification_facts_repository import NotificationFactsRepository
 from app.repositories.user_repository import UserRepository
 from app.services.learning_statistics_service import get_vocabulary_statistics
 from app.services.notification_settings_service import get_settings
 from app.services.streak_service import read_streak, today_vn
-from sqlalchemy.orm import Session
 
 
 @dataclass(frozen=True, slots=True)
