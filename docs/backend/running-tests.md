@@ -88,6 +88,49 @@ Không đặt biến này thì các file đó được bỏ qua, phần còn l�
 .venv\Scripts\python.exe -m tests.run_all --no-db
 ```
 
+## Đo tải bằng tay
+
+`tests/s11_be01_load.py` gửi cùng lúc 60 rồi 100 lượt `GET /home`, sau đó 60 lượt đăng nhập vào một server đang chạy. Công cụ này không thuộc `tests.run_all`.
+
+Tài khoản dùng để đo phải chọn Level trước (`PUT /api/v1/profile`). Email hoặc username và mật khẩu lấy từ hai biến môi trường, không ghi vào lệnh:
+
+```powershell
+# Cửa sổ 1: server, không dùng --reload
+.venv\Scripts\python.exe -m uvicorn app.main:app --port 8011 --log-level warning
+
+# Cửa sổ 2
+$env:LOAD_IDENTIFIER = "..."
+$env:LOAD_PASSWORD = "..."
+.venv\Scripts\python.exe -m tests.s11_be01_load --base-url http://127.0.0.1:8011
+```
+
+Mỗi bước in số lượt theo mã HTTP, tổng thời gian và lượt chậm nhất. Mã thoát là 0 khi mọi lượt trả 200, ngược lại là 1.
+
+Bốn biến cấu hình quyết định kết quả. Tất cả đều có giá trị mặc định nên không bắt buộc đặt trong `.env`:
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `DB_POOL_SIZE` | 5 | Số kết nối database giữ sẵn |
+| `DB_MAX_OVERFLOW` | 10 | Số kết nối được mở thêm khi cần |
+| `MAX_CONCURRENT_REQUESTS` | 12 | Số request chạy cùng lúc, các request sau chờ tới lượt. File trong `/static/media/` không tính |
+| `MAX_CONCURRENT_PASSWORD_HASHES` | 2 | Số lượt Argon2 chạy cùng lúc, mỗi lượt cần khoảng 64 MB RAM |
+
+`MAX_CONCURRENT_REQUESTS` phải nhỏ hơn `DB_POOL_SIZE + DB_MAX_OVERFLOW`, nếu không app dừng ngay khi khởi động. Các giới hạn tính cho mỗi tiến trình, nên chạy nhiều worker thì số kết nối và RAM nhân lên theo số worker.
+
+## Gói nội dung học
+
+`app/seeds/content_package.json` chứa toàn bộ nội dung học để nạp vào database trống ở production. Phải dựng lại gói khi sửa nội dung seed hoặc thêm migration. `test_content_package.py` báo lỗi nếu gói không khớp Alembic head, nhưng **không** phát hiện được nội dung seed đã đổi; việc đó cần lệnh so sánh dưới đây.
+
+```powershell
+# Dựng lại và so với file trong repo, khác thì mã thoát là 1
+.venv\Scripts\python.exe scripts/build_content_package.py
+
+# Dựng lại và ghi đè file
+.venv\Scripts\python.exe scripts/build_content_package.py --write
+```
+
+Lệnh cần Docker, mất khoảng 1 đến 2 phút, chạy trên database tạm và không đụng database phát triển. Để xem một database lệch gói ở đâu (chỉ đọc), dùng `python -m app.seeds.content_package --check`.
+
 ## Test của phần nghiên cứu
 
 `research/` có bộ test riêng, cần NumPy, SciPy nên dùng môi trường riêng `.venv-research` và không nằm trong `tests.run_all`. Phần `ev01` cần Python 3.12 trở lên. Không cần database hay `.env`.
