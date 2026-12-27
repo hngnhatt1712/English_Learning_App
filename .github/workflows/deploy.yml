@@ -1,0 +1,85 @@
+# Deploys one commit of develop to the production server. Started by hand only:
+# Actions > Deploy > Run workflow, with the branch develop.
+# The server does the work (deploy/deploy.sh, installed as /usr/local/sbin/owla-deploy). The SSH key can
+# run nothing else there. Everything printed here is public.
+name: Deploy
+run-name: Deploy ${{ inputs.commit || github.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit hash (40 characters). Leave empty for the latest commit of the branch.
+        type: string
+        required: false
+
+permissions: {}
+
+concurrency:
+  # One deploy at a time. A running deploy is never cancelled.
+  group: deploy-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  HEALTH_URL: https://owla-api.duckdns.org/health
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Holds the secrets, and accepts only the branch develop.
+    environment:
+      name: production
+      url: https://owla-api.duckdns.org/health
+    env:
+      COMMIT: ${{ inputs.commit || github.sha }}
+    steps:
+      - name: Check the commit hash
+        run: |
+          if [[ ! $COMMIT =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::The commit must be the full hash: 40 characters, 0-9 and a-f"
+            exit 1
+          fi
+      - name: Prepare the SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          # A value pasted on Windows can carry CR characters, which ssh does not accept.
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$RUNNER_TEMP/known_hosts"
+      - name: Deploy on the server
+        id: deploy
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        # If the connection breaks, the server still finishes the deploy or rolls it back.
+        run: |
+          ssh -F /dev/null -T -i "$RUNNER_TEMP/deploy_key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=8 \
+            "$SSH_USER@$SSH_HOST" "$COMMIT"
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/deploy_key" "$RUNNER_TEMP/known_hosts"
+      - name: Call the API from the Internet
+        # Also after a failed deploy: the previous version should be serving again.
+        if: ${{ !cancelled() && steps.deploy.outcome != 'skipped' }}
+        env:
+          OUTCOME: ${{ steps.deploy.outcome }}
+        run: |
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 \
+            --retry 5 --retry-delay 3 --retry-all-errors "$HEALTH_URL") || true
+          {
+            echo "### Deploy: $OUTCOME"
+            echo "- Commit: \`$COMMIT\`"
+            echo "- $HEALTH_URL answers: **${status:-nothing}**"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$status" = 200 ]

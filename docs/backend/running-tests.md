@@ -234,7 +234,7 @@ Workflow là `.github/workflows/backend.yml`. Nó chạy khi có PR hoặc push 
 |---|---|---|
 | `changes` | PR có đụng backend không. Nếu không, năm job `lint`, `test`, `content`, `openapi`, `image` được bỏ qua | |
 | `secrets` | Secret trong toàn bộ lịch sử Git | Lệnh gitleaks bên dưới |
-| `lint` | `app` theo quy tắc của dự án; `alembic`, `scripts`, `tests` chỉ kiểm cú pháp và tên chưa khai báo | Hai lệnh ở mục Lint |
+| `lint` | `app` theo quy tắc của dự án; `alembic`, `scripts`, `tests` chỉ kiểm cú pháp và tên chưa khai báo; `deploy/deploy.sh` kiểm bằng ShellCheck | Hai lệnh ở mục Lint; `docker run --rm -v "${PWD}:/repo:ro" koalaman/shellcheck:v0.9.0 /repo/deploy/deploy.sh` từ thư mục gốc |
 | `test` | Toàn bộ test với PostgreSQL 17, không test nào bị bỏ qua | `python -m tests.run_all --jobs 4` |
 | `content` | Gói nội dung học khớp với seed | `python scripts/build_content_package.py` |
 | `openapi` | `docs/api/openapi.json` khớp với code và đúng quy ước | Các lệnh ở mục OpenAPI |

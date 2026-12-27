@@ -48,7 +48,7 @@ jobs:
           if [ "$EVENT" = pull_request ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
             echo "$files"
-            pattern='^(backend/|deploy/|docs/|api-contract\.md$|\.gitleaks\.toml$|\.github/workflows/backend\.yml$)'
+            pattern='^(backend/|deploy/|docs/|api-contract\.md$|\.gitleaks\.toml$|\.github/workflows/(backend|deploy)\.yml$)'
             grep -qE "$pattern" <<< "$files" || backend=false
           fi
           echo "backend=$backend" | tee -a "$GITHUB_OUTPUT"
@@ -101,6 +101,8 @@ jobs:
       - name: Find syntax errors and undefined names in the other folders
         working-directory: backend
         run: ruff check --isolated --select E9,F63,F7,F82 alembic scripts tests
+      - name: Check the deploy script
+        run: shellcheck deploy/deploy.sh
 
   test:
     name: test
