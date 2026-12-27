@@ -4,16 +4,20 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
 from app.core.errors import AppError, ErrorType
 from app.repositories.level_repository import LevelRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.profile import ProfileDto, ProfileLevelDto, ProfileUpdateRequest
 from app.services.auth_service import assert_valid_username, normalize_username
 from app.services.home_service import compute_progress_percent
-from app.services.level_progress_provider import UserLevelProgress, get_user_level_progress
+from app.services.level_progress_provider import (
+    UserLevelProgress,
+    get_user_level_progress,
+)
 from app.services.streak_service import read_streak
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 
 def get_profile(

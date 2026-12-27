@@ -1,10 +1,11 @@
 """User-scoped notification preferences, with atomic PostgreSQL replacement."""
 from uuid import UUID
 
-from app.models.notification_settings import NotificationSettings
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.orm import Session
+
+from app.models.notification_settings import NotificationSettings
 
 
 class NotificationSettingsRepository:

@@ -2,6 +2,8 @@
 from typing import Annotated
 from uuid import UUID
 
+from fastapi import APIRouter, Query
+
 from app.core.dependencies import CurrentUser, DbSession, VocabularyRepositoryDep
 from app.core.schemas import ApiResponse, PageData, ok, paginated
 from app.schemas.quiz import (
@@ -12,7 +14,6 @@ from app.schemas.quiz import (
 from app.schemas.vocabulary import VocabularyDto, VocabularySort, VocabularyStatus
 from app.services import quiz_service, vocabulary_service
 from app.services.quiz_submission_service import submit_vocabulary_quiz
-from fastapi import APIRouter, Query
 
 router = APIRouter(prefix="/vocabulary", tags=["vocabulary"])
 

@@ -1,7 +1,6 @@
 """Repository truy cập dữ liệu bảng levels."""
-from collections.abc import Sequence
-from typing import Optional
 import uuid
+from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -23,7 +22,7 @@ class LevelRepository:
         stmt = select(Level).order_by(Level.order_index.asc(), Level.id.asc())
         return self.db.scalars(stmt).all()
 
-    def get_by_id(self, level_id: uuid.UUID) -> Optional[Level]:
+    def get_by_id(self, level_id: uuid.UUID) -> Level | None:
         """Tìm Level theo khóa chính (UUID).
 
         Trả về None nếu không tìm thấy.

@@ -1,14 +1,15 @@
 """Commit one atomic device registration, with owner from the authenticated user."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
+
+from sqlalchemy.orm import Session
 
 from app.repositories.device_token_repository import DeviceTokenRepository
 from app.schemas.notification import DeviceTokenRequest
-from sqlalchemy.orm import Session
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def register_device_token(db: Session, user_id: UUID, payload: DeviceTokenRequest) -> None:

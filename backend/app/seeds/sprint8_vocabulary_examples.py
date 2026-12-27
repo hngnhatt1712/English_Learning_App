@@ -11,13 +11,14 @@ from typing import Any, Protocol, cast
 from uuid import UUID
 
 from alembic.runtime.migration import MigrationContext
-from app.models.vocabulary import Vocabulary
-from app.seeds import sprint5_seed
-from app.seeds.content_seed import apply_default_timeouts
 from pydantic import ValidationError
 from sqlalchemy import Table, func, or_, select, text, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+
+from app.models.vocabulary import Vocabulary
+from app.seeds import sprint5_seed
+from app.seeds.content_seed import apply_default_timeouts
 
 DATABASE = "english_learning_app"
 SCHEMA = "public"

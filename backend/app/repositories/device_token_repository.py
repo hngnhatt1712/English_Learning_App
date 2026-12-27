@@ -5,10 +5,11 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from app.models.device_token import DeviceToken
 from sqlalchemy import delete, func
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
+
+from app.models.device_token import DeviceToken
 
 
 class DeviceTokenRepository:

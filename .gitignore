@@ -68,9 +68,12 @@ service-account-key.json
 
 owla-backend.json
 
-# Local docs stay ignored. Only the backend guides and FSRS evidence below are shared.
+# Local docs stay ignored. Only the OpenAPI file, backend guides and FSRS evidence below are shared.
 # Each parent folder is reopened first: Git skips "!" rules inside an ignored folder.
 /docs/*
+!/docs/api/
+/docs/api/*
+!/docs/api/openapi.json
 !/docs/backend/
 /docs/backend/*
 !/docs/backend/running-tests.md

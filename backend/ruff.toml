@@ -1,0 +1,5 @@
+target-version = "py311"
+
+[lint.flake8-bugbear]
+# Depends() in a parameter default is how FastAPI declares dependencies.
+extend-immutable-calls = ["fastapi.Depends"]

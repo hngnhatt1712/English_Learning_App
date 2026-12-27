@@ -4,7 +4,7 @@ Pure: no clock, settings, database or user data. Values are not rounded here.
 """
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from itertools import pairwise
 
@@ -17,7 +17,7 @@ from app.services.spaced_repetition_service import SrsStateError, calculate_revi
 MAX_SEGMENT_POINTS = 31
 MIN_LAST_SEGMENT_DAYS, MAX_LAST_SEGMENT_DAYS = 14, 365
 # SM-2 needs dates. A fixed noon in Vietnam makes equal requests give equal results.
-_SM2_START = datetime(2026, 1, 1, 5, tzinfo=timezone.utc)
+_SM2_START = datetime(2026, 1, 1, 5, tzinfo=UTC)
 _NEW_CARD_EASE = Decimal("2.5")
 
 

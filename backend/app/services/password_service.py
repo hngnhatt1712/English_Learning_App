@@ -1,7 +1,7 @@
 """Change-password service (contract 4.1, 7.2)."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -18,7 +18,7 @@ from app.services.streak_service import today_vn
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def change_password(
@@ -37,9 +37,9 @@ def change_password(
     new_hash = hash_password(payload.new_password)
     changed_at = now if now is not None else _utcnow()
     if changed_at.tzinfo is None:
-        changed_at = changed_at.replace(tzinfo=timezone.utc)
+        changed_at = changed_at.replace(tzinfo=UTC)
     else:
-        changed_at = changed_at.astimezone(timezone.utc)
+        changed_at = changed_at.astimezone(UTC)
     user_id = user.id
 
     try:

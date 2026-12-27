@@ -2,10 +2,11 @@
 from typing import Literal
 from uuid import UUID
 
+from pydantic import Field
+
 from app.core.schemas import CamelModel
 from app.schemas.enums import ContentStatus
 from app.services.content_constants import MAX_STARS_PER_ROUND, ROUNDS_PER_TOPIC
-from pydantic import Field
 
 
 class LessonSummaryDto(CamelModel):

@@ -1,4 +1,6 @@
 """Authenticated notification settings and device registration (contract 7.10)."""
+from fastapi import APIRouter
+
 from app.core.dependencies import CurrentUser, DbSession
 from app.core.schemas import ApiResponse, ok
 from app.schemas.notification import (
@@ -7,7 +9,6 @@ from app.schemas.notification import (
     NotificationSettingsUpdateRequest,
 )
 from app.services import device_token_service, notification_settings_service
-from fastapi import APIRouter
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 

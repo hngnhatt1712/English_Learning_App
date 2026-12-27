@@ -3,6 +3,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
+from sqlalchemy.orm import Session
+
 from app.models.quiz import QuizAnswer, QuizAttempt
 from app.models.user import User
 from app.repositories.quiz_repository import get_vocabulary_quiz_pool
@@ -15,7 +17,6 @@ from app.services.quiz_service import (
     vocabulary_quiz_payload,
 )
 from app.services.round_service import grade_question, invalid, score
-from sqlalchemy.orm import Session
 
 
 def _grade_answers(db: Session, request: SubmitVocabularyQuizRequest) -> list[QuestionResultDto]:

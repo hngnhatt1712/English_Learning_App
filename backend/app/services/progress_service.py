@@ -13,8 +13,12 @@ from app.schemas.progress import (
     ProgressTopicDto,
 )
 from app.services.home_service import compute_progress_percent
+from app.services.learning_statistics_service import (
+    get_grammar_statistics,
+    get_recent_quizzes,
+    get_vocabulary_statistics,
+)
 from app.services.level_progress_provider import get_user_level_progress
-from app.services.learning_statistics_service import get_grammar_statistics, get_recent_quizzes, get_vocabulary_statistics
 from app.services.topic_service import _topic_dto, compute_topic_states
 
 

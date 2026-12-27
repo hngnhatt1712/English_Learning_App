@@ -3,6 +3,8 @@ import logging
 import random
 from uuid import UUID
 
+from sqlalchemy.orm import Session
+
 from app.core.errors import AppError, ErrorType
 from app.models.question import Question
 from app.models.user import User
@@ -19,7 +21,6 @@ from app.services.level_progress_provider import get_user_level_progress
 from app.services.round_content import question_dto
 from app.services.topic_service import get_topic_state
 from app.utils.media import validate_media_path
-from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 

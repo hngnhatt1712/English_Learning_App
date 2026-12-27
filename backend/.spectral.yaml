@@ -1,0 +1,35 @@
+extends: ["spectral:oas"]
+rules:
+  # Not used by this project: one private server, no public contact, and summaries say enough.
+  oas3-api-servers: off
+  info-contact: off
+  operation-description: off
+  owla-path-style:
+    description: Business paths live under /api/v1 and use kebab-case segments.
+    severity: error
+    given: $.paths[*]~
+    then:
+      function: pattern
+      functionOptions:
+        match: '^(/health|/api/v1(/[a-z0-9]+(-[a-z0-9]+)*|/\{[a-z][A-Za-z0-9]*\})+)$'
+  owla-camel-case-fields:
+    description: JSON fields use camelCase.
+    severity: error
+    given: $.components.schemas[*].properties[*]~
+    then:
+      function: pattern
+      functionOptions:
+        match: '^[a-z][A-Za-z0-9]*$'
+  owla-error-envelope:
+    description: Every 4xx and 5xx response uses the shared envelope.
+    severity: error
+    resolved: false
+    given: $.paths[*][*].responses[?(@property.match(/^[45]/))]
+    then:
+      # "pattern" ignores a missing value, so check that the schema exists first.
+      - field: content.application/json.schema.$ref
+        function: truthy
+      - field: content.application/json.schema.$ref
+        function: pattern
+        functionOptions:
+          match: '^#/components/schemas/ApiResponse_NoneType_$'

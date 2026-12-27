@@ -1,11 +1,12 @@
 """Topic response shapes from contract section 6.4."""
 from uuid import UUID
 
+from pydantic import Field
+
 from app.core.schemas import CamelModel
 from app.schemas.enums import ContentStatus
 from app.schemas.lesson import LessonSummaryDto
 from app.services.content_constants import MAX_STARS_PER_TOPIC
-from pydantic import Field
 
 
 class TopicDto(CamelModel):

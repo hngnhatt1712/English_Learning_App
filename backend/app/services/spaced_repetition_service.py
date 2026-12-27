@@ -1,6 +1,6 @@
 """SM-2 flashcard scheduling (API contract §9.4.8) and the SRS rules shared with FSRS."""
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal, DecimalException, localcontext
 from math import isfinite
 from zoneinfo import ZoneInfo
@@ -53,7 +53,7 @@ def check_review_clock(reviewed_at: datetime, last_reviewed_at: datetime | None)
     if last_reviewed_at is not None:
         if last_reviewed_at.utcoffset() is None:
             raise SrsStateError("last_reviewed_at must be timezone-aware")
-        if reviewed_at.astimezone(timezone.utc) < last_reviewed_at.astimezone(timezone.utc):
+        if reviewed_at.astimezone(UTC) < last_reviewed_at.astimezone(UTC):
             raise SrsStateError("SRS review clock moved backwards")
 
 
@@ -77,7 +77,7 @@ def due_midnight(reviewed_at: datetime, interval_days: int) -> datetime:
     """Return 00:00 Vietnam time ``interval_days`` after the local review date, in UTC."""
     try:
         due_date = reviewed_at.astimezone(_LOCAL_ZONE).date() + timedelta(days=interval_days)
-        return datetime.combine(due_date, time.min, tzinfo=_LOCAL_ZONE).astimezone(timezone.utc)
+        return datetime.combine(due_date, time.min, tzinfo=_LOCAL_ZONE).astimezone(UTC)
     except OverflowError:
         raise SrsStateError("SRS due date exceeds representation limits") from None
 
@@ -167,6 +167,6 @@ def _calculate_review(
         interval_days=interval_days,
         ease_factor=ease_factor,
         status=status,
-        last_reviewed_at=reviewed_at.astimezone(timezone.utc),
+        last_reviewed_at=reviewed_at.astimezone(UTC),
         next_review_at=due_midnight(reviewed_at, interval_days),
     )

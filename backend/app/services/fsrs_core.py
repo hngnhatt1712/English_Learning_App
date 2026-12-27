@@ -5,7 +5,7 @@ and turn ``ValueError`` into their own error type.
 """
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import IntEnum
 from math import exp, isfinite
@@ -169,7 +169,7 @@ def elapsed_calendar_days(previous: datetime, current: datetime) -> int:
     """Count Vietnam calendar days between two aware instants, not 24-hour blocks."""
     if previous.utcoffset() is None or current.utcoffset() is None:
         raise ValueError("previous and current must be timezone-aware")
-    if current.astimezone(timezone.utc) < previous.astimezone(timezone.utc):
+    if current.astimezone(UTC) < previous.astimezone(UTC):
         raise ValueError("current must not be earlier than previous")
     return (current.astimezone(_LOCAL_ZONE).date() - previous.astimezone(_LOCAL_ZONE).date()).days
 

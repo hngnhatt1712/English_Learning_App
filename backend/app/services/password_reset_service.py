@@ -5,7 +5,7 @@ import hashlib
 import hmac
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
@@ -34,14 +34,14 @@ _DUMMY_OTP_HASH = "0" * 64
 
 def _now() -> datetime:
     """Return current UTC datetime (monkeypatchable in tests)."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _ensure_utc(dt: datetime) -> datetime:
     """Normalize a datetime to timezone-aware UTC."""
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
 def _get_pepper() -> str:

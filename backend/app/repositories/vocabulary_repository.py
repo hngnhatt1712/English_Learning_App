@@ -3,16 +3,17 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
+
 from app.models.progress import UserVocabularyProgress
 from app.models.topic import Topic
 from app.models.user import User
 from app.models.vocabulary import Vocabulary
 from app.schemas.flashcard import FlashcardLibrarySort
 from app.schemas.vocabulary import VocabularySort, VocabularyStatus
-from sqlalchemy import and_, func, or_, select
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
-from sqlalchemy.sql.elements import ColumnElement
 
 
 def due_flashcard_predicate(user_id: UUID, cutoff: datetime) -> ColumnElement[bool]:
