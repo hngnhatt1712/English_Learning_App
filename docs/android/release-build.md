@@ -73,7 +73,48 @@ Sai thì build release dừng, bản debug không bị ảnh hưởng. Dùng th�
 
 Bản release chặn toàn bộ HTTP thường. Nó tin các chứng chỉ gốc có sẵn trong máy, cộng thêm ISRG Root X1 (`app/src/main/res/raw/isrg_root_x1.pem`) vì Android 7.0 chưa có chứng chỉ gốc này của Let's Encrypt.
 
-## 5. Lỗi thường gặp
+## 5. R8
+
+Bản release được R8 rút gọn: bỏ code và tài nguyên không dùng, đổi tên class. Bản debug thì không.
+
+**Thêm quy tắc** vào `app/src/main/keepRules/rules.keep`, chỉ khi bản release gặp lỗi mà bản debug không có. Dấu hiệu thường gặp là `ClassNotFoundException`, `NoSuchMethodException`, `SerializationException` hoặc `Cannot find class with name`. Quy tắc phải hẹp nhất có thể và kèm comment nói rõ lỗi gì. Không giữ cả package của app.
+
+- Route của Navigation có tham số kiểu enum thì enum đó cần một dòng `-keepnames enum`, vì Navigation tìm nó theo tên class. Thiếu dòng này app dừng ngay khi mở.
+- Từ AGP 9, `-keep class A` không giữ hàm khởi tạo. Cần thì viết rõ `-keep class A { <init>(); }`.
+
+Xem quy tắc nào giữ quá nhiều: chạy `.\gradlew.bat analyzeReleaseR8Config`, rồi mở `app\build\outputs\mapping\release\configanalyzer.html`.
+
+### Lưu `mapping.txt`
+
+`mapping.txt` dùng để đổi tên đã rút gọn trong log lỗi về tên gốc. Mỗi lần build ghi đè file này, và **mapping của bản khác không dùng được**. Lưu ngay sau khi build một bản sẽ đưa cho người khác:
+
+```powershell
+$apk = "app\build\outputs\apk\release\app-release.apk"
+$version = (Get-Content app\build\outputs\apk\release\output-metadata.json -Raw | ConvertFrom-Json).elements[0].versionName
+$hash = (Get-FileHash $apk -Algorithm SHA256).Hash.Substring(0, 8).ToLower()
+$dir = "$HOME\OwlaReleases\$version-$hash"
+New-Item -ItemType Directory -Force $dir | Out-Null
+Copy-Item $apk, app\build\outputs\mapping\release\mapping.txt $dir
+```
+
+**Không commit `mapping.txt`**: repo công khai, và file này cho biết toàn bộ tên gốc.
+
+### Đọc log lỗi của bản release
+
+Chép phần lỗi vào `stack.txt`, gồm cả các dòng `at ...`, rồi chạy trong cùng cửa sổ PowerShell đã đặt `JAVA_HOME` ở mục 1:
+
+```powershell
+$jar = Get-ChildItem "$HOME\.gradle\caches\modules-2\files-2.1\com.android.tools.build\builder" -Recurse -Filter "builder-*.jar" | Where-Object Name -NotLike "*sources*" | Sort-Object LastWriteTime | Select-Object -Last 1
+& "$env:JAVA_HOME\bin\java.exe" -cp $jar.FullName com.android.tools.r8.retrace.Retrace "$HOME\OwlaReleases\<phiên bản>-<mã>\mapping.txt" stack.txt
+```
+
+Chọn đúng thư mục bằng mã trong dòng `r8-map-id-...` của log: nó phải trùng `pg_map_id` ở đầu `mapping.txt`.
+
+### Tắt R8 khẩn cấp
+
+Trong `app/build.gradle.kts`, khối `release` → `optimization`, đổi `enable = true` thành `enable = false` rồi build lại. APK lớn hơn, khoảng 19 MB thay vì 5 MB, nhưng ký cùng khóa nên cài đè được.
+
+## 6. Lỗi thường gặp
 
 | Lỗi | Cách xử lý |
 |---|---|

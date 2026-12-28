@@ -91,7 +91,7 @@ android {
         }
         release {
             optimization {
-                enable = false
+                enable = true
             }
             buildConfigField("String", "BASE_URL", "\"$releaseApiBaseUrl\"")
             // Null without a keystore: the APK is then unsigned, never signed with the debug key.
