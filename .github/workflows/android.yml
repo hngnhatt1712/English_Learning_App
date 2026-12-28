@@ -1,0 +1,150 @@
+# Android checks for every pull request.
+# "android-ci" is the only check to require in the branch rules. There is no "paths" filter on
+# purpose: a skipped workflow would leave that required check pending forever.
+name: Android
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new commit cancels the old run of a pull request. Every push keeps its own group.
+  group: android-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request is checked out as a merge commit; its first parent is the target branch.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Decide whether the Android jobs run
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          android=true
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            echo "$files"
+            pattern='^(app/|gradle/|gradlew|(build|settings)\.gradle\.kts$|gradle\.properties$|\.editorconfig$|\.github/workflows/android\.yml$)'
+            grep -qE "$pattern" <<< "$files" || android=false
+          fi
+          echo "android=$android" | tee -a "$GITHUB_OUTPUT"
+
+  ktlint:
+    name: ktlint
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download ktlint
+        env:
+          VERSION: 1.8.0
+          SHA256: a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/ktlint" \
+            "https://github.com/pinterest/ktlint/releases/download/$VERSION/ktlint"
+          echo "$SHA256  $RUNNER_TEMP/ktlint" | sha256sum --check
+      - name: Check the format of all Kotlin files
+        # The rules are in .editorconfig. docs/android/running-checks.md shows how to fix a finding.
+        run: java -jar "$RUNNER_TEMP/ktlint" --relative "app/src/**/*.kt" "*.kts" "app/*.kts"
+
+  build:
+    name: build
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          # Same major version as gradle/gradle-daemon-jvm.properties.
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          # By default only main, the default branch, saves a cache. Pull requests go into develop
+          # and can read the cache of develop, so develop has to save one. A pull request saves one
+          # only when develop has none for its build files, and no other branch can read it.
+          cache-read-only: false
+      - name: Run the unit tests and lint, compile the device tests, build the debug APK
+        run: ./gradlew testDebugUnitTest lintDebug compileDebugAndroidTestKotlin assembleDebug --continue
+      - name: Check that no test was skipped
+        run: |
+          python3 - app/build/test-results/testDebugUnitTest <<'PYTHON'
+          import sys
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          suites = [s for f in Path(sys.argv[1]).glob("*.xml") for s in ElementTree.parse(f).iter("testsuite")]
+          total = {key: sum(int(suite.get(key, 0)) for suite in suites) for key in ("tests", "skipped")}
+          if total["tests"] == 0 or total["skipped"] > 0:
+              sys.exit(f"::error::Tests were skipped or did not run: {total}")
+          print(f"::notice title=Unit tests::{total['tests']} tests passed")
+          PYTHON
+      - name: Keep the debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: owla-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+          if-no-files-found: error
+      - name: Keep the test and lint reports of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest
+            app/build/reports/lint-results-debug.*
+          retention-days: 7
+          # A compile error stops the build before any report exists.
+          if-no-files-found: ignore
+
+  # The one required check. GitHub treats a skipped job as passed, so decide here explicitly.
+  # A new check only has to be added to "needs".
+  android-ci:
+    name: android-ci
+    if: always()
+    needs: [changes, ktlint, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every check
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e '
+            .changes.outputs.android as $android
+            | .changes.result == "success"
+              and ($android == "true" or $android == "false")
+              and (del(.changes) | length > 0 and all(.[];
+                .result == "success" or (.result == "skipped" and $android == "false")))
+          ' <<< "$NEEDS"
