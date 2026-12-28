@@ -2,7 +2,6 @@ package com.nhom21.english_learning_app.features.auth
 
 import com.nhom21.english_learning_app.core.ui.retryWaitText
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.stringResource
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
@@ -53,7 +52,7 @@ fun ForgotPasswordVerifyOtpStep(
     val textPrimary = if (isDark) OwlaColors.DarkTextPrimary else OwlaColors.LightTextPrimary
     val textSecondary = if (isDark) OwlaColors.DarkTextSecondary else OwlaColors.LightTextSecondary
     val borderColor = if (isDark) OwlaColors.DarkBorder else OwlaColors.LightBorder
-    val deepTealColor = Color(0xFF036268)
+    val accentColor = authAccent()
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -65,7 +64,7 @@ fun ForgotPasswordVerifyOtpStep(
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Baloo2,
-            color = deepTealColor,
+            color = accentColor,
             textAlign = TextAlign.Center
         )
 
@@ -103,11 +102,11 @@ fun ForgotPasswordVerifyOtpStep(
                 focusedContainerColor = surfaceColor,
                 unfocusedContainerColor = surfaceColor,
                 disabledContainerColor = surfaceColor,
-                focusedBorderColor = deepTealColor,
+                focusedBorderColor = accentColor,
                 unfocusedBorderColor = borderColor,
                 focusedTextColor = textPrimary,
                 unfocusedTextColor = textPrimary,
-                cursorColor = deepTealColor
+                cursorColor = accentColor
             ),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
@@ -134,16 +133,12 @@ fun ForgotPasswordVerifyOtpStep(
             )
 
             if (uiState.isResendEnabled) {
-                Text(
+                AuthLink(
                     text = stringResource(R.string.auth_reset_resend),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Quicksand,
+                    onClick = onResendOtpClick,
                     color = OwlaColors.AccentBase,
-                    modifier = Modifier.clickable(
-                        enabled = !uiState.isLoading && uiState.retrySeconds == 0L,
-                        onClick = onResendOtpClick
-                    )
+                    fontSize = 14.sp,
+                    enabled = !uiState.isLoading && uiState.retrySeconds == 0L
                 )
             } else {
                 val cooldownSeconds = if (uiState.resendCooldownSeconds > 0) {
@@ -173,7 +168,7 @@ fun ForgotPasswordVerifyOtpStep(
             },
             isLoading = uiState.isLoading,
             enabled = !uiState.isLoading && uiState.retrySeconds == 0L,
-            baseColor = deepTealColor,
+            baseColor = AuthDeepTeal,
             shadowColor = Color(0xFF02474B)
         )
     }

@@ -26,6 +26,7 @@ import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.ui.theme.Baloo2
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.Quicksand
+import com.nhom21.english_learning_app.ui.theme.roundColors
 
 /**
  * Bước 4 trong luồng Quên mật khẩu:
@@ -68,7 +69,7 @@ fun ForgotPasswordSuccessStep(
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Baloo2,
-            color = OwlaColors.SuccessBase,
+            color = roundColors().successInk,
             textAlign = TextAlign.Center
         )
 

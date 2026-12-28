@@ -10,7 +10,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +73,7 @@ import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import com.nhom21.english_learning_app.ui.theme.Baloo2
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.Quicksand
+import com.nhom21.english_learning_app.ui.theme.roundColors
 
 /**
  * Màn hình Đăng ký (SignUpScreen) của ứng dụng Owla English.
@@ -197,7 +199,7 @@ fun SignUpScreen(
                                 ?: stringResource(uiState.usernameError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
-                            color = OwlaColors.DangerBase
+                            color = roundColors().dangerInk
                         )
                     }
                 } else null,
@@ -241,7 +243,7 @@ fun SignUpScreen(
                                 ?: stringResource(uiState.emailError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
-                            color = OwlaColors.DangerBase
+                            color = roundColors().dangerInk
                         )
                     }
                 } else null,
@@ -297,7 +299,7 @@ fun SignUpScreen(
                                 ?: stringResource(uiState.passwordError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
-                            color = OwlaColors.DangerBase
+                            color = roundColors().dangerInk
                         )
                     }
                 } else null,
@@ -353,7 +355,7 @@ fun SignUpScreen(
                             text = stringResource(uiState.confirmPasswordError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
-                            color = OwlaColors.DangerBase
+                            color = roundColors().dangerInk
                         )
                     }
                 } else null,
@@ -374,12 +376,20 @@ fun SignUpScreen(
 
             // 7. Checkbox Đồng ý điều khoản
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                // The whole row is the control, so screen readers announce the terms with the checkbox.
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = uiState.isTermsAccepted,
+                        role = Role.Checkbox,
+                        onValueChange = onTermsCheckedChange
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
                     checked = uiState.isTermsAccepted,
-                    onCheckedChange = onTermsCheckedChange,
+                    onCheckedChange = null,
+                    modifier = Modifier.size(48.dp),
                     colors = CheckboxDefaults.colors(
                         checkedColor = OwlaColors.AccentBase,
                         uncheckedColor = textSecondary
@@ -417,7 +427,7 @@ fun SignUpScreen(
                 if (displayError != null) {
                     Text(
                         text = displayError,
-                        color = OwlaColors.DangerBase,
+                        color = roundColors().dangerInk,
                         fontSize = 13.sp,
                         fontFamily = Quicksand,
                         modifier = Modifier
@@ -443,11 +453,10 @@ fun SignUpScreen(
                 shadowColor = OwlaColors.PrimaryShadow
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // 11. Footer: Đã có tài khoản? Đăng nhập
             Row(
-                modifier = Modifier.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -457,13 +466,11 @@ fun SignUpScreen(
                     fontFamily = Quicksand,
                     color = textSecondary
                 )
-                Text(
+                AuthLink(
                     text = stringResource(R.string.auth_login),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Quicksand,
+                    onClick = onLoginClick,
                     color = OwlaColors.AccentBase,
-                    modifier = Modifier.clickable(onClick = onLoginClick)
+                    fontSize = 15.sp
                 )
             }
         }

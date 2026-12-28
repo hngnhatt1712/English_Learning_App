@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.nhom21.english_learning_app.R
@@ -38,7 +37,7 @@ fun ForgotPasswordHeader(
     if (currentStep == ForgotPasswordStep.SUCCESS) return
 
     val isDark = isOwlaDarkTheme()
-    val deepTealColor = Color(0xFF036268)
+    val accentColor = authAccent()
     val borderColor = if (isDark) OwlaColors.DarkBorder else OwlaColors.LightBorder
 
     Column(
@@ -81,7 +80,7 @@ fun ForgotPasswordHeader(
             for (i in 0..2) {
                 val isActive = i <= stepIndex
                 val barWidth = if (i == stepIndex) 28.dp else 12.dp
-                val barColor = if (isActive) deepTealColor else borderColor
+                val barColor = if (isActive) accentColor else borderColor
 
                 Box(
                     modifier = Modifier

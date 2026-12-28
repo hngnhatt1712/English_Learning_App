@@ -55,7 +55,7 @@ fun ForgotPasswordRequestStep(
     val textPrimary = if (isDark) OwlaColors.DarkTextPrimary else OwlaColors.LightTextPrimary
     val textSecondary = if (isDark) OwlaColors.DarkTextSecondary else OwlaColors.LightTextSecondary
     val borderColor = if (isDark) OwlaColors.DarkBorder else OwlaColors.LightBorder
-    val deepTealColor = Color(0xFF036268)
+    val accentColor = authAccent()
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -67,7 +67,7 @@ fun ForgotPasswordRequestStep(
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Baloo2,
-            color = deepTealColor,
+            color = accentColor,
             textAlign = TextAlign.Center
         )
 
@@ -112,11 +112,11 @@ fun ForgotPasswordRequestStep(
                 focusedContainerColor = surfaceColor,
                 unfocusedContainerColor = surfaceColor,
                 disabledContainerColor = surfaceColor,
-                focusedBorderColor = deepTealColor,
+                focusedBorderColor = accentColor,
                 unfocusedBorderColor = borderColor,
                 focusedTextColor = textPrimary,
                 unfocusedTextColor = textPrimary,
-                cursorColor = deepTealColor
+                cursorColor = accentColor
             ),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
@@ -152,11 +152,11 @@ fun ForgotPasswordRequestStep(
                     focusedContainerColor = surfaceColor,
                     unfocusedContainerColor = surfaceColor,
                     disabledContainerColor = surfaceColor,
-                    focusedBorderColor = deepTealColor,
+                    focusedBorderColor = accentColor,
                     unfocusedBorderColor = borderColor,
                     focusedTextColor = textPrimary,
                     unfocusedTextColor = textPrimary,
-                    cursorColor = deepTealColor
+                    cursorColor = accentColor
                 ),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text,
@@ -169,8 +169,7 @@ fun ForgotPasswordRequestStep(
 
             CaptchaBox(
                 code = uiState.captchaCode,
-                onRefresh = onRefreshCaptcha,
-                isDark = isDark
+                onRefresh = onRefreshCaptcha
             )
         }
 
@@ -186,7 +185,7 @@ fun ForgotPasswordRequestStep(
             },
             isLoading = uiState.isLoading,
             enabled = !uiState.isLoading && uiState.retrySeconds == 0L,
-            baseColor = deepTealColor,
+            baseColor = AuthDeepTeal,
             shadowColor = Color(0xFF02474B)
         )
     }

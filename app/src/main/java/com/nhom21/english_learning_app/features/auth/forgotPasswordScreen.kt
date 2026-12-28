@@ -14,7 +14,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +46,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nhom21.english_learning_app.ui.theme.OwlaColors
 import com.nhom21.english_learning_app.ui.theme.Quicksand
+import com.nhom21.english_learning_app.ui.theme.roundColors
 
 /**
  * Màn hình Container Quên / Đặt lại mật khẩu (ForgotPasswordScreen).
@@ -80,7 +80,7 @@ fun ForgotPasswordScreen(
     val isDark = isOwlaDarkTheme()
     val backgroundColor = if (isDark) OwlaColors.DarkBackground else OwlaColors.LightBackground
     val borderColor = if (isDark) OwlaColors.DarkBorder else OwlaColors.LightBorder
-    val deepTealColor = Color(0xFF036268)
+    val accentColor = authAccent()
 
     Box(
         modifier = modifier
@@ -189,7 +189,7 @@ fun ForgotPasswordScreen(
                         val remote = uiState.responseError
                         if (remote != null && remote.kind != UiErrorKind.FIELD) stringResource(remote.message) else stringResource(original)
                     } ?: uiState.successMessage?.let { stringResource(it) }.orEmpty()
-                    val msgColor = if (isError) OwlaColors.DangerBase else OwlaColors.SuccessBase
+                    val msgColor = if (isError) roundColors().dangerInk else roundColors().successInk
 
                     Text(
                         text = message,
@@ -204,7 +204,7 @@ fun ForgotPasswordScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Link chuyển màn hình ("Quay lại đăng nhập" hoặc "Quay lại bước trước")
                 Row(
@@ -228,15 +228,14 @@ fun ForgotPasswordScreen(
                         onGoToPreviousStep
                     }
 
-                    Text(
+                    AuthLink(
                         text = linkText,
+                        onClick = linkAction,
+                        color = accentColor,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = Quicksand,
-                        color = deepTealColor,
-                        modifier = Modifier
-                            .padding(horizontal = 14.dp)
-                            .clickable(enabled = !uiState.isLoading, onClick = linkAction)
+                        enabled = !uiState.isLoading,
+                        modifier = Modifier.padding(horizontal = 14.dp)
                     )
 
                     HorizontalDivider(
@@ -246,7 +245,7 @@ fun ForgotPasswordScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Footer (Owla Mascot + Bong bóng cổ vũ)
             ForgotPasswordFooter()

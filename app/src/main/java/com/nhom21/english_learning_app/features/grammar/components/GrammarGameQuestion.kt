@@ -3,8 +3,10 @@ package com.nhom21.english_learning_app.features.grammar.components
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -50,9 +53,13 @@ internal fun GrammarGameQuestion(
 ) {
     val colors = roundColors()
     val focus = LocalFocusManager.current
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     RoundFrame(
         header = {
-            RoundHeading(title, subtitle, onExit, closeDescription = stringResource(R.string.grammar_game_close))
+            // With large text on a low screen the title and the keyboard leave no room for the answer field.
+            if (!typing) {
+                RoundHeading(title, subtitle, onExit, closeDescription = stringResource(R.string.grammar_game_close))
+            }
             ProgressPill(
                 completed = index,
                 total = total,
