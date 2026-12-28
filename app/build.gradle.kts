@@ -66,8 +66,8 @@ android {
         applicationId = "com.nhom21.english_learning_app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.0.1"
         buildConfigField("String", "ADMIN_EMAIL", "\"daonhat1712@gmail.com\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

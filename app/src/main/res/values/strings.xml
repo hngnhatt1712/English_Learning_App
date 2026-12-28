@@ -1,6 +1,6 @@
 <resources>
     <!-- Application name is the same in every locale. -->
-    <string name="app_name" translatable="false">English_Learning_App</string>
+    <string name="app_name" translatable="false">Owla English</string>
     <!-- Login error strings per D-B5 / contract section 3.3 -->
     <!-- 401 invalid-credentials: generic message, does not reveal which field is wrong (A1 / contract 4.4) -->
     <string name="login_error_invalid_credentials">The account or password is incorrect.</string>
