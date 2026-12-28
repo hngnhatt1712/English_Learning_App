@@ -2,7 +2,6 @@
 <resources>
     <string name="round3_header">Vòng 3 · Ghép cặp</string>
     <string name="round3_topic">Vòng 3 · %1$s</string>
-    <string name="round3_close">Thoát Vòng 3</string>
     <string name="round3_title">Ghép từ với nghĩa</string>
     <string name="round3_picture_title">Ghép từ với hình</string>
     <string name="round3_board_hint">Chọn một từ, sau đó chọn nghĩa tương ứng.</string>

@@ -16,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -36,7 +35,7 @@ import com.nhom21.english_learning_app.ui.theme.Quicksand
 fun ForgotPasswordFooter(
     modifier: Modifier = Modifier
 ) {
-    val deepTealColor = Color(0xFF036268)
+    val accentColor = authAccent()
 
     Row(
         modifier = modifier
@@ -61,7 +60,7 @@ fun ForgotPasswordFooter(
                 fontFamily = Baloo2,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
-                color = deepTealColor
+                color = accentColor
             )
 
             Text(
@@ -69,7 +68,7 @@ fun ForgotPasswordFooter(
                 fontFamily = Quicksand,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
-                color = deepTealColor,
+                color = accentColor,
                 lineHeight = 18.sp
             )
 
@@ -89,7 +88,7 @@ fun ForgotPasswordFooter(
                 }
                 drawPath(
                     path = path,
-                    color = deepTealColor,
+                    color = accentColor,
                     style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                 )
             }

@@ -158,7 +158,7 @@ internal fun MatchingBackButton(onClick: () -> Unit, close: Boolean = false) {
         ) {
             Icon(
                 if (close) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.round3_close),
+                contentDescription = stringResource(R.string.round_close),
                 tint = colors.muted,
                 modifier = Modifier.size(17.dp),
             )

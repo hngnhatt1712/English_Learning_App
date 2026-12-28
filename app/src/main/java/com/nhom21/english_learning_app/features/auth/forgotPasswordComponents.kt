@@ -67,8 +67,7 @@ fun ShieldIcon(
 fun CaptchaBox(
     code: String,
     onRefresh: () -> Unit,
-    modifier: Modifier = Modifier,
-    isDark: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     val captchaColors = listOf(
         Color(0xFF2C3E50),
@@ -78,17 +77,17 @@ fun CaptchaBox(
         Color(0xFF2980B9)
     )
 
-    val boxBg = if (isDark) OwlaColors.DarkSurface else Color(0xFFF2F6F8)
-    val boxBorder = if (isDark) OwlaColors.DarkBorder else Color(0xFFD8E0E5)
+    // The characters use fixed dark colors, so the box stays light in both themes.
+    val boxBg = Color(0xFFF2F6F8)
+    val boxBorder = Color(0xFFD8E0E5)
 
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(boxBg)
             .border(1.dp, boxBorder, RoundedCornerShape(16.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(start = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
@@ -125,14 +124,11 @@ fun CaptchaBox(
             }
         }
 
-        IconButton(
-            onClick = onRefresh,
-            modifier = Modifier.size(28.dp)
-        ) {
+        IconButton(onClick = onRefresh) {
             Icon(
                 imageVector = Icons.Default.Refresh,
                 contentDescription = stringResource(R.string.auth_reload_captcha),
-                tint = if (isDark) OwlaColors.DarkTextPrimary else Color(0xFF1A2634),
+                tint = OwlaColors.LightTextPrimary,
                 modifier = Modifier.size(20.dp)
             )
         }
