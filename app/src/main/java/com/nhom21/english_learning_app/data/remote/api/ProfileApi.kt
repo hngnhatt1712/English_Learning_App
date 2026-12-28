@@ -36,4 +36,3 @@ interface ProfileApi {
         @Body request: UpdateProfileRequest
     ): ApiResponse<ProfileDto>
 }
-

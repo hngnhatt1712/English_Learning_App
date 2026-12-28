@@ -750,4 +750,3 @@ class SignupViewModelTest {
         assertTrue(events[0] is SignupEvent.SignupSuccess)
     }
 }
-

@@ -23,4 +23,3 @@ data class LevelBriefDto(
     val maxStars: Int,
     val progressPercent: Double,
 )
-

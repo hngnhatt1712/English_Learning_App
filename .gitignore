@@ -26,6 +26,8 @@ render.experimental.xml
 # Keystore files
 *.jks
 *.keystore
+*.p12
+*.pfx
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json
@@ -74,7 +76,7 @@ owla-fcm*.json
 # Database backups hold user data.
 *.dump
 
-# Local docs stay ignored. Only the OpenAPI file, backend guides and FSRS evidence below are shared.
+# Local docs stay ignored. Only the OpenAPI file, backend guides, the Android guides and FSRS evidence below are shared.
 # Each parent folder is reopened first: Git skips "!" rules inside an ignored folder.
 /docs/*
 !/docs/api/
@@ -91,6 +93,10 @@ owla-fcm*.json
 !/docs/acceptance/fsrs-be-07/
 !/docs/acceptance/fsrs-be-08/
 !/docs/acceptance/fsrs-ev-01/
+!/docs/android/
+/docs/android/*
+!/docs/android/release-build.md
+!/docs/android/running-checks.md
 
 /app/src/androidTest/
 /app/src/test//app/google-services (2).json

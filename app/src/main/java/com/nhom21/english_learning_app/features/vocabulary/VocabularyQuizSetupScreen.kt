@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -81,12 +79,12 @@ internal fun VocabularyQuizSetupScreen(state: VocabularyQuizUiState, onBack: () 
             }
             Text(stringResource(R.string.quiz_count), Modifier.semantics { heading() }, style = OwlaType.h2, color = colors.ink)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Owla3DButton("−", { onCount(-1) }, Modifier.width(56.dp).semantics { contentDescription = fewerLabel },
+                Owla3DButton("−", { onCount(-1) }, Modifier.width(56.dp), contentDescription = fewerLabel,
                     height = 48.dp, enabled = !state.starting && state.count > 5, labelStyle = OwlaType.button,
                     baseColor = colors.surface, shadowColor = colors.border, textColor = colors.ink)
                 Text(stringResource(R.string.quiz_count_value, state.count), Modifier.weight(1f), style = OwlaType.h2,
                     color = colors.accentInk, textAlign = TextAlign.Center)
-                Owla3DButton("+", { onCount(1) }, Modifier.width(56.dp).semantics { contentDescription = moreLabel },
+                Owla3DButton("+", { onCount(1) }, Modifier.width(56.dp), contentDescription = moreLabel,
                     height = 48.dp, enabled = !state.starting && state.count < 20, labelStyle = OwlaType.button,
                     baseColor = colors.surface, shadowColor = colors.border, textColor = colors.ink)
             }

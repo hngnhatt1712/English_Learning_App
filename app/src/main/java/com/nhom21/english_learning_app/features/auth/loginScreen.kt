@@ -3,8 +3,6 @@ package com.nhom21.english_learning_app.features.auth
 import com.nhom21.english_learning_app.core.ui.retryWaitText
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,8 +10,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import com.nhom21.english_learning_app.ui.theme.isOwlaDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -35,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -50,8 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -62,7 +54,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
@@ -74,6 +65,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.nhom21.english_learning_app.ui.theme.Baloo2
 import com.nhom21.english_learning_app.ui.theme.Quicksand
+import com.nhom21.english_learning_app.ui.theme.roundColors
 import com.nhom21.english_learning_app.core.ui.components.Owla3DButton
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -240,7 +232,7 @@ fun LoginScreen(
                                 ?: stringResource(uiState.identifierError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
-                            color = OwlaColors.DangerBase
+                            color = roundColors().dangerInk
                         )
                     }
                 } else null,
@@ -287,7 +279,7 @@ fun LoginScreen(
                                 ?: stringResource(uiState.passwordError),
                             fontFamily = Quicksand,
                             fontSize = 12.sp,
-                            color = OwlaColors.DangerBase
+                            color = roundColors().dangerInk
                         )
                     }
                 } else null,
@@ -338,7 +330,7 @@ fun LoginScreen(
                 fontFamily = Quicksand,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = if (isDark) OwlaColors.PrimaryBase else Color(0xFF036268),
+                color = authAccent(),
                 modifier = Modifier
                     .align(Alignment.End)
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
@@ -369,7 +361,7 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = displayError,
-                            color = OwlaColors.DangerBase,
+                            color = roundColors().dangerInk,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             fontFamily = Quicksand
@@ -395,11 +387,10 @@ fun LoginScreen(
                 shadowColor = OwlaColors.PrimaryShadow
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // 7. Link phụ "Chưa có tài khoản? Đăng ký" (Chỉ hiển thị, chưa điều hướng)
             Row(
-                modifier = Modifier.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -409,13 +400,11 @@ fun LoginScreen(
                     fontFamily = Quicksand,
                     color = textSecondary
                 )
-                Text(
+                AuthLink(
                     text = stringResource(R.string.auth_signup),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Quicksand,
+                    onClick = onRegisterClick,
                     color = OwlaColors.AccentBase,
-                    modifier = Modifier.clickable(onClick = onRegisterClick)
+                    fontSize = 15.sp
                 )
             }
         }

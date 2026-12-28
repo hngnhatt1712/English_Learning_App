@@ -236,4 +236,3 @@ class AppNavigationTest {
         assertEquals(afterLogout, AppNavTransitions.applyToBackStack(afterLogout, command))
     }
 }
-

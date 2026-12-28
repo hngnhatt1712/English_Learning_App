@@ -2,7 +2,6 @@
 <resources>
     <string name="round3_header">Round 3 · Matching</string>
     <string name="round3_topic">Round 3 · %1$s</string>
-    <string name="round3_close">Close Round 3</string>
     <string name="round3_title">Match words to meanings</string>
     <string name="round3_picture_title">Match words to pictures</string>
     <string name="round3_board_hint">Choose a word, then choose its meaning.</string>

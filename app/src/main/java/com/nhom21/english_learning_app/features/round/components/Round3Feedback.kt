@@ -1,6 +1,5 @@
 package com.nhom21.english_learning_app.features.round.components
 
-
 import androidx.compose.ui.res.pluralStringResource
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -182,7 +181,6 @@ internal fun MatchingExitPanel(repairing: Boolean, onStay: () -> Unit, onLeave: 
 internal fun MatchingRepairIntro(total: Int, onStart: () -> Unit, onExit: () -> Unit, onSkip: (() -> Unit)? = null) {
     val colors = matchingColors
     Box(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()) {
-        Box(Modifier.padding(horizontal = 22.dp, vertical = 14.dp)) { MatchingBackButton(onExit, close = true) }
         Column(
             Modifier.align(Alignment.Center).widthIn(max = 382.dp).fillMaxWidth()
                 .verticalScroll(rememberScrollState()).padding(22.dp),
@@ -205,6 +203,8 @@ internal fun MatchingRepairIntro(total: Int, onStart: () -> Unit, onExit: () -> 
                 }
             }
         }
+        // Last, so that the scrolling content cannot cover it on a low screen.
+        Box(Modifier.padding(horizontal = 22.dp, vertical = 14.dp)) { MatchingBackButton(onExit, close = true) }
     }
 }
 

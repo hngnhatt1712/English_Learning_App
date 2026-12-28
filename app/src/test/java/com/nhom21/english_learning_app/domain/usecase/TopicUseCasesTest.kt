@@ -125,4 +125,3 @@ class TopicUseCasesTest {
         assertEquals("fake-lesson", data.lesson.id)
     }
 }
-

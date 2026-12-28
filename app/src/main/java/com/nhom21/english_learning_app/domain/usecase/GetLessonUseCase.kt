@@ -18,4 +18,3 @@ class GetLessonUseCase @Inject constructor(
         return topicRepository.getLesson(lessonId = lessonId)
     }
 }
-
