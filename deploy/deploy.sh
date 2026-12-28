@@ -206,7 +206,8 @@ if [[ -n $db ]]; then
   # shellcheck disable=SC2016 # The variables belong to the container.
   docker exec "$db" sh -c 'exec pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > "$backup.partial" 2>> "$LOG" \
     || fail "the database backup failed. Nothing was changed."
-  docker exec --interactive "$db" pg_restore --list < "$backup.partial" > /dev/null 2>> "$LOG" \
+  # Reads every byte. "--list" reads only the table of contents and accepts a truncated file.
+  docker exec --interactive "$db" pg_restore -f /dev/null < "$backup.partial" 2>> "$LOG" \
     || fail "the database backup is not readable. Nothing was changed."
   mv "$backup.partial" "$backup"
   keep_newest 5 "$DIR"/backups/*.dump

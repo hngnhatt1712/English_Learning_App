@@ -101,8 +101,8 @@ jobs:
       - name: Find syntax errors and undefined names in the other folders
         working-directory: backend
         run: ruff check --isolated --select E9,F63,F7,F82 alembic scripts tests
-      - name: Check the deploy script
-        run: shellcheck deploy/deploy.sh
+      - name: Check the server scripts
+        run: shellcheck deploy/*.sh
 
   test:
     name: test
@@ -297,6 +297,22 @@ jobs:
           cat "$RUNNER_TEMP/preflight"
           [ "$status" = 3 ]
           jq -e '.reason == "FCM_DISABLED"' "$RUNNER_TEMP/preflight"
+      - name: Back up the database and restore it elsewhere
+        run: |
+          mkdir "$RUNNER_TEMP/owla"
+          OWLA_DIR="$RUNNER_TEMP/owla" OWLA_PROJECT="$COMPOSE_PROJECT_NAME" bash deploy/backup.sh
+          docker run --detach --name restore-test --network none --env POSTGRES_USER=owla --env POSTGRES_DB=owla \
+            --env POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          timeout 60 bash -c 'until docker exec restore-test pg_isready -q -h 127.0.0.1 -U owla -d owla; do sleep 1; done'
+          docker exec --interactive restore-test pg_restore -U owla -d owla --exit-on-error \
+            < "$(ls "$RUNNER_TEMP"/owla/backups/nightly/*.dump)"
+          docker compose exec -T db psql -U owla -d owla -At < deploy/table-counts.sql > "$RUNNER_TEMP/original"
+          docker exec --interactive restore-test psql -U owla -d owla -At < deploy/table-counts.sql > "$RUNNER_TEMP/restored"
+          docker rm --force --volumes restore-test
+          cat "$RUNNER_TEMP/original"
+          # An earlier step registered an account, so an empty table here means the counts are wrong.
+          grep -qE '^users = [1-9]' "$RUNNER_TEMP/original"
+          diff "$RUNNER_TEMP/original" "$RUNNER_TEMP/restored"
       - name: Show the container logs of a failed run
         if: failure() && env.COMPOSE_ENV_FILES != ''
         run: |
