@@ -18,4 +18,3 @@ class GetTopicsUseCase @Inject constructor(
         return topicRepository.getTopics(levelId = levelId)
     }
 }
-

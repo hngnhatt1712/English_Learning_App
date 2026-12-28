@@ -402,8 +402,7 @@ class FlashcardMemoryRepositoryTest {
 
     private fun ok(data: String) = """{"status":true,"message":"OK","data":$data,"error":null}"""
 
-    private fun error(code: Int, type: String, errors: String = "null") = MockResponse().setResponseCode(code).setBody(
-        """{"status":false,"message":"Failed","data":null,"error":{"type":"$type","detail":"Detail","traceId":"trace-1","errors":$errors}}""")
+    private fun error(code: Int, type: String, errors: String = "null") = MockResponse().setResponseCode(code).setBody("""{"status":false,"message":"Failed","data":null,"error":{"type":"$type","detail":"Detail","traceId":"trace-1","errors":$errors}}""")
 
     private fun <T> ApiResult<T>.success(): T = when (this) {
         is ApiResult.Success -> data

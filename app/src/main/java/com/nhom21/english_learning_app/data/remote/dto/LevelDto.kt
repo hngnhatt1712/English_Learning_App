@@ -28,4 +28,3 @@ data class LevelDto(
     val topicsCompleted: Int,
     val topicsTotal: Int,
 )
-

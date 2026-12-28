@@ -66,4 +66,3 @@ interface TopicApi {
         @Path("id") lessonId: String
     ): ApiResponse<LessonDetailDto>
 }
-

@@ -202,4 +202,3 @@ class TopicDtoParsingTest {
         assertEquals("r-2", data.rounds[1].id)
     }
 }
-

@@ -156,4 +156,3 @@ class TopicMapperTest {
         assertTrue(domain.rounds.isEmpty())
     }
 }
-

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- src/debug has a file with the same name that replaces this one in debug builds. -->
+<network-security-config>
+    <!-- Stated explicitly: Android 7.0 to 8.1 allow cleartext by default. -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <!-- Root of the server's Let's Encrypt chain. Android before 7.1.1 does not have it. -->
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

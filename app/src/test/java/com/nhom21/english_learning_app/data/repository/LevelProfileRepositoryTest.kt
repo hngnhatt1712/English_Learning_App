@@ -52,7 +52,9 @@ class LevelProfileRepositoryTest {
             .readTimeout(1, TimeUnit.SECONDS)
             .build()
         val retrofit = Retrofit.Builder()
-            .baseUrl(server.url("/api/v1/"))
+            // On Linux "localhost" is also ::1, where the server does not listen. OkHttp would try it
+            // after a failed call, and this client does not retry.
+            .baseUrl(server.url("/api/v1/").newBuilder().host("127.0.0.1").build())
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
@@ -102,8 +104,7 @@ class LevelProfileRepositoryTest {
     fun `empty list and null profile level are parsed without fabricated values`() = runTest {
         server.enqueue(MockResponse().setBody("""{"status":true,"message":"OK","data":{"items":[]},"error":null}"""))
         assertTrue((levels.getLevels() as ApiResult.Success).data.isEmpty())
-        server.enqueue(MockResponse().setBody(profileEnvelope.replace(
-            """{"id":"$levelId","name":"Confirmed name","stars":0,"maxStars":45,"progressPercent":0.0}""", "null")))
+        server.enqueue(MockResponse().setBody(profileEnvelope.replace("""{"id":"$levelId","name":"Confirmed name","stars":0,"maxStars":45,"progressPercent":0.0}""", "null")))
         assertNull((profiles.selectLevel(levelId) as ApiResult.Success).data.level)
     }
 

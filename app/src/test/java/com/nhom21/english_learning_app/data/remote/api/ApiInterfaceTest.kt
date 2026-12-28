@@ -1,7 +1,6 @@
 package com.nhom21.english_learning_app.data.remote.api
 
 import com.nhom21.english_learning_app.core.network.ApiResponse
-import com.nhom21.english_learning_app.core.network.ListData
 import com.nhom21.english_learning_app.data.remote.dto.AuthResultDto
 import com.nhom21.english_learning_app.data.remote.dto.ContentStatus
 import com.nhom21.english_learning_app.data.remote.dto.LoginRequest

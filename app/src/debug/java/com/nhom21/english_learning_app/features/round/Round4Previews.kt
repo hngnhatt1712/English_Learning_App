@@ -111,4 +111,3 @@ private fun Round4PassedPreview() = Round4Preview(resultPreview(true))
 @Preview(name = "Hoàn thành · Thử lại", widthDp = 382, heightDp = 720)
 @Composable
 private fun Round4FailedPreview() = Round4Preview(resultPreview(false))
-

@@ -25,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,8 +59,6 @@ import com.nhom21.english_learning_app.core.ui.components.EmptyState
 import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
 import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import com.nhom21.english_learning_app.core.network.ApiErrorType
-import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
-import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
 import com.nhom21.english_learning_app.core.ui.components.ProgressPill
 import com.nhom21.english_learning_app.core.ui.components.ProgressPillTone
 import com.nhom21.english_learning_app.domain.model.ContentStatus

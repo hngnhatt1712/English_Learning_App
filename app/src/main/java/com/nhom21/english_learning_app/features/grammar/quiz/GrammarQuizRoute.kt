@@ -24,8 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.network.ApiErrorType
-import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
-import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
 import com.nhom21.english_learning_app.features.grammar.quiz.result.GrammarQuizResultScreen
 import com.nhom21.english_learning_app.features.grammar.components.GrammarGameQuestion
 import com.nhom21.english_learning_app.features.grammar.components.GrammarStatus
@@ -163,4 +161,3 @@ internal fun GrammarQuizRoute(
         )
     }
 }
-

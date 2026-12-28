@@ -27,4 +27,3 @@ data class ProfileDto(
     val currentStreak: Int,
     val createdAt: String,
 )
-

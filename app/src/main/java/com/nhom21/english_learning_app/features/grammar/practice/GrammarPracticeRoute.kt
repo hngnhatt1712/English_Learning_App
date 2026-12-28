@@ -7,14 +7,12 @@ import com.nhom21.english_learning_app.core.ui.components.ErrorState
 import com.nhom21.english_learning_app.core.ui.components.LoadingSkeleton
 import com.nhom21.english_learning_app.core.ui.components.SkeletonBlock
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,8 +33,6 @@ import com.nhom21.english_learning_app.R
 import com.nhom21.english_learning_app.core.ui.components.OwlaExpression
 import com.nhom21.english_learning_app.core.ui.components.OwlaMascot
 import com.nhom21.english_learning_app.features.grammar.components.GrammarGameQuestion
-import com.nhom21.english_learning_app.features.grammar.components.GrammarStatus
-import com.nhom21.english_learning_app.features.grammar.components.grammarGameError
 import com.nhom21.english_learning_app.features.round.components.RoundExitDialog
 import com.nhom21.english_learning_app.features.round.components.RoundFrame
 import com.nhom21.english_learning_app.features.round.components.RoundHeading

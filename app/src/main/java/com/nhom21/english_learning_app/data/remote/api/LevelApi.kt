@@ -20,4 +20,3 @@ interface LevelApi {
     @GET("levels")
     suspend fun getLevels(): ApiResponse<ListData<LevelDto>>
 }
-

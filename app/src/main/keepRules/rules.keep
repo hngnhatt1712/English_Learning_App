@@ -1,12 +1,5 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# R8 rules for release builds. Add a rule only for a failure seen in a shrunk build, as narrow as possible.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Argument of the GrammarCatalog route. Navigation looks the enum up by its class name while it builds
+# the graph, so a renamed class crashes the app at launch: "Cannot find class with name ...GrammarListMode".
+-keepnames enum com.nhom21.english_learning_app.features.grammar.list.GrammarListMode

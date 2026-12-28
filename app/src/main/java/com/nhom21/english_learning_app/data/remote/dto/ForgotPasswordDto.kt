@@ -54,4 +54,3 @@ data class ResetPasswordRequest(
     override fun toString(): String =
         "ResetPasswordRequest(resetToken=REDACTED, newPassword=REDACTED)"
 }
-

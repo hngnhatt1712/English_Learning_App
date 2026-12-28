@@ -13,4 +13,3 @@ import kotlinx.serialization.Serializable
 data class ListData<T>(
     val items: List<T>
 )
-

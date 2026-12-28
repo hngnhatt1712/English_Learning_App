@@ -90,4 +90,3 @@ data class LessonDetail(
     val lesson: LessonSummary,
     val rounds: List<RoundSummary>
 )
-
