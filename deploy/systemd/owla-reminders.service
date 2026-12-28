@@ -1,0 +1,31 @@
+# Sends the due learning reminders once. Started by owla-reminders.timer.
+#
+# Install or update both files on the server, from the folder that holds them:
+#   sudo install -o root -g root -m 644 owla-reminders.service owla-reminders.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now owla-reminders.timer
+# Run it now:   sudo systemctl start owla-reminders.service
+# Last runs:    journalctl -u owla-reminders.service -n 50
+#
+# Exit code 1 (a message was not delivered) and 3 (blocked by the configuration) both leave the
+# unit "failed". The output holds counters only, no personal data.
+[Unit]
+Description=Owla learning reminders
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/opt/owla
+# Holds the ping address. "-": a missing file is not an error.
+EnvironmentFile=-/opt/owla/monitor.env
+# The fixed name makes a second run fail instead of overlapping.
+ExecStart=/usr/bin/docker compose --progress quiet --file docker-compose.prod.yml run --rm --no-deps -T --name owla-reminders reminders
+# Tells Healthchecks.io that this run succeeded; it sends an email when the signal stays away.
+# Runs only after a success, and "-" ignores its own errors.
+ExecStartPost=-/usr/bin/curl --silent --show-error --fail --output /dev/null --max-time 10 --retry 3 --retry-delay 5 --retry-max-time 60 --retry-all-errors ${REMINDERS_PING_URL}
+# After a timeout only the client is gone, so remove the container too.
+ExecStopPost=-/usr/bin/docker rm --force owla-reminders
+# Shorter than the interval of the timer.
+TimeoutStartSec=8min

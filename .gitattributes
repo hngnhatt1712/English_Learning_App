@@ -3,3 +3,6 @@
 
 # Runs on the Linux server.
 *.sh text eol=lf
+/deploy/systemd/* text eol=lf
+/deploy/*.example text eol=lf
+/deploy/*.sql text eol=lf

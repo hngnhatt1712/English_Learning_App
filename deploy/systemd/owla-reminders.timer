@@ -1,0 +1,12 @@
+# Installed together with owla-reminders.service; the commands are in that file.
+[Unit]
+Description=Run the Owla learning reminders every 10 minutes
+
+[Timer]
+OnCalendar=*:0/10
+AccuracySec=10s
+# After a long outage, do not catch up on missed runs.
+Persistent=false
+
+[Install]
+WantedBy=timers.target
