@@ -52,7 +52,9 @@ class LevelProfileRepositoryTest {
             .readTimeout(1, TimeUnit.SECONDS)
             .build()
         val retrofit = Retrofit.Builder()
-            .baseUrl(server.url("/api/v1/"))
+            // On Linux "localhost" is also ::1, where the server does not listen. OkHttp would try it
+            // after a failed call, and this client does not retry.
+            .baseUrl(server.url("/api/v1/").newBuilder().host("127.0.0.1").build())
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
