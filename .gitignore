@@ -70,6 +70,9 @@ owla-backend.json
 owla-fcm*.json
 *firebase-adminsdk*.json
 /deploy/secrets/
+/deploy/monitor.env
+# Database backups hold user data.
+*.dump
 
 # Local docs stay ignored. Only the OpenAPI file, backend guides and FSRS evidence below are shared.
 # Each parent folder is reopened first: Git skips "!" rules inside an ignored folder.
@@ -81,6 +84,7 @@ owla-fcm*.json
 /docs/backend/*
 !/docs/backend/running-tests.md
 !/docs/backend/fsrs-runbook.md
+!/docs/backend/deploy-runbook.md
 !/docs/acceptance/
 /docs/acceptance/*
 !/docs/acceptance/fsrs-api-fixtures/
