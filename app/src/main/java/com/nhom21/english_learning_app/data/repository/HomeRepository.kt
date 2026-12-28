@@ -2,8 +2,6 @@ package com.nhom21.english_learning_app.data.repository
 
 import com.nhom21.english_learning_app.core.network.ApiErrorParser
 import com.nhom21.english_learning_app.core.network.transportFailure
-import com.nhom21.english_learning_app.core.network.ApiErrorType
-import com.nhom21.english_learning_app.core.network.ApiFailure
 import com.nhom21.english_learning_app.core.network.ApiResult
 import com.nhom21.english_learning_app.data.remote.api.HomeApi
 import com.nhom21.english_learning_app.data.remote.dto.HomeDataDto

@@ -14,4 +14,3 @@ data class ChangePasswordRequest(
         return "ChangePasswordRequest(currentPassword=REDACTED, newPassword=REDACTED)"
     }
 }
-

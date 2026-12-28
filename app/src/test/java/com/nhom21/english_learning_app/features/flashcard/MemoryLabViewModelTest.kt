@@ -90,8 +90,7 @@ class MemoryLabViewModelTest {
         server.reply = { input ->
             if (input.targetRetentionPercent == 91 && input.reviews == MemoryLabScenario.STEADY.reviews) {
                 suspendCoroutine<ApiResult<MemorySimulation>> { finish = it }
-            }
-            else ApiResult.Success(serverAnswer(input))
+            } else ApiResult.Success(serverAnswer(input))
         }
         lab.changeRetention(91)
         advanceTimeBy(250)

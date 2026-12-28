@@ -161,8 +161,7 @@ class RecognitionRoundTest {
     private class RecognitionRepository : RoundRepository {
         private val options = listOf(TextOption("b", "vở"), TextOption("a", "sách"))
         var questions = listOf(
-            Question("picture", 3, "Chọn hình", null, null, QuestionContent.PictureChoice(
-                listOf("b", "a").map { PictureOption(it, "https://example.test/$it.png") })),
+            Question("picture", 3, "Chọn hình", null, null, QuestionContent.PictureChoice(listOf("b", "a").map { PictureOption(it, "https://example.test/$it.png") })),
             Question("meaning", 1, "Chọn nghĩa của book", null, null, QuestionContent.MultipleChoice(options)),
             Question("word", 2, "Chọn từ có nghĩa là sách", null, null,
                 QuestionContent.MultipleChoice(listOf(TextOption("b", "pen"), TextOption("a", "book")))),

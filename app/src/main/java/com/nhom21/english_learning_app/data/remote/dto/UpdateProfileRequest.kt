@@ -23,4 +23,3 @@ data class UpdateProfileRequest(
     val username: String? = null,
     val selectedLevelId: String? = null,
 )
-

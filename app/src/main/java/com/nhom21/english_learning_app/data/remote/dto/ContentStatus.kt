@@ -24,4 +24,3 @@ enum class ContentStatus {
     /** Fallback for future enum values added by the server (contract 11.3). */
     UNKNOWN
 }
-

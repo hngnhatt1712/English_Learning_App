@@ -43,8 +43,7 @@ class FsrsCompatibilityTest {
             else keys.fold(item) { acc, key -> if (key in acc) change(acc, key) else acc }
         }.toString()
 
-        val library = parse<PaginatedData<FlashcardLibraryItemDto>>(
-            edited("library-four-levels", "intervalDays", "retrievability", "memoryLevel")).items
+        val library = parse<PaginatedData<FlashcardLibraryItemDto>>(edited("library-four-levels", "intervalDays", "retrievability", "memoryLevel")).items
         assertEquals(7, library.size)
         library.map { it.toDomain() }.forEach {
             assertNull(it.intervalDays)
@@ -53,8 +52,7 @@ class FsrsCompatibilityTest {
         }
         assertEquals("sister", library.first().word)
 
-        val queue = parse<PaginatedData<FlashcardDto>>(
-            edited("review-queue", "retrievability", "memoryLevel", "intervalPreview")).items
+        val queue = parse<PaginatedData<FlashcardDto>>(edited("review-queue", "retrievability", "memoryLevel", "intervalPreview")).items
         assertEquals(6, queue.size)
         queue.map { it.toDomain() }.forEach {
             assertNull(it.retrievability)
@@ -83,8 +81,7 @@ class FsrsCompatibilityTest {
 
     @Test
     fun unknownMemoryLevelIsUnknownInEveryResponseThatHasOne() {
-        val queue = parse<PaginatedData<FlashcardDto>>(
-            read("review-queue").replace("\"memoryLevel\": \"strong\"", "\"memoryLevel\": \"brand_new\"")).items
+        val queue = parse<PaginatedData<FlashcardDto>>(read("review-queue").replace("\"memoryLevel\": \"strong\"", "\"memoryLevel\": \"brand_new\"")).items
         assertEquals(MemoryLevelDto.UNKNOWN, queue[1].memoryLevel)
         assertEquals(MemoryLevelDto.FAIR, queue[2].memoryLevel)
 
@@ -98,13 +95,11 @@ class FsrsCompatibilityTest {
 
     @Test
     fun unknownRatingIsUnknownNotNullAndLeavesOtherItemsAlone() {
-        val history = parse<FlashcardMemoryDto>(
-            read("memory-just-forgotten").replace("\"rating\": \"good\"", "\"rating\": \"perfect\"")).toDomain().history
+        val history = parse<FlashcardMemoryDto>(read("memory-just-forgotten").replace("\"rating\": \"good\"", "\"rating\": \"perfect\"")).toDomain().history
         assertEquals(listOf(ReviewedRating.AGAIN, ReviewedRating.UNKNOWN, ReviewedRating.AGAIN), history.map { it.rating })
         assertEquals(1, history[1].intervalDays)
 
-        val simulation = parse<MemorySimulationDto>(
-            read("simulate-forgetful").replace("\"rating\": \"again\"", "\"rating\": \"perfect\"")).toDomain()
+        val simulation = parse<MemorySimulationDto>(read("simulate-forgetful").replace("\"rating\": \"again\"", "\"rating\": \"perfect\"")).toDomain()
         val expected = with(ReviewedRating.GOOD) { listOf(ReviewedRating.UNKNOWN, this, this, ReviewedRating.UNKNOWN, this, this) }
         assertEquals(expected, simulation.fsrsReviews.map { it.rating })
         assertEquals(expected, simulation.sm2Reviews.map { it.rating })
@@ -138,16 +133,14 @@ class FsrsCompatibilityTest {
 
     @Test
     fun retrievabilityOutsideItsRangeIsNullInAllModels() {
-        val library = parse<PaginatedData<FlashcardLibraryItemDto>>(
-            read("library-four-levels").replace("0.685", "1.0001").replace("0.8998", "-0.1")).items.map { it.toDomain() }
+        val library = parse<PaginatedData<FlashcardLibraryItemDto>>(read("library-four-levels").replace("0.685", "1.0001").replace("0.8998", "-0.1")).items.map { it.toDomain() }
         assertEquals(listOf(null, 1.0, null, null, 1.0, 0.9167, null), library.map { it.retrievability })
         assertEquals(MemoryLevel.FAIR, library[3].memoryLevel)
 
         val queue = parse<PaginatedData<FlashcardDto>>(read("review-queue").replace("0.685", "68.5")).items.map { it.toDomain() }
         assertEquals(listOf(null, 0.9167, 0.8998, 1.0, null, null), queue.map { it.retrievability })
 
-        val memory = parse<FlashcardMemoryDto>(
-            read("memory-reviewed").replace("0.8998", "1.5").replace("0.9095", "-1")).toDomain()
+        val memory = parse<FlashcardMemoryDto>(read("memory-reviewed").replace("0.8998", "1.5").replace("0.9095", "-1")).toDomain()
         assertNull(memory.memory!!.retrievability)
         assertEquals(10.96, memory.memory!!.stability, 0.0)
         // The point stays in place; dropping it would hide the problem and shift the curve.
@@ -191,8 +184,7 @@ class FsrsCompatibilityTest {
         for (percent in 80..95) {
             val request = MemorySimulationInput(percent, listOf(SimulatedReviewInput(0, FlashcardRating.GOOD))).toDto()
             val retention = "0.$percent".removeSuffix("0")
-            assertEquals(
-                """{"targetRetention":$retention,"reviews":[{"day":0,"rating":"good"}]}""", json.encodeToString(request))
+            assertEquals("""{"targetRetention":$retention,"reviews":[{"day":0,"rating":"good"}]}""", json.encodeToString(request))
         }
     }
 

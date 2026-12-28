@@ -154,4 +154,3 @@ internal fun VocabularySwipeCard(
         }
     }
 }
-

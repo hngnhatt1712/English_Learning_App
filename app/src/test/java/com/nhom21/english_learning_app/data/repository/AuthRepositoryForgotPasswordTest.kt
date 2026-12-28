@@ -294,4 +294,3 @@ class AuthRepositoryForgotPasswordTest {
         assertEquals(500, err500.httpStatus)
     }
 }
-

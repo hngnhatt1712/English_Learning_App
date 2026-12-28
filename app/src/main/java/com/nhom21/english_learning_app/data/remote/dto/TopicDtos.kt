@@ -87,4 +87,3 @@ data class LessonDetailDto(
     val orderIndex: Int? = null,
     val rounds: List<RoundDto> = emptyList()
 )
-

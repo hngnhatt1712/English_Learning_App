@@ -102,8 +102,7 @@ class LevelProfileRepositoryTest {
     fun `empty list and null profile level are parsed without fabricated values`() = runTest {
         server.enqueue(MockResponse().setBody("""{"status":true,"message":"OK","data":{"items":[]},"error":null}"""))
         assertTrue((levels.getLevels() as ApiResult.Success).data.isEmpty())
-        server.enqueue(MockResponse().setBody(profileEnvelope.replace(
-            """{"id":"$levelId","name":"Confirmed name","stars":0,"maxStars":45,"progressPercent":0.0}""", "null")))
+        server.enqueue(MockResponse().setBody(profileEnvelope.replace("""{"id":"$levelId","name":"Confirmed name","stars":0,"maxStars":45,"progressPercent":0.0}""", "null")))
         assertNull((profiles.selectLevel(levelId) as ApiResult.Success).data.level)
     }
 

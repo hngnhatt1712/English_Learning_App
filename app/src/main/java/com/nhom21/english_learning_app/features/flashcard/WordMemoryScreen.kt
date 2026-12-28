@@ -127,8 +127,7 @@ internal fun WordMemoryScreen(state: WordMemoryUiState, onBack: () -> Unit, onRe
                 is WordMemoryContent.Error -> EmptyState(
                     title = stringResource(R.string.memory_error_title),
                     modifier = Modifier.padding(vertical = 24.dp),
-                    description = stringResource(
-                        if (content.type == ApiErrorType.NETWORK) R.string.memory_error_connection else R.string.memory_error_other),
+                    description = stringResource(if (content.type == ApiErrorType.NETWORK) R.string.memory_error_connection else R.string.memory_error_other),
                     actionLabel = tryAgain,
                     onAction = onRetry,
                     expression = OwlaExpression.Offline,
