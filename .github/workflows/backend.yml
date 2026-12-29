@@ -48,7 +48,7 @@ jobs:
           if [ "$EVENT" = pull_request ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
             echo "$files"
-            pattern='^(backend/|deploy/|docs/|api-contract\.md$|\.gitleaks\.toml$|\.github/workflows/(backend|deploy)\.yml$)'
+            pattern='^(backend/|deploy/|docs/|\.gitleaks\.toml$|\.github/workflows/(backend|deploy)\.yml$)'
             grep -qE "$pattern" <<< "$files" || backend=false
           fi
           echo "backend=$backend" | tee -a "$GITHUB_OUTPUT"

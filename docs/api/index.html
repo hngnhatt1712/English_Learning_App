@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owla English API</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.36.0/swagger-ui.css"
+        integrity="sha384-z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc" crossorigin="anonymous">
+  <style>
+    body { margin: 0; }
+    #hint { margin: 2rem auto; max-width: 46rem; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+<div id="hint" hidden>
+  <p>Trình duyệt không đọc được <code>openapi.json</code> khi mở trang trực tiếp từ ổ đĩa. Chạy lệnh sau ở thư mục gốc
+    của repo rồi mở <a href="http://127.0.0.1:8090/">http://127.0.0.1:8090/</a>:</p>
+  <pre><code>python -m http.server 8090 --bind 127.0.0.1 --directory docs/api</code></pre>
+</div>
+<div id="swagger-ui"></div>
+<script src="https://unpkg.com/swagger-ui-dist@5.36.0/swagger-ui-bundle.js"
+        integrity="sha384-fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+" crossorigin="anonymous"></script>
+<script>
+  if (location.protocol === "file:") {
+    document.getElementById("hint").hidden = false;
+  } else {
+    // Read-only page. To send requests, run the backend and open its own /docs.
+    SwaggerUIBundle({
+      url: "openapi.json",
+      dom_id: "#swagger-ui",
+      deepLinking: true,
+      docExpansion: "list",
+      defaultModelsExpandDepth: 0,
+      supportedSubmitMethods: [],
+    });
+  }
+</script>
+</body>
+</html>

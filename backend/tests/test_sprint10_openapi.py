@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.core.dependencies import get_current_user
 from app.main import app, health_check
 
-CONTRACT = Path(__file__).resolve().parents[2] / "api-contract.md"
+CONTRACT = Path(__file__).resolve().parents[2] / "docs/api/api-contract.md"
 PUBLIC = {("post", path) for path in (
     "/auth/register", "/auth/login", "/auth/forgot-password",
     "/auth/forgot-password/verify-otp", "/auth/reset-password",

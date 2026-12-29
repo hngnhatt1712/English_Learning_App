@@ -168,7 +168,7 @@ def test_damaged_cache_is_fetched_again(tmp_path):
     assert config.sha256(place.raw / entry["path"]) == entry["sha256"]
 
 
-@pytest.mark.parametrize("inside", [REPO, REPO / "data", REPO / "backend" / ".." / "x", REPO / "docs" / "acceptance"])
+@pytest.mark.parametrize("inside", [REPO, REPO / "data", REPO / "backend" / ".." / "x", REPO / "docs" / "research"])
 def test_data_folder_inside_the_repo_is_refused(monkeypatch, inside, tmp_path):
     with pytest.raises(StudyError, match="inside the repository"):
         Workspace(inside, tmp_path)

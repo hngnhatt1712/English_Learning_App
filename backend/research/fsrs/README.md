@@ -1,6 +1,6 @@
 # Bộ tối ưu tham số FSRS
 
-Tài liệu cho bạn cùng nhóm chưa biết FSRS. Đây là công cụ nghiên cứu, chạy riêng bằng Python. App không dùng thư mục này: mọi người dùng vẫn chung bộ tham số mặc định (quyết định F8 trong `api-contract.md`).
+Tài liệu cho bạn cùng nhóm chưa biết FSRS. Đây là công cụ nghiên cứu, chạy riêng bằng Python. App không dùng thư mục này: mọi người dùng vẫn chung bộ tham số mặc định (quyết định F8 trong `docs/api/api-contract.md`).
 
 ## Bài toán
 
@@ -59,14 +59,14 @@ Dùng môi trường riêng `.venv-research`, **không** cài vào `.venv`. Nế
 
 Tùy chọn của `study`: `--out` (thư mục kết quả), `--seed`, `--lam`, `--jobs` (số người học chạy cùng lúc, chỉ ảnh hưởng thời gian). Lệnh trả mã 1 nếu có ngưỡng chất lượng không đạt.
 
-Kết quả nằm ở `docs/acceptance/fsrs-be-07/`:
+Kết quả nằm ở `docs/research/simulation/`:
 
 | File | Nội dung |
 |---|---|
 | `learning_curve.png` | Biểu đồ cho slide |
 | `summary.csv` | Trung bình theo kịch bản và số lượt ôn |
-| `learners.csv` | Từng người học |
-| `results.json` | Toàn bộ, gồm tham số tìm được, cấu hình, seed và ngưỡng |
+| `learners.csv` | Từng người học. Không lưu trong repo, chạy lại để có |
+| `results.json` | Toàn bộ, gồm tham số tìm được, cấu hình, seed và ngưỡng. Không lưu trong repo |
 
 ## Nghiên cứu giả lập
 
@@ -140,7 +140,7 @@ Thư mục `ev01/` so sánh SM-2, FSRS mặc định và FSRS tối ưu riêng t
 .venv-research\Scripts\python.exe -m research.fsrs.ev01 run             # dữ liệu thật, khoảng 95 phút
 ```
 
-Dữ liệu thật cần tài khoản Hugging Face đã chấp nhận điều khoản. Nó được lưu ngoài repo và **không được phát tán lại**. Kết quả, cách làm và giới hạn: `docs/acceptance/fsrs-ev-01/README.md`.
+Dữ liệu thật cần tài khoản Hugging Face đã chấp nhận điều khoản. Nó được lưu ngoài repo và **không được phát tán lại**. Kết quả, cách làm và giới hạn: `docs/research/anki-evaluation/README.md`.
 
 | File trong `ev01/` | Việc |
 |---|---|
