@@ -36,7 +36,7 @@ NOW = edges.NOW  # 2026-12-02 00:00 in Vietnam
 DAY = timedelta(days=1)
 LIBRARY, QUEUE = "/api/v1/flashcards", "/api/v1/flashcards/review"
 RATINGS = ("again", "hard", "good", "easy")
-CONTRACT = Path(__file__).resolve().parents[2] / "api-contract.md"
+CONTRACT = Path(__file__).resolve().parents[2] / "docs/api/api-contract.md"
 
 
 def add_card(db, user, word, steps=(), **values):

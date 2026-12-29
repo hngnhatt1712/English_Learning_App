@@ -33,7 +33,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("command", choices=("run", *STEPS, "lock-plan"), help="run does every step in order")
     parser.add_argument("--fixture", action="store_true", help="simulated users, under a minute; proves nothing")
     parser.add_argument("--jobs", type=int, default=min(3, os.cpu_count() or 1), help="users computed at once")
-    parser.add_argument("--out", type=Path, help="results folder, default docs/acceptance/fsrs-ev-01")
+    parser.add_argument("--out", type=Path, help="results folder, default docs/research/anki-evaluation")
     args = parser.parse_args(argv)
     if args.jobs < 1:
         parser.error("--jobs must be at least 1")

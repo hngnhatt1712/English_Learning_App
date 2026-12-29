@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[4]
-DOCS = REPO / "docs" / "acceptance" / "fsrs-ev-01"
+DOCS = REPO / "docs" / "research" / "anki-evaluation"
 DATA_DIR_VARIABLE = "FSRS_DATA_DIR"
 
 DATASET = "open-spaced-repetition/anki-revlogs-10k"
