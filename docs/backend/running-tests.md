@@ -63,7 +63,7 @@ Thời gian đo trên máy phát triển 4 nhân, Windows 10, PostgreSQL trong D
    | `JWT_SECRET_KEY` | Chuỗi ngẫu nhiên từ 32 ký tự. CI nên sinh mới mỗi lần chạy |
    | `MEDIA_BASE_URL` | Kết thúc bằng `/`, dùng HTTPS. Ví dụ `https://media.example.test/static/` |
 
-6. File `api-contract.md` ở thư mục gốc. `test_sprint10_openapi.py` so OpenAPI với mục 5; hai file test FSRS so ví dụ JSON ở mục 7.7 với response thật.
+6. File `docs/api/api-contract.md`. `test_sprint10_openapi.py` so OpenAPI với mục 5; hai file test FSRS so ví dụ JSON ở mục 7.7 với response thật.
 
 ## Database scratch và phần chống chạy nhầm
 
@@ -266,6 +266,6 @@ Môi trường của job `test`:
 | Cài đặt | `pip install -r requirements-dev.txt` |
 | Biến môi trường | `DATABASE_URL`, `JWT_SECRET_KEY` (sinh mới mỗi lượt), `MEDIA_BASE_URL` |
 | Quyền database | `CREATEDB`, tạo schema và function trong scratch |
-| File cần có trong bản checkout | `backend/tests/`, `api-contract.md`, `backend/app/static/media/` |
+| File cần có trong bản checkout | `backend/tests/`, `docs/api/api-contract.md`, `backend/app/static/media/` |
 
 Bộ test không có test nào bị bỏ qua khi chạy đủ database, nên CI coi `skipped > 0` là lỗi. Các script `s10_be13_*.py` và `run_sprint10_acceptance.py` là công cụ nghiệm thu chạy tay, cần Docker hoặc máy ảo Android và không thuộc bộ test này. `s10_be13_live.py` gửi thông báo thật nên chỉ chạy khi đã đặt đủ bốn biến `S10_BE13_*`; thiếu biến nào script báo tên biến đó rồi dừng.

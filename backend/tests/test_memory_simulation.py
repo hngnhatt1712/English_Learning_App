@@ -24,7 +24,7 @@ from tests.conftest import assert_envelope, assert_error
 PATH = "/api/v1/flashcards/memory/simulate"
 RATINGS: tuple[SrsRating, ...] = ("again", "hard", "good", "easy")
 Steps = list[tuple[int, SrsRating]]
-CONTRACT = Path(__file__).resolve().parents[2] / "api-contract.md"
+CONTRACT = Path(__file__).resolve().parents[2] / "docs/api/api-contract.md"
 EXAMPLE: Steps = [(0, "good"), (2, "good"), (13, "again"), (13, "good")]
 STEADY: Steps = [(0, "good"), (2, "good"), (13, "good"), (59, "good")]
 FORGETFUL: Steps = [(0, "again"), (0, "good"), (1, "good"), (3, "again"), (3, "good"), (5, "good")]

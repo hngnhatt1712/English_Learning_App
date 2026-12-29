@@ -13,7 +13,7 @@ from research.fsrs.chart import draw_learning_curve
 from research.fsrs.optimizer import save_json
 from research.fsrs.study import MAIN, QUICK_CONFIG, StudyConfig, run_study, write_csv
 
-OUTPUT = Path(__file__).resolve().parents[3] / "docs" / "acceptance" / "fsrs-be-07"
+OUTPUT = Path(__file__).resolve().parents[3] / "docs" / "research" / "simulation"
 
 
 def main(argv: Sequence[str] | None = None) -> int:

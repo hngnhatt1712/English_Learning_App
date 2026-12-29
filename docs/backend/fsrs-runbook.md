@@ -2,7 +2,7 @@
 
 Dành cho người chưa làm phần FSRS. FSRS là thuật toán quyết định **bao lâu nữa cho bé ôn lại một từ**. Mỗi từ của mỗi người có hai con số: độ bền trí nhớ (`stability`, tính bằng ngày) và độ khó (`difficulty`, 1–10). Thuật toán cũ là SM-2, vẫn giữ trong code để quay lại khi cần.
 
-Mọi lệnh chạy bằng PowerShell trong thư mục `backend/`. Quy tắc chi tiết: `api-contract.md` mục 9.4 và 16.7.
+Mọi lệnh chạy bằng PowerShell trong thư mục `backend/`. Quy tắc chi tiết: [`api-contract.md`](../api/api-contract.md) mục 9.4 và 16.7.
 
 ## 1. Cập nhật trên máy khác
 
